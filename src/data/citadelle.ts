@@ -184,6 +184,105 @@ export const CITADELLE: CitadelleCategory[] = [
       },
     ],
   },
+  // Invocations des prophètes : texte coranique (édition « quran-simple » d'alquran.cloud), seulement
+  // la partie invocation du verset. Traductions du sens.
+  {
+    id: 'prophete-moussa',
+    title: 'Invocations du prophète Moussa (Moïse)',
+    duas: [
+      {
+        id: 'moussa-poitrine',
+        title: 'Pour faciliter une tâche et bien s\'exprimer',
+        arabic: 'رَبِّ اشْرَحْ لِي صَدْرِي ۝ وَيَسِّرْ لِي أَمْرِي ۝ وَاحْلُلْ عُقْدَةً مِنْ لِسَانِي ۝ يَفْقَهُوا قَوْلِي',
+        phonetic: "Rabbish-rah li sadri, wa yassir li amri, wahlul 'uqdatan min lisani, yafqahu qawli.",
+        french:
+          "Seigneur, ouvre-moi ma poitrine, facilite-moi ma tâche et dénoue le nœud de ma langue, afin qu'ils comprennent mes paroles. (traduction du sens)",
+        source: 'Coran 20:25-28 (avant d\'aller vers Pharaon)',
+      },
+      {
+        id: 'moussa-faqir',
+        title: 'Dans le besoin',
+        arabic: 'رَبِّ إِنِّي لِمَا أَنْزَلْتَ إِلَيَّ مِنْ خَيْرٍ فَقِيرٌ',
+        phonetic: "Rabbi inni lima anzalta ilayya min khayrin faqir.",
+        french: "Seigneur, j'ai grand besoin du bien que Tu feras descendre vers moi. (traduction du sens)",
+        source: 'Coran 28:24 (seul et sans ressources, à Madyan)',
+      },
+      {
+        id: 'moussa-pardon',
+        title: 'Pour demander pardon après une faute',
+        arabic: 'رَبِّ إِنِّي ظَلَمْتُ نَفْسِي فَاغْفِرْ لِي',
+        phonetic: "Rabbi inni zalamtu nafsi faghfir li.",
+        french: "Seigneur, je me suis fait du tort à moi-même : pardonne-moi. (traduction du sens)",
+        source: 'Coran 28:16 (Allah lui pardonna aussitôt : « Il est le Pardonneur, le Miséricordieux »)',
+      },
+    ],
+  },
+  {
+    id: 'prophete-younous',
+    title: 'Invocation du prophète Younous (Jonas)',
+    duas: [
+      {
+        id: 'younous-detresse',
+        title: 'Dans la détresse (dans le ventre du poisson)',
+        arabic: 'لَا إِلَٰهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ',
+        phonetic: "La ilaha illa anta, subhanaka, inni kuntu minaz-zalimin.",
+        french: "Il n'y a de divinité que Toi. Gloire à Toi ! J'ai été parmi les injustes. (traduction du sens)",
+        source: 'Coran 21:87 ; At-Tirmidhi 3505',
+        reward: {
+          text: "Aucun musulman n'invoque ainsi pour quoi que ce soit sans qu'Allah lui réponde.",
+          source: 'at-Tirmidhi 3505 (authentifié par al-Albani)',
+        },
+      },
+    ],
+  },
+  {
+    id: 'prophete-ibrahim',
+    title: 'Invocations du prophète Ibrahim (Abraham)',
+    duas: [
+      {
+        id: 'ibrahim-priere',
+        title: 'Pour accomplir la prière, soi et sa descendance',
+        arabic: 'رَبِّ اجْعَلْنِي مُقِيمَ الصَّلَاةِ وَمِنْ ذُرِّيَّتِي ۚ رَبَّنَا وَتَقَبَّلْ دُعَاءِ',
+        phonetic: "Rabbij-'alni muqimas-salati wa min dhurriyyati, Rabbana wa taqabbal du'a'.",
+        french:
+          "Seigneur, fais que j'accomplisse assidûment la prière, ainsi qu'une partie de ma descendance. Notre Seigneur, exauce ma prière. (traduction du sens)",
+        source: 'Coran 14:40',
+      },
+      {
+        id: 'ibrahim-parents',
+        title: 'Pardon pour soi, ses parents et les croyants',
+        arabic: 'رَبَّنَا اغْفِرْ لِي وَلِوَالِدَيَّ وَلِلْمُؤْمِنِينَ يَوْمَ يَقُومُ الْحِسَابُ',
+        phonetic: "Rabbanagh-fir li wa liwalidayya wa lil-mu'minina yawma yaqumul-hisab.",
+        french:
+          "Notre Seigneur, pardonne-moi, ainsi qu'à mes parents et aux croyants, le jour où se dressera le compte. (traduction du sens)",
+        source: 'Coran 14:41',
+      },
+      {
+        id: 'ibrahim-acceptation',
+        title: 'Pour que ses œuvres soient acceptées',
+        arabic: 'رَبَّنَا تَقَبَّلْ مِنَّا ۖ إِنَّكَ أَنْتَ السَّمِيعُ الْعَلِيمُ',
+        phonetic: "Rabbana taqabbal minna, innaka antas-Sami'ul-'Alim.",
+        french: "Notre Seigneur, accepte ceci de notre part : c'est Toi l'Audient, l'Omniscient. (traduction du sens)",
+        source: 'Coran 2:127 (en élevant les fondations de la Kaaba avec Ismaïl)',
+      },
+      {
+        id: 'ibrahim-sagesse',
+        title: 'Sagesse et compagnie des vertueux',
+        arabic: 'رَبِّ هَبْ لِي حُكْمًا وَأَلْحِقْنِي بِالصَّالِحِينَ',
+        phonetic: "Rabbi hab li hukman wa alhiqni bis-salihin.",
+        french: "Seigneur, accorde-moi sagesse et fais-moi rejoindre les vertueux. (traduction du sens)",
+        source: 'Coran 26:83',
+      },
+      {
+        id: 'ibrahim-feu',
+        title: 'Face au danger (jeté dans le feu)',
+        arabic: 'حَسْبِيَ اللَّهُ وَنِعْمَ الْوَكِيلُ',
+        phonetic: "Hasbiyallahu wa ni'mal-wakil.",
+        french: "Allah me suffit, et quel excellent garant ! (Ses dernières paroles quand il fut jeté dans le feu)",
+        source: 'Al-Boukhari 4564',
+      },
+    ],
+  },
 ];
 
 export const CITADELLE_COUNT = CITADELLE.reduce((n, c) => n + c.duas.length, 0);

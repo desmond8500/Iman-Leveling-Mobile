@@ -76,3 +76,28 @@ describe('mérites de la Citadelle', () => {
     }
   });
 });
+
+describe('invocations des prophètes', () => {
+  const cat = (id: string) => CITADELLE.find((c) => c.id === id)!;
+
+  it('Moussa, Younous et Ibrahim ont chacun leur catégorie', () => {
+    expect(cat('prophete-moussa').duas.length).toBeGreaterThanOrEqual(3);
+    expect(cat('prophete-younous').duas.length).toBeGreaterThanOrEqual(1);
+    expect(cat('prophete-ibrahim').duas.length).toBeGreaterThanOrEqual(4);
+  });
+  it('textes et sources attendus', () => {
+    const younous = cat('prophete-younous').duas[0];
+    expect(younous.arabic).toBe('لَا إِلَٰهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ');
+    expect(younous.source).toContain('21:87');
+    expect(younous.reward?.source).toContain('3505');
+    expect(cat('prophete-moussa').duas.find((d) => d.id === 'moussa-poitrine')!.source).toContain('20:25-28');
+    expect(cat('prophete-ibrahim').duas.find((d) => d.id === 'ibrahim-parents')!.arabic).toContain('وَلِوَالِدَيَّ');
+  });
+  it('se trouvent par la recherche', () => {
+    const ids = (q: string) => searchCitadelle(q).flatMap((c) => c.duas.map((d) => d.id));
+    expect(ids('younous')).toContain('younous-detresse');
+    expect(ids('Moïse')).toContain('moussa-faqir');
+    expect(ids('Abraham')).toContain('ibrahim-feu');
+    expect(ids('الظالمين')).toContain('younous-detresse');
+  });
+});
