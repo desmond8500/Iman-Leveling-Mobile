@@ -2,7 +2,7 @@
   <ion-page>
     <ion-content class="hub-content game-screen" :fullscreen="true" :scroll-y="false">
       <div class="hub">
-        <div class="frame">
+        <div class="frame" :class="{ talking: !!talkNode }">
           <!-- La ville : défile horizontalement sur téléphone, tient entière sur grand écran -->
           <div ref="viewport" class="viewport">
             <div ref="stageEl" class="stage">
@@ -39,6 +39,34 @@
                   </g>
                 </g>
 
+                <!-- L'imam devant la mosquée -->
+                <g
+                  class="imam"
+                  role="button"
+                  tabindex="0"
+                  :aria-label="`Parler à ${IMAM.name}`"
+                  @click="talkToImam"
+                  @keydown.enter.prevent="talkToImam"
+                  @keydown.space.prevent="talkToImam"
+                >
+                  <rect :x="HUB_IMAM.x - 30" :y="HUB_IMAM.y - 95" width="60" height="100" class="hit" rx="14" />
+                  <ellipse :cx="HUB_IMAM.x" :cy="HUB_IMAM.y" rx="20" ry="6" class="shadow" />
+                  <CharacterSprite
+                    :id="IMAM.id"
+                    anim="turned"
+                    :facing="pos.x < HUB_IMAM.x ? -1 : 1"
+                    :px="IMAM_PX"
+                    :x="HUB_IMAM.x - 8 * IMAM_PX"
+                    :y="HUB_IMAM.y - 24.5 * IMAM_PX"
+                  />
+                  <g :transform="`translate(${HUB_IMAM.x + 20} ${HUB_IMAM.y - 96})`" class="badge" aria-hidden="true">
+                    <g class="bob">
+                      <path d="M-17 -17 H17 V10 H5 L0 18 L-5 10 H-17 Z" class="speech-mark" />
+                      <text y="6" class="b-text dark">!</text>
+                    </g>
+                  </g>
+                </g>
+
                 <!-- Le joueur -->
                 <g class="player" aria-hidden="true">
                   <ellipse :cx="pos.x" :cy="pos.y" rx="22" ry="7" class="shadow" />
@@ -66,7 +94,7 @@
           </div>
 
           <!-- Fenêtres : bâtiment choisi, quêtes, leçons -->
-          <section v-if="panel" class="sheet" :aria-label="sheetTitle">
+          <section v-if="panel === 'building' || panel === 'quests'" class="sheet" :aria-label="sheetTitle">
             <header class="sheet-head">
               <h2>{{ sheetTitle }}</h2>
               <button type="button" class="sheet-close" aria-label="Fermer" @click="panel = null">
@@ -106,33 +134,38 @@
               <button v-if="store.totals.done > 0" type="button" class="link-btn" @click="confirmReset">Recommencer le parcours</button>
             </template>
 
-            <template v-else-if="panel === 'learn'">
-              <p v-if="!lessons.length" class="text">Réussis une rencontre pour débloquer sa leçon ici.</p>
-              <ul v-else class="list">
-                <li v-for="l in lessons" :key="l.id">
-                  <router-link class="row" :to="`/tabs/rpg/lesson/${l.id}`">
-                    <span class="row-icon">{{ l.emoji }}</span>
-                    <span class="row-main">
-                      <strong>{{ l.topic }}</strong>
-                      <small>{{ l.place }} · {{ l.who }}</small>
-                    </span>
-                    <ion-icon :icon="chevronForward" aria-hidden="true" />
-                  </router-link>
-                </li>
-              </ul>
-            </template>
           </section>
 
+          <div v-if="panel === 'world' || panel === 'library'" class="float">
+            <WorldMapPanel v-if="panel === 'world'" @close="panel = null" />
+            <LibraryPanel v-else :initial="shelf" @close="panel = null" />
+          </div>
+
           <nav class="dock" aria-label="Menu du jeu">
-            <router-link to="/tabs/rpg/start" class="dock-btn"><ion-icon :icon="home" aria-hidden="true" /><span>Accueil</span></router-link>
+            <button type="button" class="dock-btn" :class="{ on: panel === 'world' }" @click="toggle('world')">
+              <ion-icon :icon="map" aria-hidden="true" /><span>Carte</span>
+            </button>
             <router-link to="/tabs/rpg/character?edit=1" class="dock-btn"><ion-icon :icon="person" aria-hidden="true" /><span>Personnage</span></router-link>
             <button type="button" class="dock-btn" :class="{ on: panel === 'quests' }" @click="toggle('quests')">
               <ion-icon :icon="trophy" aria-hidden="true" /><span>Quêtes</span>
             </button>
-            <button type="button" class="dock-btn" :class="{ on: panel === 'learn' }" @click="toggle('learn')">
+            <button type="button" class="dock-btn" :class="{ on: panel === 'library' }" @click="openLibrary('coran')">
               <ion-icon :icon="book" aria-hidden="true" /><span>Apprendre</span>
             </button>
           </nav>
+
+          <GameDialogue
+            v-if="talkNode"
+            :name="IMAM.name"
+            :sprite="IMAM.id"
+            :player="avatar.id"
+            :text="talkView.text"
+            :choices="talkView.choices"
+            :mood="talkView.mood"
+            :background="sceneOf('mosquee')"
+            world-behind
+            @choose="onTalk"
+          />
         </div>
       </div>
     </ion-content>
@@ -149,11 +182,16 @@ let lastPos: HubPoint | null = null;
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { IonContent, IonIcon, IonPage } from '@ionic/vue';
-import { book, chevronForward, close as closeIcon, enterOutline, footsteps, home, person, star, trophy } from 'ionicons/icons';
+import { book, chevronForward, close as closeIcon, enterOutline, footsteps, map, person, star, trophy } from 'ionicons/icons';
 import CharacterSprite from '@/components/CharacterSprite.vue';
+import GameDialogue from '@/components/game/GameDialogue.vue';
+import type { DialogueChoice } from '@/utils/dialogue';
 import GameTopBar from '@/components/game/GameTopBar.vue';
+import LibraryPanel from '@/components/game/LibraryPanel.vue';
+import WorldMapPanel from '@/components/game/WorldMapPanel.vue';
 import { useWalker } from '@/composables/useWalker';
-import { buildingOfPlace, HUB_BUILDINGS, HUB_H, HUB_PLAZA, HUB_W, hubPath, type HubBuilding } from '@/data/hub';
+import { buildingOfPlace, HUB_BUILDINGS, HUB_H, HUB_IMAM, HUB_PLAZA, HUB_W, hubPath, sceneOf, type HubBuilding } from '@/data/hub';
+import { IMAM } from '@/data/npcs';
 import { playSfx } from '@/services/sfx';
 import { useAvatarStore } from '@/stores/avatar';
 import { useProgressStore } from '@/stores/progress';
@@ -162,9 +200,11 @@ import { placeClearedCount, type PlaceStatus } from '@/utils/rpg';
 import cityBg from '@/assets/hub-city.webp';
 
 /** Hub central du parcours : la ville, ses bâtiments, la quête en cours et le menu du jeu. */
-type Panel = 'building' | 'quests' | 'learn';
+type Panel = 'building' | 'quests' | 'world' | 'library';
+type TalkNode = 'root' | 'learn' | 'mission' | 'bye';
 type BuildingState = PlaceStatus | 'link';
 const PX = 3.3;
+const IMAM_PX = 3.5;
 /** Vitesse de marche dans la ville, en pixels de l'image par seconde. */
 const SPEED = 260;
 const STATUS_TEXT: Record<PlaceStatus, string> = { open: 'En cours', cleared: 'Terminé', locked: 'Verrouillé' };
@@ -178,6 +218,8 @@ const viewport = ref<HTMLElement | null>(null);
 const stageEl = ref<HTMLElement | null>(null);
 const panel = ref<Panel | null>(null);
 const selectedId = ref('');
+const shelf = ref('coran');
+const talkNode = ref<TalkNode | null>(null);
 
 const { pos, walking, facing, walk, place: teleport } = useWalker(lastPos ?? HUB_PLAZA);
 
@@ -212,39 +254,140 @@ const lockReason = computed(() => {
 const goLabel = (b: HubBuilding) => (stateOf(b) === 'cleared' ? 'Revisiter' : b.place ? 'Y aller' : 'Entrer');
 
 const questBuilding = computed(() => (store.current ? buildingOfPlace(store.current.id) : undefined));
+/** Tant que rien n'est commencé, la première quête est d'aller saluer l'imam. */
+const meetImam = computed(() => store.totals.done === 0);
 const questText = computed(() => {
+  if (meetImam.value) return `Parle à l'${IMAM.name} devant la mosquée.`;
   if (store.finished) return 'Parcours terminé ! Tu peux revisiter chaque lieu.';
   if (!store.current || !questBuilding.value) return 'Explore la ville.';
   return `Va au ${questBuilding.value.label} : ${store.current.title.toLowerCase()}`;
 });
 
-const sheetTitle = computed(() => {
-  if (panel.value === 'quests') return 'Quêtes';
-  if (panel.value === 'learn') return 'Apprendre';
-  return selected.value?.label ?? '';
+const sheetTitle = computed(() => (panel.value === 'quests' ? 'Quêtes' : (selected.value?.label ?? '')));
+
+/** Ce que dit l'imam selon l'étape de la discussion. */
+const talkView = computed<{ text: string; choices: DialogueChoice[]; mood: 'neutral' | 'happy' }>(() => {
+  const name = avatar.displayName;
+  switch (talkNode.value) {
+    case 'learn':
+      return {
+        text: "Que souhaites-tu apprendre aujourd'hui, mon jeune ?",
+        mood: 'neutral',
+        choices: [
+          { id: 'lib:coran', label: "Le Coran, parole d'Allah" },
+          { id: 'lib:hadiths', label: 'Les paroles du Prophète ﷺ' },
+          { id: 'lib:actions', label: 'Les bonnes actions' },
+          { id: 'root', label: 'Merci, je reviendrai plus tard', muted: true },
+        ],
+      };
+    case 'mission': {
+      if (store.finished) {
+        return {
+          text: "Macha'Allah, tu as accompli toutes les missions de la ville ! Révise tes leçons à la bibliothèque.",
+          mood: 'happy',
+          choices: [
+            { id: 'lib:actions', label: 'Voir mes leçons' },
+            { id: 'root', label: 'Merci, imam', muted: true },
+          ],
+        };
+      }
+      const b = questBuilding.value;
+      const p = store.current;
+      return {
+        text: b && p ? `Ta mission : va au ${b.label}. ${p.intro}` : 'Explore la ville, je te confierai bientôt une mission.',
+        mood: 'neutral',
+        choices: [
+          { id: 'go', label: "J'y vais !" },
+          { id: 'root', label: 'Plus tard', muted: true },
+        ],
+      };
+    }
+    case 'bye':
+      return {
+        text: "Qu'Allah te protège. Reviens me voir quand tu veux !",
+        mood: 'happy',
+        choices: [{ id: 'close', label: 'Wa aleykoum salam !' }],
+      };
+    default:
+      return {
+        text: `Que la paix soit sur toi, ${name} ! Que puis-je faire pour toi aujourd'hui ?`,
+        mood: 'neutral',
+        choices: [
+          { id: 'learn', label: "Apprendre sur l'Islam" },
+          { id: 'mission', label: 'Recevoir une mission' },
+          { id: 'pray', label: 'Suivre mes prières' },
+          { id: 'bye', label: 'Prendre congé', muted: true },
+        ],
+      };
+  }
 });
 
-/** Leçons des rencontres déjà réussies. */
-const lessons = computed(() =>
-  store.places.flatMap((p) =>
-    p.encounters.filter((e) => store.cleared(e.id)).map((e) => ({ id: e.id, topic: e.topic, who: e.who, emoji: e.emoji, place: p.title })),
-  ),
-);
+function onTalk(id: string) {
+  if (id.startsWith('lib:')) {
+    talkNode.value = null;
+    openLibrary(id.slice(4));
+  } else if (id === 'go') {
+    talkNode.value = null;
+    const b = questBuilding.value;
+    if (b) void enter(b);
+  } else if (id === 'pray') {
+    talkNode.value = null;
+    void router.push('/tabs/prayer');
+  } else if (id === 'close') {
+    talkNode.value = null;
+  } else {
+    talkNode.value = id as TalkNode;
+  }
+}
+
+function openLibrary(id: string) {
+  shelf.value = id;
+  panel.value = 'library';
+  playSfx('tap');
+}
+
+/** Le joueur rejoint l'imam devant la mosquée, puis la discussion s'ouvre. */
+async function talkToImam() {
+  if (walking.value || talkNode.value) return;
+  panel.value = null;
+  const door = HUB_BUILDINGS.find((b) => b.talk === 'imam')?.door ?? HUB_PLAZA;
+  await walk(hubPath(pos.value, door), SPEED);
+  lastPos = { ...door };
+  facing.value = 1;
+  talkNode.value = 'root';
+}
+
+/** Bâtiments sans lieu du parcours : on y va et ça s'ouvre tout de suite. */
+async function visit(b: HubBuilding) {
+  if (b.talk) return talkToImam();
+  if (walking.value) return;
+  panel.value = null;
+  await walk(hubPath(pos.value, b.door), SPEED);
+  lastPos = { ...b.door };
+  if (b.panel === 'library') openLibrary('coran');
+  else if (b.to) void router.push(b.to);
+}
 
 function select(id: string) {
-  if (walking.value) return;
-  selectedId.value = id;
-  panel.value = 'building';
-  playSfx('tap');
+  if (walking.value || talkNode.value) return;
   const b = HUB_BUILDINGS.find((x) => x.id === id);
-  if (b) follow(b.door, true);
+  if (!b) return;
+  selectedId.value = id;
+  playSfx('tap');
+  follow(b.door, true);
+  if (!b.place) {
+    void visit(b);
+    return;
+  }
+  panel.value = 'building';
 }
 function selectPlace(placeId: string) {
   const b = buildingOfPlace(placeId);
   if (b) select(b.id);
 }
 function focusQuest() {
-  if (questBuilding.value) select(questBuilding.value.id);
+  if (meetImam.value) void talkToImam();
+  else if (questBuilding.value) select(questBuilding.value.id);
   else toggle('quests');
 }
 function toggle(p: Panel) {
@@ -659,6 +802,73 @@ onMounted(async () => {
   text-decoration: underline;
 }
 
+
+/* L'imam : bulle « ! » au-dessus de lui */
+.imam {
+  cursor: pointer;
+  outline: none;
+}
+.imam .hit {
+  fill: transparent;
+}
+.imam:focus-visible .hit,
+.imam:hover .hit {
+  stroke: #ffd84a;
+  stroke-width: 4;
+  stroke-dasharray: 12 8;
+}
+.speech-mark {
+  fill: #ffffff;
+  stroke: #e0a714;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.b-text.dark {
+  fill: #e0a000;
+  font-size: 24px;
+}
+.imam .bob {
+  animation: float 1.6s ease-in-out infinite;
+}
+
+/* Fenêtres posées sur la ville : carte du monde, bibliothèque */
+.float {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: calc(env(safe-area-inset-top) + 76px);
+  bottom: calc(env(safe-area-inset-bottom) + 90px);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: 640px;
+  margin: 0 auto;
+  pointer-events: none;
+}
+.float > * {
+  pointer-events: auto;
+  max-height: 100%;
+}
+
+/* Pendant une discussion, seul le haut de l'écran reste visible par-dessus la scène */
+.hud-top {
+  z-index: 6;
+}
+.frame.talking .quest,
+.frame.talking .dock,
+.frame.talking .sheet,
+.frame.talking .float,
+.frame.talking .level-box {
+  display: none;
+}
+
+@keyframes float {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
 /* Grand écran en paysage : la ville entière, HUD posé dessus comme sur la maquette */
 @media (min-width: 768px) and (orientation: landscape) {
   .hub {
@@ -740,6 +950,11 @@ onMounted(async () => {
     width: 32%;
     max-height: 66%;
   }
+  .float {
+    top: 16%;
+    bottom: 17%;
+    max-width: 62%;
+  }
 }
 
 @keyframes beat {
@@ -755,6 +970,7 @@ onMounted(async () => {
 }
 @media (prefers-reduced-motion: reduce) {
   .b-open,
+  .imam .bob,
   .sheet {
     animation: none;
   }

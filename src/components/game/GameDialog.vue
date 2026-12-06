@@ -1,7 +1,8 @@
 <template>
   <div class="dlg gba-box" role="group" :aria-label="`${name} dit`" @click="skip">
     <div class="face" aria-hidden="true">
-      <VectorSprite v-if="look" :look="look" portrait :size="54" />
+      <CharacterSprite v-if="sprite" :id="sprite" portrait :size="54" />
+      <VectorSprite v-else-if="look" :look="look" portrait :size="54" />
       <span v-else class="emoji">{{ emoji }}</span>
     </div>
     <div class="body">
@@ -15,6 +16,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import CharacterSprite from '@/components/CharacterSprite.vue';
 import VectorSprite from '@/components/VectorSprite.vue';
 import type { Look } from '@/utils/sprite';
 import { revealLength } from '@/utils/typewriter';
@@ -24,8 +26,9 @@ import { useGameSettingsStore } from '@/stores/gameSettings';
  * Boîte de dialogue de l'écran de jeu, style console portable : portrait, nom, texte qui s'écrit.
  * Un toucher affiche tout le texte ; un second toucher émet `next` (passer à la réplique suivante).
  */
-const props = withDefaults(defineProps<{ name: string; text: string; look?: Look; emoji?: string; speed?: number }>(), {
+const props = withDefaults(defineProps<{ name: string; text: string; look?: Look; sprite?: string; emoji?: string; speed?: number }>(), {
   look: undefined,
+  sprite: undefined,
   emoji: '✨',
   speed: undefined,
 });

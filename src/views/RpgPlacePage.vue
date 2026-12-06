@@ -37,9 +37,10 @@
                 >
                   <circle :cx="d.point.x" :cy="d.point.y - 22" r="26" class="hit" />
                   <ellipse :cx="d.point.x" :cy="d.point.y" rx="12" ry="4" class="shadow" />
-                  <VectorSprite
-                    :look="npcLook(d.encounter.id)"
-                    :px="PX"
+                  <CharacterSprite
+                    :id="npcSprite(d.encounter.id)"
+                    anim="turned"
+                    :px="PX * d.k"
                     :phase="d.index"
                     :facing="d.point.x > scene.start.x ? -1 : 1"
                     :x="d.point.x - 8 * PX * d.k"
@@ -75,14 +76,14 @@
           <!-- Console du bas : commandes à gauche, dialogue à droite -->
           <div class="console">
             <CommandMenu :items="commands" @select="onCommand" />
-            <GameDialog :name="dialog.name" :text="dialog.text" :look="dialog.look" :emoji="dialog.emoji" />
+            <GameDialog :name="dialog.name" :text="dialog.text" :sprite="dialog.sprite" :emoji="dialog.emoji" />
           </div>
 
           <FftWindow v-if="showList" title="Rencontres">
             <ul class="menu">
               <li v-for="(e, i) in place.encounters" :key="e.id">
                 <a href="#" class="row gba-option" :class="{ done: store.cleared(e.id) }" @click.prevent="go(i)">
-                  <span class="mini"><VectorSprite :look="npcLook(e.id)" portrait :size="38" /></span>
+                  <span class="mini"><CharacterSprite :id="npcSprite(e.id)" portrait :size="38" /></span>
                   <span class="text"><strong>{{ e.who }}</strong><small>{{ e.topic }}</small></span>
                   <span class="state">{{ store.cleared(e.id) ? '✓' : '!' }}</span>
                 </a>
@@ -108,18 +109,17 @@ import { IonBackButton, IonButtons, IonContent, IonHeader, IonPage, IonTitle, Io
 import FftWindow from '@/components/FftWindow.vue';
 import VectorShapes from '@/components/VectorShapes.vue';
 import CharacterSprite from '@/components/CharacterSprite.vue';
-import VectorSprite from '@/components/VectorSprite.vue';
 import CommandMenu from '@/components/game/CommandMenu.vue';
 import GameDialog from '@/components/game/GameDialog.vue';
 import GameHud from '@/components/game/GameHud.vue';
 import GameMinimap from '@/components/game/GameMinimap.vue';
 import type { Command } from '@/components/game/types';
 import { npcLook } from '@/data/sprites';
+import { npcSprite } from '@/data/npcs';
 import { useWalker } from '@/composables/useWalker';
 import { useAvatarStore } from '@/stores/avatar';
 import { useRpgStore } from '@/stores/rpg';
 import { isPlaceCleared, type RpgEncounter } from '@/utils/rpg';
-import type { Look } from '@/utils/sprite';
 import { approachPath, buildScene, SCENE_VIEWBOX, type Point, type Prop } from '@/utils/vectorScene';
 
 /** Taille des personnages dans le décor (32 × 50 unités). */
@@ -198,7 +198,7 @@ function onCommand(id: string) {
   if (id === 'home') void router.push('/tabs/home');
 }
 
-const dialog = computed<{ name: string; text: string; look?: Look; emoji?: string }>(() => {
+const dialog = computed<{ name: string; text: string; sprite?: string; emoji?: string }>(() => {
   const p = place.value;
   if (!p) return { name: '', text: '' };
   if (cleared.value) {
@@ -210,7 +210,7 @@ const dialog = computed<{ name: string; text: string; look?: Look; emoji?: strin
   if (!t) return { name: p.title, emoji: p.emoji, text: p.intro };
   return {
     name: t.encounter.who,
-    look: npcLook(t.encounter.id),
+    sprite: npcSprite(t.encounter.id),
     text: `Salam ! Viens me voir, j'ai une question pour toi : « ${t.encounter.topic} ». Touche « Parler » ou touche-moi.`,
   };
 });

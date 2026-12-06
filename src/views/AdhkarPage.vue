@@ -99,6 +99,7 @@ import DhikrCard from '@/components/DhikrCard.vue';
 import InvocationItem from '@/components/InvocationItem.vue';
 import { CITADELLE_COUNT, searchCitadelle } from '@/data/citadelle';
 import { adhkarFor, adhkarKey } from '@/data/adhkar';
+import { useRoute } from 'vue-router';
 import { useProgressStore } from '@/stores/progress';
 import type { Period } from '@/types';
 import { ADHKAR_HASANAT } from '@/utils/hasanat';
@@ -106,7 +107,11 @@ import { ADHKAR_HASANAT } from '@/utils/hasanat';
 const store = useProgressStore();
 
 // Matin avant 15 h, soir ensuite.
-const tab = ref<'morning' | 'evening' | 'citadelle'>(new Date().getHours() < 15 ? 'morning' : 'evening');
+// « ?tab=citadelle » (lien depuis la bibliothèque du parcours) ouvre directement la citadelle.
+const route = useRoute();
+const tab = ref<'morning' | 'evening' | 'citadelle'>(
+  route.query.tab === 'citadelle' ? 'citadelle' : new Date().getHours() < 15 ? 'morning' : 'evening',
+);
 const query = ref('');
 const citadelleResults = computed(() => searchCitadelle(query.value));
 const period = computed<Period>(() => (tab.value === 'evening' ? 'evening' : 'morning'));

@@ -18,6 +18,10 @@ export interface HubBuilding {
   place?: string;
   /** Sinon, page de l'application ouverte par ce bâtiment. */
   to?: string;
+  /** Sinon, fenêtre du jeu ouverte par ce bâtiment. */
+  panel?: 'library';
+  /** Sinon, PNJ à qui parler devant ce bâtiment. */
+  talk?: 'imam';
   /** Présentation (bâtiments qui mènent à une page de l'app). */
   text?: string;
   /** Point où le personnage s'arrête devant l'entrée. */
@@ -59,22 +63,30 @@ export const HUB_BUILDINGS: readonly HubBuilding[] = [
   {
     id: 'mosquee',
     label: 'Mosquée',
-    to: '/tabs/prayer',
-    text: 'Accomplis et note tes cinq prières du jour pour gagner des hasanat.',
-    door: { x: 615, y: 270 },
+    talk: 'imam',
+    text: "L'imam t'attend devant la mosquée.",
+    door: { x: 612, y: 292 },
     hit: { x: 470, y: 30, w: 290, h: 235 },
     sign: { x: 684, y: 126 },
   },
   {
     id: 'bibliotheque',
     label: 'Bibliothèque',
-    to: '/tabs/quran',
-    text: 'Lis le Coran et garde la trace de ta lecture.',
+    panel: 'library',
+    text: 'La Bibliothèque du Savoir : le Coran, les hadiths, les prophètes et plus encore.',
     door: { x: 965, y: 372 },
     hit: { x: 820, y: 168, w: 300, h: 205 },
     sign: { x: 1045, y: 214 },
   },
 ];
+
+/** L'imam, debout devant la porte de la mosquée (pieds). */
+export const HUB_IMAM: HubPoint = { x: 659, y: 285 };
+
+/** Fond flouté des scènes de dialogue, selon le bâtiment devant lequel on parle. */
+const SCENES = import.meta.glob('../assets/scene-*.webp', { eager: true, import: 'default' }) as Record<string, string>;
+export const sceneOf = (buildingId: string): string =>
+  SCENES[`../assets/scene-${buildingId}.webp`] ?? SCENES['../assets/scene-mosquee.webp'];
 
 /** Bâtiment qui ouvre un lieu du parcours. */
 export const buildingOfPlace = (placeId: string) => HUB_BUILDINGS.find((b) => b.place === placeId);
