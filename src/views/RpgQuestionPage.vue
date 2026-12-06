@@ -9,7 +9,7 @@
       </ion-toolbar>
     </ion-header>
 
-    <ion-content class="scene-content" :fullscreen="true">
+    <ion-content class="scene-content game-screen" :fullscreen="true">
       <p v-if="found && !playable" class="warn">Ce lieu est verrouillé : termine d'abord le lieu précédent.</p>
       <p v-else-if="!found" class="warn">Rencontre introuvable.</p>
 
@@ -30,6 +30,7 @@
 </template>
 
 <script setup lang="ts">
+import { buzz, playSfx } from '@/services/sfx';
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { IonBackButton, IonButtons, IonContent, IonHeader, IonPage, IonTitle, IonToolbar } from '@ionic/vue';
@@ -62,14 +63,15 @@ function onChoose(choiceId: string) {
   const result = store.answer(props.id, choiceId);
   if (result === true) {
     celebrate.value = true;
-    try {
-      navigator.vibrate?.(60);
-    } catch {
-      /* vibration indisponible */
-    }
+    playSfx('good');
+    buzz(60);
     setTimeout(() => (celebrate.value = false), 3000);
   }
   // Mauvaise réponse : on est redirigé vers la leçon, puis on retente.
+  if (result === false) {
+    playSfx('bad');
+    buzz([40, 40, 40]);
+  }
   if (result === false) void router.push(`/tabs/rpg/lesson/${props.id}`);
 }
 

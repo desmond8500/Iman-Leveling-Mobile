@@ -18,6 +18,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import VectorSprite from '@/components/VectorSprite.vue';
 import type { Look } from '@/utils/sprite';
 import { revealLength } from '@/utils/typewriter';
+import { useGameSettingsStore } from '@/stores/gameSettings';
 
 /**
  * Boîte de dialogue de l'écran de jeu, style console portable : portrait, nom, texte qui s'écrit.
@@ -26,8 +27,11 @@ import { revealLength } from '@/utils/typewriter';
 const props = withDefaults(defineProps<{ name: string; text: string; look?: Look; emoji?: string; speed?: number }>(), {
   look: undefined,
   emoji: '✨',
-  speed: 45,
+  speed: undefined,
 });
+const game = useGameSettingsStore();
+/** Vitesse d'écriture : celle demandée, sinon celle des réglages du jeu. */
+const cps = computed(() => props.speed ?? game.textSpeed);
 
 const emit = defineEmits<{ next: [] }>();
 
@@ -35,7 +39,7 @@ const count = ref(0);
 let frame = 0;
 const shown = computed(() => props.text.slice(0, count.value));
 const finished = computed(() => count.value >= props.text.length);
-const reduced = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const reduced = () => game.reducedMotion;
 
 function start() {
   cancelAnimationFrame(frame);
@@ -46,7 +50,7 @@ function start() {
   count.value = 0;
   const t0 = performance.now();
   const step = (now: number) => {
-    count.value = revealLength(now - t0, props.speed, props.text.length);
+    count.value = revealLength(now - t0, cps.value, props.text.length);
     if (count.value < props.text.length) frame = requestAnimationFrame(step);
   };
   frame = requestAnimationFrame(step);

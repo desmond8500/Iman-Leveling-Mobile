@@ -14,3 +14,45 @@ const FILES = import.meta.glob('../assets/characters/*.webp', { eager: true, imp
 export function characterImage(id: string, pose: CharacterPose): string {
   return FILES[`../assets/characters/${id}-${pose}.webp`] ?? FILES[`../assets/characters/ahmed-${pose}.webp`];
 }
+
+export interface CharacterBio {
+  /** Petite présentation affichée sur l'écran de choix. */
+  text: string;
+  /** Trois qualités mises en avant (purement descriptives, sans effet sur le jeu). */
+  traits: Array<{ label: string; icon: 'book' | 'heart' | 'star' | 'moon' | 'gift' | 'school' | 'time' | 'chat' | 'leaf' }>;
+}
+
+export const CHARACTER_BIOS: Record<string, CharacterBio> = {
+  ahmed: {
+    text: 'Un jeune musulman curieux qui aime apprendre et aider les autres.',
+    traits: [
+      { label: 'Apprentissage', icon: 'book' },
+      { label: 'Altruisme', icon: 'heart' },
+      { label: 'Détermination', icon: 'star' },
+    ],
+  },
+  aicha: {
+    text: 'Douce et patiente, elle aime réciter les invocations du matin et du soir.',
+    traits: [
+      { label: 'Patience', icon: 'time' },
+      { label: 'Invocation', icon: 'moon' },
+      { label: 'Bienveillance', icon: 'heart' },
+    ],
+  },
+  youssef: {
+    text: 'Studieux et posé, il ne se sépare jamais de son Coran et adore les hadiths.',
+    traits: [
+      { label: 'Savoir', icon: 'school' },
+      { label: 'Récitation', icon: 'book' },
+      { label: 'Sagesse', icon: 'star' },
+    ],
+  },
+  fatima: {
+    text: 'Généreuse et souriante, elle veille à ne manquer aucune prière.',
+    traits: [
+      { label: 'Générosité', icon: 'gift' },
+      { label: 'Constance', icon: 'leaf' },
+      { label: 'Gratitude', icon: 'chat' },
+    ],
+  },
+};

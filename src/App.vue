@@ -6,6 +6,7 @@
 </template>
 
 <script setup lang="ts">
+import { useGameSettingsStore } from '@/stores/gameSettings';
 import { onMounted, onUnmounted, watch } from 'vue';
 import { IonApp, IonRouterOutlet } from '@ionic/vue';
 import SplashScreen from '@/components/SplashScreen.vue';
@@ -22,6 +23,7 @@ import { toDateKey } from '@/utils/date';
 
 const store = useProgressStore();
 const settings = useSettingsStore();
+const gameSettings = useGameSettingsStore();
 const reading = useReadingStore();
 
 // Le thème dépend du réglage et du jour (bleu le vendredi en mode auto).
@@ -101,7 +103,7 @@ function onVisible() {
 // Les données sont chargées ici : tous les onglets en ont besoin.
 onMounted(async () => {
   document.addEventListener('visibilitychange', onVisible);
-  await Promise.all([store.load(), settings.load(), reading.load()]);
+  await Promise.all([store.load(), settings.load(), reading.load(), gameSettings.load()]);
   refreshTheme();
   refreshEditWindow();
   void refreshNotifications();

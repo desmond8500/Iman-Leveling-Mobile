@@ -149,3 +149,12 @@ ion-toolbar.gba-toolbar {
     animation: none;
   }
 }
+
+/* Réglage du jeu « Animations : non » : tout ce qui bouge dans les écrans du parcours s'arrête */
+html.game-still .game-screen *,
+html.game-still .game-screen *::before,
+html.game-still .game-screen *::after,
+html.game-still .csprite * {
+  animation: none !important;
+  transition: none !important;
+}

@@ -1,6 +1,6 @@
 <template>
   <ion-page>
-    <ion-content class="home-content" :fullscreen="true" :scroll-y="false">
+    <ion-content class="home-content game-screen" :fullscreen="true" :scroll-y="false">
       <div class="home">
         <div class="stage">
           <!-- Fond : image entière en paysage (web), recadrage sur la mosquée en portrait (mobile) -->
@@ -30,7 +30,7 @@
               <i class="gem" aria-hidden="true" />
               <span>{{ clearedPlaces }}/{{ store.places.length }}</span>
             </span>
-            <router-link class="gear" to="/tabs/settings" aria-label="Paramètres">
+            <router-link class="gear" to="/tabs/rpg/settings" aria-label="Paramètres du jeu">
               <ion-icon :icon="settingsSharp" />
             </router-link>
           </div>
@@ -45,7 +45,7 @@
               <span>{{ startLabel }}</span>
             </router-link>
             <div class="row">
-              <router-link class="btn" to="/tabs/settings">
+              <router-link class="btn" to="/tabs/rpg/settings">
                 <ion-icon :icon="settingsSharp" aria-hidden="true" />
                 <span>Paramètres</span>
               </router-link>

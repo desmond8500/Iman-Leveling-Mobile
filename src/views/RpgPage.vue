@@ -6,10 +6,15 @@
           <ion-back-button default-href="/tabs/rpg/start" text="" />
         </ion-buttons>
         <ion-title>Parcours</ion-title>
+        <ion-buttons slot="end">
+          <ion-button router-link="/tabs/rpg/settings" aria-label="Paramètres du jeu">
+            <ion-icon slot="icon-only" :icon="settingsSharp" />
+          </ion-button>
+        </ion-buttons>
       </ion-toolbar>
     </ion-header>
 
-    <ion-content class="gba-content" :fullscreen="true">
+    <ion-content class="gba-content game-screen" :fullscreen="true">
       <div class="wrap">
         <div class="world">
           <svg viewBox="0 0 100 100" role="group" aria-label="Carte du parcours">
@@ -133,7 +138,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { IonBackButton, IonButtons, IonContent, IonHeader, IonPage, IonTitle, IonToolbar } from '@ionic/vue';
+import { IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonPage, IonTitle, IonToolbar } from '@ionic/vue';
+import { settingsSharp } from 'ionicons/icons';
 import FftWindow from '@/components/FftWindow.vue';
 import VectorShapes from '@/components/VectorShapes.vue';
 import CharacterSprite from '@/components/CharacterSprite.vue';

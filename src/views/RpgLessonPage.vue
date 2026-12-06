@@ -9,7 +9,7 @@
       </ion-toolbar>
     </ion-header>
 
-    <ion-content class="scene-content" :fullscreen="true">
+    <ion-content class="scene-content game-screen" :fullscreen="true">
       <p v-if="!found" class="warn">Leçon introuvable.</p>
       <DialogueBox v-else name="Leçon" :text="dialogue" portrait="📖" :terrain="found.place.terrain" :place-id="found.place.id">
         <small v-if="found.encounter.lesson.source" class="source">{{ found.encounter.lesson.source }}</small>

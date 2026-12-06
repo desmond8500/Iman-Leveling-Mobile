@@ -1,10 +1,11 @@
 import { onBeforeUnmount, ref } from 'vue';
+import { useGameSettingsStore } from '@/stores/gameSettings';
 import type { Point } from '@/utils/iso';
 import { easeInOut, pathLength, pointAlong } from '@/utils/walk';
 
 /**
  * Déplace un avatar le long d'une ligne brisée (animation requestAnimationFrame).
- * `speed` est en unités de la carte par seconde. Si l'utilisateur préfère moins
+ * `speed` est en unités de la carte par seconde (multipliée par la vitesse des réglages du jeu). Si l'utilisateur préfère moins
  * d'animations, l'avatar saute directement à l'arrivée.
  */
 export function useWalker(initial: Point) {
@@ -13,7 +14,8 @@ export function useWalker(initial: Point) {
   const facing = ref<1 | -1>(1);
   let frame = 0;
 
-  const reduced = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const game = useGameSettingsStore();
+  const reduced = () => game.reducedMotion;
 
   function place(p: Point) {
     cancelAnimationFrame(frame);
@@ -28,7 +30,7 @@ export function useWalker(initial: Point) {
       walking.value = false;
       return Promise.resolve();
     }
-    const duration = Math.max(0.35, pathLength(points) / speed) * 1000;
+    const duration = Math.max(0.35, pathLength(points) / (speed * game.walkFactor)) * 1000;
     const startX = points[0].x;
     walking.value = true;
     return new Promise((resolve) => {

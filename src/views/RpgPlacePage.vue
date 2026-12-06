@@ -9,7 +9,7 @@
       </ion-toolbar>
     </ion-header>
 
-    <ion-content class="gba-content" :fullscreen="true">
+    <ion-content class="gba-content game-screen" :fullscreen="true">
       <div v-if="place" class="game">
         <p v-if="locked" class="warn">Ce lieu est verrouillé : termine d'abord le lieu précédent.</p>
 

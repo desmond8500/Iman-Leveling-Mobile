@@ -94,6 +94,10 @@ const h = computed(() => (props.portrait ? (props.size ?? 16 * props.px) : 25 * 
     transform: translateY(-6%);
   }
 }
+/* Animations coupées dans les réglages du jeu : une seule image de marche */
+:global(html.game-still) .walk .f2 {
+  opacity: 0;
+}
 @media (prefers-reduced-motion: reduce) {
   .body,
   .f1 {
