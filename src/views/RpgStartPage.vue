@@ -91,11 +91,8 @@
 
         <!-- Logo -->
         <header class="logo-block">
-          <h1 class="logo" aria-label="Iman Leveling">
-            <span v-for="w in LOGO" :key="w.id" class="word" :class="w.id" aria-hidden="true">
-              <span class="outline">{{ w.text }}</span>
-              <span class="fill">{{ w.text }}</span>
-            </span>
+          <h1 class="logo">
+            <img :src="logoUrl" alt="Iman Leveling" width="720" height="489" decoding="async" />
           </h1>
           <p class="ribbon"><span>Le Parcours</span></p>
         </header>
@@ -139,12 +136,9 @@ import { useAvatarStore } from '@/stores/avatar';
 import { useProgressStore } from '@/stores/progress';
 import { useRpgStore } from '@/stores/rpg';
 import { isPlaceCleared } from '@/utils/rpg';
+import logoUrl from '@/assets/parcours-logo.webp';
 
 /** Écran titre du parcours, dessiné en cel-shading (aplats, ombres franches, contours épais). */
-const LOGO = [
-  { id: 'l1', text: 'Iman' },
-  { id: 'l2', text: 'Leveling' },
-];
 const MOUNTAINS = 'M-10 340 L70 232 L130 302 L190 212 L268 312 L318 252 L380 340 Z';
 const CLOUD = 'M10 40 Q-4 40 2 28 Q6 18 20 20 Q24 4 44 6 Q58 -4 72 8 Q90 4 94 20 Q108 22 104 36 Q102 40 94 40 Z';
 const ROUTE = 'M150 660 C130 600 236 580 214 534 C196 496 262 476 252 420 C248 396 244 380 240 366';
@@ -261,57 +255,27 @@ onMounted(async () => {
   animation: twinkle 1.8s steps(3) infinite;
 }
 
-/* Logo : lettres épaisses, contour noir, aplats de couleur en bandes nettes */
+/* Logo illustré du parcours, avec une ombre franche comme le reste du décor */
 .logo-block {
   position: relative;
-  margin-top: 18px;
+  margin-top: 8px;
   text-align: center;
   animation: drop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
 }
 .logo {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  line-height: 0.92;
-  text-transform: uppercase;
-  filter: drop-shadow(0 6px 0 var(--ink));
+  margin: 0 auto;
+  width: min(92%, 380px);
 }
-/* Deux couches : le contour épais derrière, les aplats de couleur par-dessus */
-.word {
-  position: relative;
+.logo img {
   display: block;
-  font-family: system-ui, 'Arial Black', Roboto, sans-serif;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-}
-.outline {
-  display: block;
-  color: var(--ink);
-  -webkit-text-stroke: 10px var(--ink);
-}
-.fill {
-  position: absolute;
-  inset: 0;
-  color: transparent;
-  background-clip: text;
-  -webkit-background-clip: text;
-}
-.l1 {
-  font-size: 60px;
-}
-.l1 .fill {
-  background-image: linear-gradient(180deg, #fff6c2 0 34%, #ffd84a 34% 66%, #ffae2e 66%);
-}
-.l2 {
-  font-size: 42px;
-}
-.l2 .fill {
-  background-image: linear-gradient(180deg, #d7fff1 0 34%, #39c19a 34% 66%, #1f9c7a 66%);
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 5px 0 rgba(27, 31, 58, 0.55));
 }
 .ribbon {
   position: relative;
   display: inline-block;
-  margin: 12px 0 0;
+  margin: -6px 0 0;
   transform: rotate(-3deg);
 }
 .ribbon span {
