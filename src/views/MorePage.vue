@@ -36,7 +36,7 @@ const items = [
   { href: '/tabs/quran', title: 'Coran', subtitle: 'Les 114 sourates, arabe, phonétique et français', icon: libraryOutline },
   { href: '/tabs/prayer', title: 'Prière', subtitle: 'Les 5 prières, ablutions, déroulement', icon: bookmarkOutline },
   { href: '/tabs/sahw', title: "Oubli dans la prière", subtitle: "Prosternations de l'oubli, doutes, corrections", icon: refreshOutline },
-  { href: '/tabs/rpg', title: 'Parcours', subtitle: 'Maison, école, travail : réponds juste pour avancer', icon: mapOutline },
+  { href: '/tabs/rpg/start', title: 'Parcours', subtitle: 'Maison, école, travail : réponds juste pour avancer', icon: mapOutline },
   { href: '/tabs/heritage', title: 'Héritage', subtitle: 'Héritiers, biens et répartition des parts', icon: peopleOutline },
   { href: '/tabs/events', title: 'Événements', subtitle: 'Aïd, mariage, naissance, décès : rituel et invocations', icon: calendarOutline },
   { href: '/tabs/tasbih', title: 'Chapelet', subtitle: 'Compter tes dhikr, 33-33-34 après la prière', icon: radioButtonOnOutline },

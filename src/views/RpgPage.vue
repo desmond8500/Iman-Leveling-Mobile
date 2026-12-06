@@ -3,7 +3,7 @@
     <ion-header>
       <ion-toolbar class="gba-toolbar">
         <ion-buttons slot="start">
-          <ion-back-button default-href="/tabs/more" text="" />
+          <ion-back-button default-href="/tabs/rpg/start" text="" />
         </ion-buttons>
         <ion-title>Parcours</ion-title>
       </ion-toolbar>

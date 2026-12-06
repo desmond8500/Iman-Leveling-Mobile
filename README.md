@@ -14,8 +14,8 @@ Chaque modification poussée sur `main` fabrique automatiquement une APK de test
 - dernière version, lien fixe : <https://github.com/desmond8500/Iman-Leveling-Mobile/releases/latest/download/iman-leveling.apk> ;
 - la version affichée dans **Paramètres** (ex. `v0.3.0-b4`) est celle de l'APK.
 
-La `version` de `package.json` change à chaque nouvelle fonctionnalité (0.4.0 : interface de jeu
-rétro vert émeraude et écran de choix du personnage) ; le numéro de build augmente à chaque modification. Toutes les APK de test sont signées
+La `version` de `package.json` change à chaque nouvelle fonctionnalité (0.5.0 : écran titre du
+Parcours en cel-shading) ; le numéro de build augmente à chaque modification. Toutes les APK de test sont signées
 avec la même clé de test (`android/keystore/debug.keystore`) : chacune s'installe par-dessus la
 précédente sans perdre les données. Cette clé est publique : elle ne doit pas servir au Play Store.
 
