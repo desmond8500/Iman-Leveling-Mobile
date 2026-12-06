@@ -1,7 +1,7 @@
 <template>
   <ion-page>
-    <ion-header :translucent="true">
-      <ion-toolbar>
+    <ion-header>
+      <ion-toolbar class="gba-toolbar">
         <ion-buttons slot="start">
           <ion-back-button default-href="/tabs/rpg" text="" />
         </ion-buttons>
@@ -9,7 +9,7 @@
       </ion-toolbar>
     </ion-header>
 
-    <ion-content class="game-content" :fullscreen="true">
+    <ion-content class="gba-content" :fullscreen="true">
       <div v-if="place" class="game">
         <p v-if="locked" class="warn">Ce lieu est verrouillé : termine d'abord le lieu précédent.</p>
 
@@ -81,8 +81,7 @@
           <FftWindow v-if="showList" title="Rencontres">
             <ul class="menu">
               <li v-for="(e, i) in place.encounters" :key="e.id">
-                <a href="#" class="row" :class="{ done: store.cleared(e.id) }" @click.prevent="go(i)">
-                  <span class="cursor-mark" aria-hidden="true">▶</span>
+                <a href="#" class="row gba-option" :class="{ done: store.cleared(e.id) }" @click.prevent="go(i)">
                   <span class="mini"><VectorSprite :look="npcLook(e.id)" portrait :size="38" /></span>
                   <span class="text"><strong>{{ e.who }}</strong><small>{{ e.topic }}</small></span>
                   <span class="state">{{ store.cleared(e.id) ? '✓' : '!' }}</span>
@@ -92,8 +91,8 @@
           </FftWindow>
 
           <FftWindow v-if="cleared" title="Victoire">
-            <p class="win-text">Lieu terminé !</p>
-            <router-link class="cmd" to="/tabs/rpg"><span class="cursor-mark" aria-hidden="true">▶</span> Retour à la carte</router-link>
+            <p class="win-text gba-text">Lieu terminé !</p>
+            <router-link class="gba-option on" to="/tabs/rpg">Retour à la carte</router-link>
           </FftWindow>
         </template>
       </div>
@@ -222,9 +221,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-ion-content.game-content {
-  --background: radial-gradient(circle at 50% 0%, #1f2b66, #0b1030 70%);
-}
 .game {
   margin: 0 auto;
   max-width: 560px;
@@ -236,7 +232,8 @@ ion-content.game-content {
 .stage {
   position: relative;
   overflow: hidden;
-  border-bottom: 2px solid #e9ecf7;
+  border-bottom: 3px solid var(--gba-frame-dark);
+  box-shadow: 0 2px 0 var(--gba-frame-light);
 }
 svg {
   display: block;
@@ -271,16 +268,17 @@ svg {
   fill: rgba(0, 0, 0, 0.25);
 }
 .name {
+  font-family: var(--gba-font);
   font-size: 9px;
   font-weight: 800;
   text-anchor: middle;
   fill: #fff;
   paint-order: stroke;
-  stroke: #0e1430;
+  stroke: #303830;
   stroke-width: 3px;
 }
 .name.me {
-  fill: #ffd34d;
+  fill: #f8d048;
 }
 .npc {
   cursor: pointer;
@@ -297,7 +295,7 @@ svg {
   stroke-width: 2;
 }
 .ok {
-  fill: #1d8a50;
+  fill: #e85838;
   stroke: #fff;
   stroke-width: 1.5;
 }
@@ -313,10 +311,11 @@ svg {
   stroke-width: 1.5;
 }
 .qmark {
+  font-family: var(--gba-font);
   font-size: 11px;
   font-weight: 900;
   text-anchor: middle;
-  fill: #e2562f;
+  fill: #e03030;
 }
 .bubble-wrap {
   animation: bob 1.2s ease-in-out infinite;
@@ -324,10 +323,10 @@ svg {
 .arrow {
   font-size: 14px;
   text-anchor: middle;
-  fill: #ffd34d;
-  stroke: #2b1b17;
-  stroke-width: 1px;
-  animation: bob 1s ease-in-out infinite;
+  fill: #f8f8f0;
+  stroke: #e03030;
+  stroke-width: 1.5px;
+  animation: bob 1s steps(2) infinite;
 }
 @keyframes bob {
   0%,
@@ -356,39 +355,20 @@ svg {
   gap: 4px;
 }
 .row {
-  display: flex;
-  align-items: center;
   gap: 10px;
-  padding: 6px 8px;
-  border-radius: 8px;
-  color: inherit;
-  text-decoration: none;
-}
-.row:hover,
-.row:focus-visible,
-.row:active {
-  background: rgba(255, 255, 255, 0.12);
-}
-.cursor-mark {
-  color: #ffd34d;
-  visibility: hidden;
-}
-.row:hover .cursor-mark,
-.row:focus-visible .cursor-mark,
-.row:active .cursor-mark {
-  visibility: visible;
+  font-size: 14px;
 }
 .row.done {
-  opacity: 0.75;
+  opacity: 0.7;
 }
 .mini {
   flex: none;
   width: 38px;
   height: 38px;
-  border: 2px solid #e9ecf7;
+  border: 2px solid var(--gba-status-edge);
   border-radius: 6px;
   overflow: hidden;
-  background: linear-gradient(180deg, #5b7fd6, #2a3a7a);
+  background: linear-gradient(180deg, #a8e0f8 0%, #a8e0f8 62%, #78c860 62%);
 }
 .mini svg {
   display: block;
@@ -399,30 +379,23 @@ svg {
   flex-direction: column;
 }
 .text small {
-  color: #b9c4ff;
+  color: #686870;
   font-size: 12px;
+  text-shadow: none;
 }
 .state {
   font-weight: 900;
-  color: #ffd34d;
+  color: var(--gba-hp-low-dark);
 }
 .win-text {
   margin: 0 0 8px;
-  color: #ffd34d;
-  font-weight: 700;
-}
-.cmd {
-  display: block;
-  padding: 10px 12px;
-  border: 1px solid #c9d1ff;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffd34d;
-  font-weight: 700;
-  text-decoration: none;
+  color: var(--gba-hp-low-dark);
+  font-size: 16px;
 }
 .warn {
   margin: 16px;
-  color: var(--iman-gold);
+  color: var(--gba-gold);
+  font-family: var(--gba-font);
+  font-weight: 700;
 }
 </style>

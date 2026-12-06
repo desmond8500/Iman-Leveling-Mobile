@@ -1,7 +1,7 @@
 <template>
   <ion-page>
-    <ion-header :translucent="true">
-      <ion-toolbar>
+    <ion-header>
+      <ion-toolbar class="gba-toolbar">
         <ion-buttons slot="start">
           <ion-back-button :default-href="`/tabs/rpg/q/${id}`" text="" />
         </ion-buttons>
@@ -13,7 +13,7 @@
       <p v-if="!found" class="warn">Leçon introuvable.</p>
       <DialogueBox v-else name="Leçon" :text="dialogue" portrait="📖" :terrain="found.place.terrain" :place-id="found.place.id">
         <small v-if="found.encounter.lesson.source" class="source">{{ found.encounter.lesson.source }}</small>
-        <router-link class="choice" :to="`/tabs/rpg/q/${found.encounter.id}`" replace>▶ Réessayer</router-link>
+        <router-link class="choice" :to="`/tabs/rpg/q/${found.encounter.id}`" replace>Réessayer</router-link>
       </DialogueBox>
     </ion-content>
   </ion-page>
@@ -38,26 +38,57 @@ const dialogue = computed(() =>
 
 <style scoped>
 .scene-content {
-  --background: #0b1030;
+  --background: var(--gba-emerald-dark);
 }
 .warn {
   padding: 16px;
-  color: var(--iman-gold);
+  color: var(--gba-gold);
+  font-family: var(--gba-font);
+  font-weight: 700;
 }
+/* Choix de réponse : boîtes claires à double liseré, curseur ▶ sur le choix pointé */
 .choice {
   display: block;
-  padding: 12px 16px;
-  border: 2px solid #e9ecf7;
-  border-radius: 8px;
-  background: rgba(14, 20, 48, 0.9);
-  box-shadow: 0 0 0 2px rgba(14, 20, 48, 0.8), 0 5px 10px rgba(0, 0, 0, 0.35);
-  color: #ffd34d;
-  font-weight: 800;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 14px;
+  border: 3px solid var(--gba-frame-dark);
+  border-radius: 10px;
+  background: var(--gba-paper);
+  box-shadow: inset 0 0 0 2px var(--gba-frame-light), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: var(--gba-ink);
+  font-family: var(--gba-font);
+  font-size: 15px;
+  font-weight: 700;
   text-align: center;
   text-decoration: none;
+  text-shadow: 1px 1px 0 var(--gba-ink-shadow);
+}
+.choice::before {
+  content: '▶ ';
+  visibility: hidden;
+}
+.choice:hover::before,
+.choice:active::before,
+.choice:focus-visible::before {
+  visibility: visible;
+}
+.choice:active,
+.choice:focus-visible {
+  background: #e8f8f0;
+  transform: translateY(2px);
+  box-shadow: inset 0 0 0 2px var(--gba-frame-light), 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+.go {
+  text-align: center;
+  text-transform: uppercase;
 }
 .source {
-  color: #b9c4ff;
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: rgba(248, 248, 240, 0.92);
+  color: #505058;
   font-size: 11px;
 }
 </style>

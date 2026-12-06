@@ -19,6 +19,8 @@ import '@ionic/vue/css/display.css';
 import '@ionic/vue/css/palettes/dark.always.css';
 
 import './theme/variables.css';
+/* Écrans de jeu : style console portable vert émeraude */
+import './theme/gba.css';
 
 const app = createApp(App).use(IonicVue).use(createPinia()).use(router);
 

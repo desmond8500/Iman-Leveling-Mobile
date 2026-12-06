@@ -1,0 +1,151 @@
+/*
+ * Thème « console portable » (esprit RPG 32 bits, version verte émeraude) pour les écrans de jeu.
+ * Boîtes de texte claires à double liseré, texte gris foncé avec ombre portée, curseur ▶,
+ * barres de statut vert / jaune / rouge. Tout est en CSS : aucune image ni police externe.
+ */
+:root {
+  --gba-font: 'Courier New', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  /* Boîte de texte */
+  --gba-paper: #f8f8f0;
+  --gba-ink: #404048;
+  --gba-ink-shadow: #d0d0c8;
+  --gba-frame-dark: #1d5a48;
+  --gba-frame-mid: #3a9a7c;
+  --gba-frame-light: #a6e6cc;
+
+  /* Boîte de statut (nom, niveau, jauges) */
+  --gba-status: #f8f8d8;
+  --gba-status-edge: #4a4a3a;
+  --gba-plate: #3a4a3a;
+
+  /* Jauges */
+  --gba-hp-high: #38d060;
+  --gba-hp-high-dark: #1a9a40;
+  --gba-hp-mid: #f8c820;
+  --gba-hp-mid-dark: #c89000;
+  --gba-hp-low: #f05838;
+  --gba-hp-low-dark: #b02818;
+  --gba-exp: #48b0f8;
+  --gba-exp-dark: #2070c0;
+
+  /* Décor */
+  --gba-emerald: #1f7a52;
+  --gba-emerald-dark: #12523a;
+  --gba-emerald-light: #58c088;
+  --gba-gold: #f8d048;
+}
+
+/* Fond des écrans de jeu : vert émeraude quadrillé comme une carte en tuiles. */
+ion-content.gba-content {
+  --background: var(--gba-emerald-dark);
+  --color: var(--gba-ink);
+}
+ion-content.gba-content::part(background) {
+  background-color: var(--gba-emerald-dark);
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    radial-gradient(circle at 50% 0%, var(--gba-emerald) 0%, var(--gba-emerald-dark) 75%);
+  background-size: 16px 16px, 16px 16px, 100% 100%;
+}
+
+/* Barre de titre des écrans de jeu */
+ion-toolbar.gba-toolbar {
+  --background: var(--gba-emerald);
+  --color: #ffffff;
+  --border-color: var(--gba-emerald-dark);
+  font-family: var(--gba-font);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* Boîte de texte à double liseré */
+.gba-box {
+  position: relative;
+  padding: 10px 14px;
+  border: 3px solid var(--gba-frame-dark);
+  border-radius: 10px;
+  background: var(--gba-paper);
+  box-shadow:
+    inset 0 0 0 2px var(--gba-frame-light),
+    inset 0 0 0 4px var(--gba-paper),
+    inset 0 0 0 5px var(--gba-frame-mid),
+    0 3px 0 rgba(0, 0, 0, 0.35);
+  color: var(--gba-ink);
+}
+
+/* Texte typé « cartouche » : gris foncé et ombre claire décalée d'un pixel */
+.gba-text {
+  font-family: var(--gba-font);
+  font-weight: 700;
+  color: var(--gba-ink);
+  text-shadow: 1px 1px 0 var(--gba-ink-shadow);
+  letter-spacing: 0.02em;
+}
+
+/* Ligne de menu avec curseur ▶ (visible sur l'élément actif, survolé ou ciblé) */
+.gba-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 7px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--gba-ink);
+  font-family: var(--gba-font);
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: none;
+  text-shadow: 1px 1px 0 var(--gba-ink-shadow);
+  cursor: pointer;
+}
+.gba-option::before {
+  content: '▶';
+  flex: none;
+  width: 12px;
+  font-size: 11px;
+  visibility: hidden;
+}
+.gba-option.on::before,
+.gba-option:hover::before,
+.gba-option:focus-visible::before,
+.gba-option:active::before {
+  visibility: visible;
+}
+.gba-option:focus-visible {
+  outline: 2px dashed var(--gba-frame-mid);
+  outline-offset: 1px;
+}
+.gba-option:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Flèche ▼ « suite » qui clignote en bas des boîtes de dialogue */
+.gba-next {
+  position: absolute;
+  right: 12px;
+  bottom: 4px;
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 8px solid var(--gba-hp-low);
+  animation: gba-blink 0.9s steps(2) infinite;
+}
+@keyframes gba-blink {
+  50% {
+    transform: translateY(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gba-next {
+    animation: none;
+  }
+}

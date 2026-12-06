@@ -1,15 +1,15 @@
 <template>
-  <div class="dlg" role="group" :aria-label="`${name} dit`" @click="skip">
+  <div class="dlg gba-box" role="group" :aria-label="`${name} dit`" @click="skip">
     <div class="face" aria-hidden="true">
       <VectorSprite v-if="look" :look="look" portrait :size="54" />
       <span v-else class="emoji">{{ emoji }}</span>
     </div>
     <div class="body">
-      <strong class="who">{{ name }} :</strong>
+      <strong class="who gba-text">{{ name }}</strong>
       <p class="sr">{{ text }}</p>
-      <p class="line" aria-hidden="true">{{ shown }}</p>
+      <p class="line gba-text" aria-hidden="true">{{ shown }}</p>
     </div>
-    <span v-if="finished" class="next" aria-hidden="true">▼</span>
+    <span v-if="finished" class="gba-next" aria-hidden="true" />
   </div>
 </template>
 
@@ -19,12 +19,17 @@ import VectorSprite from '@/components/VectorSprite.vue';
 import type { Look } from '@/utils/sprite';
 import { revealLength } from '@/utils/typewriter';
 
-/** Boîte de dialogue compacte de l'écran de jeu : portrait, nom, texte qui s'écrit. Un toucher affiche tout. */
+/**
+ * Boîte de dialogue de l'écran de jeu, style console portable : portrait, nom, texte qui s'écrit.
+ * Un toucher affiche tout le texte ; un second toucher émet `next` (passer à la réplique suivante).
+ */
 const props = withDefaults(defineProps<{ name: string; text: string; look?: Look; emoji?: string; speed?: number }>(), {
   look: undefined,
   emoji: '✨',
   speed: 45,
 });
+
+const emit = defineEmits<{ next: [] }>();
 
 const count = ref(0);
 let frame = 0;
@@ -48,6 +53,10 @@ function start() {
 }
 
 function skip() {
+  if (finished.value) {
+    emit('next');
+    return;
+  }
   cancelAnimationFrame(frame);
   count.value = props.text.length;
 }
@@ -58,27 +67,22 @@ onBeforeUnmount(() => cancelAnimationFrame(frame));
 
 <style scoped>
 .dlg {
-  position: relative;
   display: flex;
-  gap: 9px;
+  gap: 10px;
   min-height: 100%;
-  padding: 8px 10px 18px 8px;
-  border: 2px solid #e9ecf7;
-  border-radius: 8px;
-  background: rgba(14, 20, 48, 0.88);
-  box-shadow: 0 0 0 2px rgba(14, 20, 48, 0.7), 0 6px 14px rgba(0, 0, 0, 0.4);
-  color: #f4f6ff;
+  padding: 10px 14px 18px 10px;
+  cursor: pointer;
 }
 .face {
   flex: none;
   width: 54px;
   height: 54px;
-  border: 2px solid #e9ecf7;
+  border: 2px solid var(--gba-frame-dark);
   border-radius: 6px;
   overflow: hidden;
   display: grid;
   place-items: center;
-  background: linear-gradient(180deg, #f0b86a, #b5523b);
+  background: linear-gradient(180deg, #a8e0f8 0%, #a8e0f8 60%, #78c860 60%);
 }
 .face svg {
   display: block;
@@ -92,13 +96,13 @@ onBeforeUnmount(() => cancelAnimationFrame(frame));
 .who {
   display: block;
   margin-bottom: 2px;
-  color: #7fb2ff;
-  font-size: 14px;
+  color: var(--gba-frame-dark);
+  font-size: 13px;
+  text-transform: uppercase;
 }
 .line {
   margin: 0;
-  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.45;
   white-space: pre-wrap;
 }
@@ -109,23 +113,5 @@ onBeforeUnmount(() => cancelAnimationFrame(frame));
   overflow: hidden;
   clip-path: inset(50%);
   margin: 0;
-}
-.next {
-  position: absolute;
-  left: 50%;
-  bottom: 2px;
-  font-size: 10px;
-  color: #e9ecf7;
-  animation: nudge 0.8s ease-in-out infinite;
-}
-@keyframes nudge {
-  50% {
-    transform: translateY(2px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .next {
-    animation: none;
-  }
 }
 </style>

@@ -1,7 +1,7 @@
 <template>
   <ion-page>
-    <ion-header :translucent="true">
-      <ion-toolbar>
+    <ion-header>
+      <ion-toolbar class="gba-toolbar">
         <ion-buttons slot="start">
           <ion-back-button :default-href="found ? `/tabs/rpg/place/${found.place.id}` : '/tabs/rpg'" text="" />
         </ion-buttons>
@@ -18,7 +18,7 @@
         <DialogueBox :key="solved ? 'ok' : 'q'" :name="found.encounter.who" :text="dialogue" :portrait="found.encounter.emoji" :look="npcLook(found.encounter.id)" :terrain="found.place.terrain" :place-id="found.place.id">
           <template v-if="solved">
             <small v-if="found.encounter.lesson.source" class="source">{{ found.encounter.lesson.source }}</small>
-            <router-link class="choice go" :to="`/tabs/rpg/place/${found.place.id}`">▶ Continuer</router-link>
+            <router-link class="choice go" :to="`/tabs/rpg/place/${found.place.id}`">Continuer</router-link>
           </template>
           <template v-else>
             <button v-for="c in choices" :key="c.id" type="button" class="choice" @click="onChoose(c.id)">{{ c.text }}</button>
@@ -80,30 +80,34 @@ onMounted(() => {
 
 <style scoped>
 .scene-content {
-  --background: #0b1030;
+  --background: var(--gba-emerald-dark);
 }
 .warn {
   padding: 16px;
-  color: var(--iman-gold);
+  color: var(--gba-gold);
+  font-family: var(--gba-font);
+  font-weight: 700;
 }
+/* Choix de réponse : boîtes claires à double liseré, curseur ▶ sur le choix pointé */
 .choice {
   display: block;
   width: 100%;
   box-sizing: border-box;
-  padding: 12px 16px;
-  border: 2px solid #e9ecf7;
-  border-radius: 8px;
-  background: rgba(14, 20, 48, 0.9);
-  box-shadow: 0 0 0 2px rgba(14, 20, 48, 0.8), 0 5px 10px rgba(0, 0, 0, 0.35);
-  color: #f4f6ff;
-  font: inherit;
-  font-weight: 600;
+  padding: 11px 14px;
+  border: 3px solid var(--gba-frame-dark);
+  border-radius: 10px;
+  background: var(--gba-paper);
+  box-shadow: inset 0 0 0 2px var(--gba-frame-light), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: var(--gba-ink);
+  font-family: var(--gba-font);
+  font-size: 15px;
+  font-weight: 700;
   text-align: left;
   text-decoration: none;
+  text-shadow: 1px 1px 0 var(--gba-ink-shadow);
 }
 .choice::before {
   content: '▶ ';
-  color: #ffd34d;
   visibility: hidden;
 }
 .choice:hover::before,
@@ -113,15 +117,20 @@ onMounted(() => {
 }
 .choice:active,
 .choice:focus-visible {
-  background: rgba(40, 58, 140, 0.95);
+  background: #e8f8f0;
   transform: translateY(2px);
+  box-shadow: inset 0 0 0 2px var(--gba-frame-light), 0 1px 0 rgba(0, 0, 0, 0.35);
 }
 .go {
   text-align: center;
-  font-weight: 800;
+  text-transform: uppercase;
 }
 .source {
-  color: #b9c4ff;
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: rgba(248, 248, 240, 0.92);
+  color: #505058;
   font-size: 11px;
 }
 </style>

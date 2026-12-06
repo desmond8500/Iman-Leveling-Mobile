@@ -1,7 +1,7 @@
 <template>
   <ion-page>
-    <ion-header :translucent="true">
-      <ion-toolbar>
+    <ion-header>
+      <ion-toolbar class="gba-toolbar">
         <ion-buttons slot="start">
           <ion-back-button default-href="/tabs/more" text="" />
         </ion-buttons>
@@ -9,18 +9,18 @@
       </ion-toolbar>
     </ion-header>
 
-    <ion-content class="iman-content" :fullscreen="true">
+    <ion-content class="gba-content" :fullscreen="true">
       <div class="wrap">
         <div class="world">
           <svg viewBox="0 0 100 100" role="group" aria-label="Carte du parcours">
             <defs>
               <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#16316b" />
-                <stop offset="1" stop-color="#081538" />
+                <stop offset="0" stop-color="#58a0f0" />
+                <stop offset="1" stop-color="#3070c8" />
               </linearGradient>
               <linearGradient id="land" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#e3cf95" />
-                <stop offset="1" stop-color="#b79a5b" />
+                <stop offset="0" stop-color="#90d878" />
+                <stop offset="1" stop-color="#58a848" />
               </linearGradient>
               <radialGradient id="glow">
                 <stop offset="0" stop-color="#ffe08a" stop-opacity="0.8" />
@@ -33,7 +33,7 @@
               <path d="M70 90 q4 -2 8 0 t8 0" />
               <path d="M80 10 q4 -2 8 0 t8 0" />
             </g>
-            <path d="M4 78 C6 56 12 46 26 40 C34 24 56 12 72 22 C88 30 96 46 94 64 C92 84 70 92 48 90 C26 94 8 92 4 78 Z" fill="url(#land)" stroke="#f6ebc5" stroke-width="0.8" />
+            <path d="M4 78 C6 56 12 46 26 40 C34 24 56 12 72 22 C88 30 96 46 94 64 C92 84 70 92 48 90 C26 94 8 92 4 78 Z" fill="url(#land)" stroke="#f0e0a0" stroke-width="1.6" />
             <g aria-hidden="true">
               <path d="M62 46 L68 36 L72 41 L76 34 L84 46 Z" fill="#8e93a8" stroke="#2b1b17" stroke-width="0.5" stroke-linejoin="round" />
               <path d="M68 36 L66.5 39 L69.5 39 Z M76 34 L74 37.5 L78 37.5 Z" fill="#f4f6ff" />
@@ -95,32 +95,35 @@
             <h2 class="place-title">{{ selected.emoji }} {{ selected.title }}</h2>
             <p class="intro">{{ selected.intro }}</p>
             <p class="meta">{{ statusLabel(selectedIndex) }}</p>
-            <button v-if="selectedStatus !== 'locked'" type="button" class="go" :disabled="walking" @click="enter">
-              {{ walking ? 'En route…' : selectedStatus === 'cleared' ? '↻ Revisiter' : '▶ Y aller' }}
+            <button v-if="selectedStatus !== 'locked'" type="button" class="gba-option on go" :disabled="walking" @click="enter">
+              {{ walking ? 'En route…' : selectedStatus === 'cleared' ? 'Revisiter' : 'Y aller' }}
             </button>
             <p v-else class="meta">Termine le lieu précédent pour l'ouvrir.</p>
           </template>
         </FftWindow>
 
-        <FftWindow title="Personnage">
-          <ul class="avatars" role="radiogroup" aria-label="Choisir ton personnage">
-            <li v-for="(a, i) in AVATARS" :key="a.id">
-              <button type="button" class="pick" :class="{ on: avatar.id === a.id }" :style="{ '--tone': RIBBONS[i % RIBBONS.length] }" role="radio" :aria-checked="avatar.id === a.id" :aria-label="a.label" @click="avatar.choose(a.id)">
-                <VectorSprite :look="avatarLook(a.id)" :anim="avatar.id === a.id ? 'walk' : 'idle'" :phase="i" :px="3" aria-hidden="true" />
-                <span class="ribbon">{{ a.label }}</span>
-              </button>
-            </li>
-          </ul>
+        <FftWindow title="Joueur">
+          <div class="card">
+            <div class="card-face">
+              <VectorSprite :look="avatarLook(avatar.id)" anim="idle" :px="3" aria-hidden="true" />
+            </div>
+            <dl class="card-info gba-text">
+              <div><dt>Nom</dt><dd>{{ avatar.displayName }}</dd></div>
+              <div><dt>Perso</dt><dd>{{ avatar.label }}</dd></div>
+              <div><dt>Lieux</dt><dd>{{ clearedPlaces }} / {{ store.places.length }}</dd></div>
+            </dl>
+          </div>
+          <router-link class="gba-option" to="/tabs/rpg/character?edit=1">Changer de personnage</router-link>
         </FftWindow>
 
         <FftWindow title="Progression">
-          <div class="bar" role="progressbar" :aria-valuenow="store.totals.done" aria-valuemin="0" :aria-valuemax="store.totals.total">
+          <div class="bar gba-bar" role="progressbar" :aria-valuenow="store.totals.done" aria-valuemin="0" :aria-valuemax="store.totals.total">
             <span :style="{ width: percent + '%' }" />
           </div>
           <p class="meta">{{ store.totals.done }} / {{ store.totals.total }} rencontres réussies</p>
           <p v-if="store.finished" class="win-text">Bravo, tu as terminé le parcours. Qu'Allah accepte ton effort !</p>
           <p class="meta how">Réponds juste pour avancer. Une mauvaise réponse te renvoie vers une leçon, puis tu retentes.</p>
-          <button v-if="store.totals.done > 0" type="button" class="reset" @click="confirmReset">Recommencer le parcours</button>
+          <button v-if="store.totals.done > 0" type="button" class="gba-option reset" @click="confirmReset">Recommencer le parcours</button>
         </FftWindow>
       </div>
     </ion-content>
@@ -139,8 +142,7 @@ import { avatarLook } from '@/data/sprites';
 import { useWalker } from '@/composables/useWalker';
 import { useAvatarStore } from '@/stores/avatar';
 import { useRpgStore } from '@/stores/rpg';
-import { AVATARS } from '@/utils/avatar';
-import { placeClearedCount } from '@/utils/rpg';
+import { isPlaceCleared, placeClearedCount } from '@/utils/rpg';
 import { bush, mosque, palm, pine, placeIcon, tree } from '@/utils/vectorScene';
 
 /** Décor vectoriel de l'île (positions dans le repère 100 × 100 de la carte). */
@@ -157,8 +159,6 @@ const MAP_DECOR = [
 ];
 /** Bâtiments de la carte : environ 16 unités de large. */
 const iconScale = (id: string) => (id === 'ecole' ? 0.07 : id === 'travail' ? 0.08 : 0.1);
-/** Couleurs des rubans de la feuille de personnages. */
-const RIBBONS = ['#2f5fa8', '#8a4a2b', '#2f7a4a', '#5a3a8a', '#9a3a3a', '#3a6a8a'];
 
 const store = useRpgStore();
 const avatar = useAvatarStore();
@@ -171,6 +171,7 @@ const start = store.places[0]?.map ?? { x: 50, y: 50 };
 const { pos, walking, facing, walk, place: teleport } = useWalker({ x: start.x, y: start.y });
 
 const routePoints = computed(() => store.places.map((p) => `${p.map.x},${p.map.y}`).join(' '));
+const clearedPlaces = computed(() => store.places.filter((p) => isPlaceCleared(p, store.progress)).length);
 const percent = computed(() => (store.totals.total ? Math.round((store.totals.done / store.totals.total) * 100) : 0));
 
 const selectedIndex = computed(() => Math.max(0, store.places.findIndex((p) => p.id === selectedId.value)));
@@ -224,7 +225,12 @@ watch(
 );
 
 onMounted(async () => {
-  void avatar.load();
+  if (!avatar.loaded) await avatar.load();
+  // Premier passage : on choisit d'abord son personnage.
+  if (!avatar.chosen) {
+    void router.replace('/tabs/rpg/character');
+    return;
+  }
   if (!store.loaded) await store.load();
   selectedId.value = store.current?.id ?? store.places[0]?.id ?? '';
   syncAvatar();
@@ -241,9 +247,10 @@ onMounted(async () => {
 }
 .world {
   position: relative;
-  border-radius: 22px;
+  border: 3px solid var(--gba-frame-dark);
+  border-radius: 10px;
   overflow: hidden;
-  box-shadow: 0 0 0 1px rgba(201, 209, 255, 0.35), 0 0 26px rgba(90, 120, 255, 0.3), 0 12px 28px rgba(0, 0, 0, 0.5);
+  box-shadow: inset 0 0 0 2px var(--gba-frame-light), 0 3px 0 rgba(0, 0, 0, 0.35);
 }
 svg {
   display: block;
@@ -265,15 +272,16 @@ svg {
   animation-duration: 38s;
   animation-delay: -14s;
 }
+/* Route en terre battue, avec des pointillés qui avancent */
 .route {
   fill: none;
-  stroke: #ffe08a;
-  stroke-width: 1.2;
-  stroke-dasharray: 2.5 2;
+  stroke: #f0e0a0;
+  stroke-width: 2.4;
+  stroke-dasharray: 2.5 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
-  filter: drop-shadow(0 0 1.5px rgba(255, 224, 138, 0.9));
-  animation: flow 1.2s linear infinite;
+  filter: drop-shadow(0.4px 0.6px 0 #a08850);
+  animation: flow 1.2s steps(6) infinite;
 }
 .node {
   cursor: pointer;
@@ -283,17 +291,17 @@ svg {
   fill: transparent;
 }
 .node .disc {
-  fill: rgba(22, 33, 90, 0.45);
-  stroke: #c9d1ff;
+  fill: rgba(40, 70, 40, 0.35);
+  stroke: #f8f8f0;
   stroke-width: 0.6;
 }
 .node.open .disc {
-  stroke: #ffe08a;
-  stroke-width: 0.9;
+  stroke: #f8d048;
+  stroke-width: 1;
 }
 .node.cleared .disc {
-  fill: rgba(29, 90, 58, 0.6);
-  stroke: #8be3a9;
+  fill: rgba(232, 88, 56, 0.35);
+  stroke: #f8f8f0;
 }
 .node.locked .building {
   filter: grayscale(0.85) brightness(0.8);
@@ -307,7 +315,7 @@ svg {
   stroke-width: 1.2;
 }
 .node .ok {
-  fill: #1d8a50;
+  fill: #e85838;
   stroke: #fff;
   stroke-width: 0.6;
 }
@@ -323,12 +331,13 @@ svg {
   fill: #fff;
 }
 .label {
+  font-family: var(--gba-font);
   font-size: 4.4px;
   font-weight: 700;
   text-anchor: middle;
   fill: #fff;
   paint-order: stroke;
-  stroke: #0c1337;
+  stroke: #303830;
   stroke-width: 1.2px;
 }
 .avatar {
@@ -353,14 +362,11 @@ svg {
 .hud {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 5px;
-  border-radius: 999px;
-  background: rgba(12, 19, 55, 0.62);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  box-shadow: 0 0 0 1px rgba(201, 209, 255, 0.35);
-  color: #f4f6ff;
+  padding: 3px;
+  border: 2px solid var(--gba-status-edge);
+  border-radius: 50%;
+  background: var(--gba-status);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
 }
 .ring {
   width: 38px;
@@ -368,7 +374,7 @@ svg {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: conic-gradient(#ffe08a calc(var(--p) * 1%), rgba(255, 255, 255, 0.15) 0);
+  background: conic-gradient(var(--gba-hp-high-dark) calc(var(--p) * 1%), #d0d0c0 0);
   position: relative;
 }
 .ring::before {
@@ -376,135 +382,102 @@ svg {
   position: absolute;
   inset: 4px;
   border-radius: 50%;
-  background: #0c1337;
+  background: var(--gba-status);
 }
 .ring span {
   position: relative;
+  font-family: var(--gba-font);
   font-size: 10px;
-  font-weight: 800;
-}
-.hud-text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.2;
-}
-.hud-text strong {
-  font-size: 13px;
-}
-.hud-text small {
-  font-size: 11px;
-  color: #b9c4ff;
+  font-weight: 900;
+  color: var(--gba-ink);
 }
 .place-title {
   margin: 0 0 6px;
-  font-size: 18px;
+  font-size: 17px;
 }
 .intro {
   margin: 0 0 8px;
   line-height: 1.5;
   font-size: 14px;
+  color: var(--gba-ink);
 }
 .meta {
-  margin: 0 0 10px;
+  margin: 0 0 8px;
   font-size: 12px;
-  color: #b9c4ff;
+  color: #686870;
 }
 .go {
-  width: 100%;
-  padding: 13px;
-  border: 0;
-  border-radius: 14px;
-  background: linear-gradient(90deg, #ffe08a, #ffb84d);
-  box-shadow: 0 4px 16px rgba(255, 184, 77, 0.45);
-  color: #1a2150;
-  font: inherit;
-  font-weight: 800;
-  letter-spacing: 0.03em;
+  justify-content: center;
+  margin-top: 4px;
+  border: 2px solid var(--gba-frame-mid);
+  font-size: 16px;
+  text-transform: uppercase;
 }
-.go:active {
-  transform: scale(0.98);
-}
-.go:disabled {
-  opacity: 0.7;
-}
-.bar {
+/* Barre de progression comme une jauge de vie */
+.gba-bar {
   height: 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.15);
-  overflow: hidden;
+  padding: 2px;
+  border-radius: 6px;
+  background: var(--gba-plate);
 }
-.bar span {
+.gba-bar span {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #8dffbd, #ffe08a);
-  box-shadow: 0 0 10px rgba(141, 255, 189, 0.6);
-  transition: width 0.6s ease;
+  border-radius: 3px;
+  background: linear-gradient(180deg, var(--gba-hp-high) 50%, var(--gba-hp-high-dark) 50%);
+  transition: width 0.6s steps(12);
 }
-.bar + .meta {
+.gba-bar + .meta {
   margin-top: 8px;
 }
 .win-text {
-  color: #ffe08a;
+  color: var(--gba-hp-low-dark);
   font-weight: 700;
 }
 .how {
   line-height: 1.5;
 }
 .reset {
-  padding: 8px 12px;
-  border: 1px solid rgba(201, 209, 255, 0.5);
-  border-radius: 10px;
-  background: transparent;
-  color: #f4f6ff;
-  font: inherit;
-  font-size: 12px;
+  font-size: 13px;
 }
-/* Feuille de personnages : chaque héros sur fond sombre, avec son ruban de nom. */
-.avatars {
-  list-style: none;
-  margin: 0;
-  padding: 10px 4px 4px;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 14px 8px;
-  border-radius: 12px;
-  background: #1b2036;
-}
-.pick {
-  width: 100%;
+/* Carte du joueur */
+.card {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 6px 2px 0;
-  border: 0;
-  border-radius: 12px;
-  background: radial-gradient(ellipse at 50% 85%, rgba(255, 255, 255, 0.08), transparent 60%);
-  color: #f4f6ff;
-  font: inherit;
+  gap: 14px;
+  margin-bottom: 6px;
 }
-.pick svg {
-  filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.35));
+.card-face {
+  flex: none;
+  display: grid;
+  place-items: end center;
+  width: 72px;
+  height: 92px;
+  border: 2px solid var(--gba-status-edge);
+  border-radius: 8px;
+  background: linear-gradient(180deg, #a8e0f8 0%, #a8e0f8 70%, #78c860 70%);
+  overflow: hidden;
 }
-.ribbon {
-  position: relative;
-  width: 92%;
+.card-info {
+  flex: 1;
+  margin: 0;
+  font-size: 14px;
+}
+.card-info div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
   padding: 3px 0;
-  background: var(--tone);
-  clip-path: polygon(8% 0, 92% 0, 100% 50%, 92% 100%, 8% 100%, 0 50%);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
+  border-bottom: 2px dotted #c8c8c0;
+}
+.card-info dt {
+  color: var(--gba-frame-dark);
   text-transform: uppercase;
-  text-align: center;
 }
-.pick.on {
-  background: radial-gradient(ellipse at 50% 80%, rgba(255, 224, 138, 0.35), transparent 65%);
-}
-.pick.on .ribbon {
-  background: linear-gradient(90deg, #ffb84d, #ffe08a);
-  color: #1a2150;
+.card-info dd {
+  margin: 0;
+  text-align: right;
+  text-transform: uppercase;
 }
 @keyframes flow {
   to {

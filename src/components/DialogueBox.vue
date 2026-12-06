@@ -5,9 +5,6 @@
       <VectorShapes :shapes="backdrop.ground" />
       <g v-for="p in backdrop.props" :key="p.id" :transform="`translate(${p.x} ${p.y}) scale(${p.s})`"><VectorShapes :shapes="p.shapes" /></g>
     </svg>
-    <div class="lights" aria-hidden="true">
-      <i v-for="n in 14" :key="n" :style="fly(n)" />
-    </div>
 
     <!-- Grand portrait de la personne qui parle, qui dépasse sur le côté -->
     <div class="portrait" aria-hidden="true">
@@ -16,13 +13,11 @@
       <span v-else class="face">{{ portrait }}</span>
     </div>
 
-    <div class="box" role="group" :aria-label="`${name} dit`">
-      <span class="plate">{{ name }}</span>
-      <span class="gem left" aria-hidden="true" />
-      <span class="gem right" aria-hidden="true" />
+    <div class="box gba-box" role="group" :aria-label="`${name} dit`">
+      <span class="plate gba-text">{{ name }}</span>
       <p class="sr">{{ text }}</p>
-      <p class="line" aria-hidden="true">{{ shown }}<span v-if="!finished" class="caret">▍</span></p>
-      <span v-if="finished" class="next" aria-hidden="true" />
+      <p class="line gba-text" aria-hidden="true">{{ shown }}</p>
+      <span v-if="finished" class="gba-next" aria-hidden="true" />
     </div>
 
     <div v-if="finished" class="after"><slot /></div>
@@ -79,16 +74,6 @@ function skip() {
   }
 }
 
-/** Lucioles : positions déterministes. */
-function fly(n: number) {
-  return {
-    left: `${(n * 41) % 96}%`,
-    top: `${(n * 23) % 70}%`,
-    animationDelay: `${((n * 37) % 40) / 10}s`,
-    animationDuration: `${3 + ((n * 17) % 30) / 10}s`,
-  };
-}
-
 watch(() => props.text, start, { immediate: true });
 watch(finished, (f) => f && emit('finished'));
 onBeforeUnmount(() => cancelAnimationFrame(frame));
@@ -102,136 +87,87 @@ onBeforeUnmount(() => cancelAnimationFrame(frame));
   flex-direction: column;
   justify-content: flex-end;
   gap: 14px;
-  padding: 16px 14px 28px;
+  padding: 16px 12px 24px;
   overflow: hidden;
-  background:
-    radial-gradient(circle at 18% 22%, rgba(255, 170, 70, 0.35), transparent 38%),
-    radial-gradient(circle at 70% 12%, rgba(255, 190, 90, 0.22), transparent 34%),
-    linear-gradient(180deg, #1c2a1a 0%, #14200f 55%, #0b1408 100%);
+  background: linear-gradient(180deg, #78c8f8 0%, #b8e8f8 50%, #88d070 50%, #58a848 100%);
 }
 .scene.stone {
-  background:
-    radial-gradient(circle at 18% 22%, rgba(255, 170, 70, 0.3), transparent 38%),
-    linear-gradient(180deg, #2a2d3d 0%, #1b1d2b 55%, #0d0e18 100%);
+  background: linear-gradient(180deg, #a8b0c8 0%, #d0d8e8 50%, #a0a0a8 50%, #787880 100%);
 }
 .scene.sand {
-  background:
-    radial-gradient(circle at 18% 22%, rgba(255, 190, 90, 0.4), transparent 38%),
-    linear-gradient(180deg, #3b2c18 0%, #2a1e10 55%, #150f08 100%);
+  background: linear-gradient(180deg, #f8c878 0%, #f8e0a8 50%, #e0c080 50%, #c0a060 100%);
 }
+/* Décor du lieu en fond, net et un peu adouci */
 .backdrop {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  filter: blur(1.5px) brightness(0.55) saturate(0.9);
-  transform: scale(1.04);
+  filter: brightness(0.92) saturate(1.05);
 }
-.scene::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(11, 16, 48, 0.1) 0%, rgba(11, 16, 48, 0.75) 75%);
-  pointer-events: none;
-}
-.lights {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.lights,
 .portrait,
 .box,
 .after {
   z-index: 1;
 }
-.lights i {
-  position: absolute;
-  width: 5px;
-  height: 5px;
-  background: #ffd98a;
-  box-shadow: 0 0 10px 3px rgba(255, 210, 120, 0.7);
-  animation: float ease-in-out infinite alternate;
-}
+/* Grand portrait de la personne qui parle, posé sur une plateforme d'herbe */
 .portrait {
   position: relative;
   align-self: flex-end;
   width: 200px;
   height: 240px;
-  margin-bottom: -46px;
+  margin-bottom: -30px;
   display: grid;
   place-items: end center;
   pointer-events: none;
-  animation: slide 0.45s ease-out both;
+  animation: slide 0.35s steps(5) both;
 }
 .glow {
   position: absolute;
-  inset: 10% 0 0;
-  border-radius: 50% 50% 0 0;
-  background: radial-gradient(circle at 50% 40%, rgba(255, 190, 110, 0.55), transparent 70%);
+  left: 50%;
+  bottom: 22px;
+  width: 170px;
+  height: 40px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 40%, #a8e070 0%, #78c050 55%, #489030 100%);
+  box-shadow: 0 4px 0 #306820;
 }
 .sprite {
   position: relative;
-  filter: drop-shadow(0 8px 0 rgba(0, 0, 0, 0.35));
+  margin-bottom: 30px;
+  filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.25));
 }
 .face {
   position: relative;
+  margin-bottom: 30px;
   font-size: 150px;
   line-height: 1;
-  filter: drop-shadow(0 10px 0 rgba(0, 0, 0, 0.35));
 }
 .box {
-  position: relative;
   z-index: 2;
-  padding: 26px 22px 22px;
+  padding: 24px 18px 22px;
   min-height: 108px;
-  background: rgba(14, 20, 48, 0.9);
-  border: 2px solid #e9ecf7;
-  border-radius: 8px;
-  box-shadow:
-    0 0 0 3px rgba(14, 20, 48, 0.8),
-    0 10px 20px rgba(0, 0, 0, 0.45);
-  color: #f4f6ff;
 }
 .plate {
   position: absolute;
-  top: -22px;
-  left: 28px;
-  padding: 3px 22px;
-  border: 2px solid #e9ecf7;
+  top: -16px;
+  left: 18px;
+  padding: 2px 16px;
+  border: 3px solid var(--gba-frame-dark);
   border-radius: 6px;
-  background: #1c2550;
-  box-shadow: 0 0 0 2px rgba(14, 20, 48, 0.8);
-  color: #7fb2ff;
-  font-weight: 800;
-  letter-spacing: 0.14em;
+  background: var(--gba-frame-mid);
+  color: #ffffff;
+  text-shadow: 1px 1px 0 var(--gba-frame-dark);
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  font-size: 14px;
-}
-.gem {
-  position: absolute;
-  top: 50%;
-  width: 14px;
-  height: 14px;
-  background: #ffd34d;
-  border: 2px solid #e9ecf7;
-  transform: translateY(-50%) rotate(45deg);
-}
-.gem.left {
-  left: -14px;
-}
-.gem.right {
-  right: -14px;
+  font-size: 13px;
 }
 .line {
   margin: 0;
-  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   font-size: 17px;
   line-height: 1.55;
   white-space: pre-wrap;
-}
-.caret {
-  opacity: 0.5;
 }
 .sr {
   position: absolute;
@@ -241,34 +177,13 @@ onBeforeUnmount(() => cancelAnimationFrame(frame));
   clip-path: inset(50%);
   margin: 0;
 }
-.next {
-  position: absolute;
-  right: 14px;
-  bottom: 12px;
-  width: 0;
-  height: 0;
-  border-left: 14px solid #e9ecf7;
-  border-top: 8px solid transparent;
-  border-bottom: 8px solid transparent;
-  animation: nudge 0.8s ease-in-out infinite;
-}
 .after {
   position: relative;
   z-index: 2;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  animation: slide 0.3s ease-out both;
-}
-@keyframes float {
-  from {
-    transform: translate(0, 0);
-    opacity: 0.2;
-  }
-  to {
-    transform: translate(10px, -14px);
-    opacity: 1;
-  }
+  gap: 8px;
+  animation: slide 0.25s steps(4) both;
 }
 @keyframes slide {
   from {
@@ -280,16 +195,9 @@ onBeforeUnmount(() => cancelAnimationFrame(frame));
     transform: none;
   }
 }
-@keyframes nudge {
-  50% {
-    transform: translateX(4px);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .lights i,
   .portrait,
-  .after,
-  .next {
+  .after {
     animation: none;
   }
 }

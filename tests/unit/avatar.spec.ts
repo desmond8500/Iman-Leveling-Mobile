@@ -1,4 +1,4 @@
-import { AVATARS, avatarEmoji, DEFAULT_AVATAR, sanitizeAvatar } from '../../src/utils/avatar';
+import { AVATARS, avatarEmoji, DEFAULT_AVATAR, isKnownAvatar, PLAYER_NAME_MAX, sanitizeAvatar, sanitizePlayerName } from '../../src/utils/avatar';
 
 describe('avatar', () => {
   test('les identifiants sont uniques et le défaut existe', () => {
@@ -14,5 +14,21 @@ describe('avatar', () => {
   test('avatarEmoji retombe sur le défaut', () => {
     expect(avatarEmoji('soeur')).toBe('🧕');
     expect(avatarEmoji('zzz')).toBe(AVATARS[0].emoji);
+  });
+});
+
+describe('nom du joueur et choix du personnage', () => {
+  test('sanitizePlayerName nettoie et coupe à 10 caractères', () => {
+    expect(sanitizePlayerName('  Abdou   Karim  ')).toBe('Abdou Kari');
+    expect(sanitizePlayerName('Aïcha')).toBe('Aïcha');
+    expect(sanitizePlayerName('   ')).toBe('');
+    expect(sanitizePlayerName(12)).toBe('');
+    expect(sanitizePlayerName(null)).toBe('');
+    expect(Array.from(sanitizePlayerName('abcdefghijklmnop')).length).toBe(PLAYER_NAME_MAX);
+  });
+  test('isKnownAvatar ne reconnaît que les personnages existants', () => {
+    expect(isKnownAvatar('sage')).toBe(true);
+    expect(isKnownAvatar(null)).toBe(false);
+    expect(isKnownAvatar('zzz')).toBe(false);
   });
 });

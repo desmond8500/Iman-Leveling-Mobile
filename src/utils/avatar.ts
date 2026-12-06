@@ -24,3 +24,17 @@ export function sanitizeAvatar(raw: unknown): string {
 export function avatarEmoji(id: string): string {
   return (AVATARS.find((a) => a.id === id) ?? AVATARS[0]).emoji;
 }
+
+/** Longueur maximale du nom du joueur (comme sur les vieilles consoles). */
+export const PLAYER_NAME_MAX = 10;
+
+/** Nom du joueur nettoyé : texte, espaces réduits, 10 caractères au plus ; '' si absent. */
+export function sanitizePlayerName(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  return Array.from(raw.replace(/\s+/g, ' ').trim()).slice(0, PLAYER_NAME_MAX).join('').trim();
+}
+
+/** Vrai si la valeur enregistrée correspond à un personnage déjà choisi. */
+export function isKnownAvatar(raw: unknown): boolean {
+  return typeof raw === 'string' && AVATARS.some((a) => a.id === raw);
+}

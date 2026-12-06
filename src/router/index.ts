@@ -6,6 +6,7 @@ import MorePage from '@/views/MorePage.vue';
 import NameDetailPage from '@/views/NameDetailPage.vue';
 import NamesPage from '@/views/NamesPage.vue';
 import PrayerPage from '@/views/PrayerPage.vue';
+import RpgCharacterPage from '@/views/RpgCharacterPage.vue';
 import RpgLessonPage from '@/views/RpgLessonPage.vue';
 import RpgPage from '@/views/RpgPage.vue';
 import RpgPlacePage from '@/views/RpgPlacePage.vue';
@@ -45,6 +46,7 @@ const routes: Array<RouteRecordRaw> = [
       { path: 'ramadan/:n(\\d+)', name: 'ramadan-day', component: RamadanDayPage, props: true },
       { path: 'reminders', name: 'reminders', component: RemindersPage },
       { path: 'rpg', name: 'rpg', component: RpgPage },
+      { path: 'rpg/character', name: 'rpg-character', component: RpgCharacterPage },
       { path: 'rpg/place/:id', name: 'rpg-place', component: RpgPlacePage, props: true },
       { path: 'rpg/q/:id', name: 'rpg-question', component: RpgQuestionPage, props: true },
       { path: 'rpg/lesson/:id', name: 'rpg-lesson', component: RpgLessonPage, props: true },
