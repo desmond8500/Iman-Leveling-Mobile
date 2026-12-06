@@ -11,7 +11,7 @@
 
           <!-- Carte du joueur -->
           <router-link class="player" :to="avatar.chosen ? '/tabs/rpg/character?edit=1' : '/tabs/rpg/character'" aria-label="Ton personnage">
-            <span class="face"><VectorSprite :look="avatarLook(avatar.id)" portrait :size="56" /></span>
+            <span class="face"><CharacterSprite :id="avatar.id" portrait :size="56" /></span>
             <span class="info">
               <strong class="name">{{ avatar.chosen ? avatar.displayName : 'Iman Leveling' }}</strong>
               <span class="lvl">Niv. {{ level.level }}</span>
@@ -65,8 +65,7 @@
 import { computed, onMounted } from 'vue';
 import { IonContent, IonIcon, IonPage } from '@ionic/vue';
 import { exitOutline, playSharp, settingsSharp } from 'ionicons/icons';
-import VectorSprite from '@/components/VectorSprite.vue';
-import { avatarLook } from '@/data/sprites';
+import CharacterSprite from '@/components/CharacterSprite.vue';
 import { useAvatarStore } from '@/stores/avatar';
 import { useProgressStore } from '@/stores/progress';
 import { useRpgStore } from '@/stores/rpg';

@@ -1,7 +1,7 @@
 <template>
   <section class="hud" aria-label="Ton personnage">
     <div class="face">
-      <VectorSprite :look="avatarLook(avatar.id)" portrait :size="44" />
+      <CharacterSprite :id="avatar.id" portrait :size="44" />
     </div>
     <div class="stats">
       <div class="top gba-text">
@@ -26,9 +26,8 @@
 
 <script setup lang="ts">
 import { computed, onMounted } from 'vue';
-import VectorSprite from '@/components/VectorSprite.vue';
+import CharacterSprite from '@/components/CharacterSprite.vue';
 import { PRAYERS } from '@/data/prayers';
-import { avatarLook } from '@/data/sprites';
 import { useAvatarStore } from '@/stores/avatar';
 import { useProgressStore } from '@/stores/progress';
 

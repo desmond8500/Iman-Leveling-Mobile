@@ -6,13 +6,15 @@ describe('avatar', () => {
     expect(AVATARS.some((a) => a.id === DEFAULT_AVATAR)).toBe(true);
   });
   test('sanitizeAvatar garde une valeur connue et ignore le reste', () => {
-    expect(sanitizeAvatar('soeur')).toBe('soeur');
+    expect(sanitizeAvatar('aicha')).toBe('aicha');
+    expect(sanitizeAvatar('soeur')).toBe('aicha');
+    expect(sanitizeAvatar('sage')).toBe('youssef');
     expect(sanitizeAvatar('inconnu')).toBe(DEFAULT_AVATAR);
     expect(sanitizeAvatar(42)).toBe(DEFAULT_AVATAR);
     expect(sanitizeAvatar(null)).toBe(DEFAULT_AVATAR);
   });
   test('avatarEmoji retombe sur le défaut', () => {
-    expect(avatarEmoji('soeur')).toBe('🧕');
+    expect(avatarEmoji('fatima')).toBe('🧕');
     expect(avatarEmoji('zzz')).toBe(AVATARS[0].emoji);
   });
 });
@@ -27,6 +29,7 @@ describe('nom du joueur et choix du personnage', () => {
     expect(Array.from(sanitizePlayerName('abcdefghijklmnop')).length).toBe(PLAYER_NAME_MAX);
   });
   test('isKnownAvatar ne reconnaît que les personnages existants', () => {
+    expect(isKnownAvatar('youssef')).toBe(true);
     expect(isKnownAvatar('sage')).toBe(true);
     expect(isKnownAvatar(null)).toBe(false);
     expect(isKnownAvatar('zzz')).toBe(false);

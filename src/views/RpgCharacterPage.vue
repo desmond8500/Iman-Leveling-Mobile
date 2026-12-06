@@ -26,7 +26,7 @@
             <button v-if="step === 'pick'" type="button" class="arrow left" aria-label="Personnage précédent" @click.stop="move(-1)">◀</button>
             <div class="podium" :key="current.id">
               <span class="platform" aria-hidden="true" />
-              <VectorSprite :look="avatarLook(current.id)" :px="6" :anim="step === 'done' ? 'walk' : 'idle'" class="sprite" :label="current.label" />
+              <CharacterSprite :id="current.id" :px="6" :anim="step === 'done' ? 'happy' : 'idle'" class="sprite" :label="current.label" />
             </div>
             <button v-if="step === 'pick'" type="button" class="arrow right" aria-label="Personnage suivant" @click.stop="move(1)">▶</button>
           </div>
@@ -48,7 +48,7 @@
                 :aria-label="a.label"
                 @click="index = i"
               >
-                <VectorSprite :look="avatarLook(a.id)" portrait :size="40" />
+                <CharacterSprite :id="a.id" portrait :size="40" />
               </button>
             </li>
           </ul>
@@ -93,6 +93,7 @@
 import { computed, nextTick, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { IonBackButton, IonButtons, IonContent, IonHeader, IonPage, IonTitle, IonToolbar } from '@ionic/vue';
+import CharacterSprite from '@/components/CharacterSprite.vue';
 import VectorSprite from '@/components/VectorSprite.vue';
 import GameDialog from '@/components/game/GameDialog.vue';
 import { avatarLook } from '@/data/sprites';

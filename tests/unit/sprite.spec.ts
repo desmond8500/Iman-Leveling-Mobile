@@ -1,4 +1,3 @@
-import { AVATARS } from '../../src/utils/avatar';
 import { AVATAR_LOOKS, FALLBACK_LOOK, NPC_LOOKS, avatarLook, npcLook } from '../../src/data/sprites';
 import { RPG_PLACES } from '../../src/data/rpg';
 import { SPRITE_H, SPRITE_W, spriteFrames, spritePaths, spritePalette, toPaths, type Look, type SpriteAnim } from '../../src/utils/sprite';
@@ -64,8 +63,7 @@ describe('sprites : données', () => {
   test('chaque rencontre du parcours a son personnage', () => {
     for (const place of RPG_PLACES) for (const e of place.encounters) expect(NPC_LOOKS[e.id]).toBeDefined();
   });
-  test('chaque avatar jouable a son apparence, et les inconnus retombent sur un défaut', () => {
-    for (const a of AVATARS) expect(AVATAR_LOOKS[a.id]).toBeDefined();
+  test('les apparences inconnues retombent sur un défaut', () => {
     expect(npcLook('inconnu')).toBe(FALLBACK_LOOK);
     expect(avatarLook('inconnu')).toBe(AVATAR_LOOKS.marcheur);
   });

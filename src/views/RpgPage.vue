@@ -75,7 +75,7 @@
             <!-- Ton avatar : il marche d'un lieu à l'autre -->
             <g class="avatar" :class="{ walking }" :transform="`translate(${pos.x} ${pos.y - 10})`" aria-hidden="true">
               <ellipse cx="0" cy="10" rx="4" ry="1.6" class="shadow" />
-              <VectorSprite :look="avatarLook(avatar.id)" :anim="walking ? 'walk' : 'idle'" :facing="facing" :px="0.6" :x="-4.8" y="-5" />
+              <CharacterSprite :id="avatar.id" :anim="walking ? 'walk' : 'idle'" :facing="facing" :px="0.6" :x="-4.8" y="-5" />
             </g>
           </svg>
 
@@ -105,7 +105,7 @@
         <FftWindow title="Joueur">
           <div class="card">
             <div class="card-face">
-              <VectorSprite :look="avatarLook(avatar.id)" anim="idle" :px="3" aria-hidden="true" />
+              <CharacterSprite :id="avatar.id" anim="idle" :px="3" aria-hidden="true" />
             </div>
             <dl class="card-info gba-text">
               <div><dt>Nom</dt><dd>{{ avatar.displayName }}</dd></div>
@@ -136,9 +136,8 @@ import { useRouter } from 'vue-router';
 import { IonBackButton, IonButtons, IonContent, IonHeader, IonPage, IonTitle, IonToolbar } from '@ionic/vue';
 import FftWindow from '@/components/FftWindow.vue';
 import VectorShapes from '@/components/VectorShapes.vue';
-import VectorSprite from '@/components/VectorSprite.vue';
+import CharacterSprite from '@/components/CharacterSprite.vue';
 import GameHud from '@/components/game/GameHud.vue';
-import { avatarLook } from '@/data/sprites';
 import { useWalker } from '@/composables/useWalker';
 import { useAvatarStore } from '@/stores/avatar';
 import { useRpgStore } from '@/stores/rpg';
