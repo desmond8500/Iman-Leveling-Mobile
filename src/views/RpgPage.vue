@@ -1,233 +1,285 @@
 <template>
   <ion-page>
-    <ion-header>
-      <ion-toolbar class="gba-toolbar">
-        <ion-buttons slot="start">
-          <ion-back-button default-href="/tabs/rpg/start" text="" />
-        </ion-buttons>
-        <ion-title>Parcours</ion-title>
-        <ion-buttons slot="end">
-          <ion-button router-link="/tabs/rpg/settings" aria-label="Paramètres du jeu">
-            <ion-icon slot="icon-only" :icon="settingsSharp" />
-          </ion-button>
-        </ion-buttons>
-      </ion-toolbar>
-    </ion-header>
+    <ion-content class="hub-content game-screen" :fullscreen="true" :scroll-y="false">
+      <div class="hub">
+        <div class="frame">
+          <!-- La ville : défile horizontalement sur téléphone, tient entière sur grand écran -->
+          <div ref="viewport" class="viewport">
+            <div ref="stageEl" class="stage">
+              <img class="city" :src="cityBg" alt="" decoding="async" />
+              <svg class="layer" :viewBox="`0 0 ${HUB_W} ${HUB_H}`" role="group" aria-label="Ville du parcours">
+                <g v-for="b in HUB_BUILDINGS" :key="b.id" class="building" :class="[stateOf(b), { selected: selectedId === b.id }]">
+                  <rect
+                    :x="b.hit.x"
+                    :y="b.hit.y"
+                    :width="b.hit.w"
+                    :height="b.hit.h"
+                    rx="24"
+                    class="hit"
+                    role="button"
+                    tabindex="0"
+                    :aria-label="`${b.label} : ${stateLabel(b)}`"
+                    @click="select(b.id)"
+                    @keydown.enter.prevent="select(b.id)"
+                    @keydown.space.prevent="select(b.id)"
+                  />
+                  <g :transform="`translate(${b.sign.x} ${b.sign.y})`" class="badge" aria-hidden="true">
+                    <template v-if="stateOf(b) === 'open'">
+                      <circle r="17" class="b-open" />
+                      <text y="7" class="b-text">!</text>
+                    </template>
+                    <template v-else-if="stateOf(b) === 'cleared'">
+                      <circle r="15" class="b-done" />
+                      <text y="6" class="b-text small">✓</text>
+                    </template>
+                    <template v-else-if="stateOf(b) === 'locked'">
+                      <circle r="15" class="b-lock" />
+                      <text y="6" class="b-text small">🔒</text>
+                    </template>
+                  </g>
+                </g>
 
-    <ion-content class="gba-content game-screen" :fullscreen="true">
-      <div class="wrap">
-        <div class="world">
-          <svg viewBox="0 0 100 100" role="group" aria-label="Carte du parcours">
-            <defs>
-              <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#58a0f0" />
-                <stop offset="1" stop-color="#3070c8" />
-              </linearGradient>
-              <linearGradient id="land" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#90d878" />
-                <stop offset="1" stop-color="#58a848" />
-              </linearGradient>
-              <radialGradient id="glow">
-                <stop offset="0" stop-color="#ffe08a" stop-opacity="0.8" />
-                <stop offset="1" stop-color="#ffe08a" stop-opacity="0" />
-              </radialGradient>
-            </defs>
-            <rect width="100" height="100" fill="url(#sea)" />
-            <g class="waves" aria-hidden="true">
-              <path d="M6 14 q4 -2 8 0 t8 0" />
-              <path d="M70 90 q4 -2 8 0 t8 0" />
-              <path d="M80 10 q4 -2 8 0 t8 0" />
-            </g>
-            <path d="M4 78 C6 56 12 46 26 40 C34 24 56 12 72 22 C88 30 96 46 94 64 C92 84 70 92 48 90 C26 94 8 92 4 78 Z" fill="url(#land)" stroke="#f0e0a0" stroke-width="1.6" />
-            <g aria-hidden="true">
-              <path d="M62 46 L68 36 L72 41 L76 34 L84 46 Z" fill="#8e93a8" stroke="#2b1b17" stroke-width="0.5" stroke-linejoin="round" />
-              <path d="M68 36 L66.5 39 L69.5 39 Z M76 34 L74 37.5 L78 37.5 Z" fill="#f4f6ff" />
-              <g v-for="d in MAP_DECOR" :key="d.id" :transform="`translate(${d.x} ${d.y}) scale(${d.s})`">
-                <VectorShapes :shapes="d.shapes" />
-              </g>
-            </g>
-            <g class="cloud c1" aria-hidden="true"><ellipse cx="10" cy="20" rx="6" ry="2.6" /><ellipse cx="14" cy="18.6" rx="4" ry="2.6" /></g>
-            <g class="cloud c2" aria-hidden="true"><ellipse cx="62" cy="10" rx="7" ry="2.8" /><ellipse cx="66" cy="8.4" rx="4.4" ry="2.8" /></g>
+                <!-- Le joueur -->
+                <g class="player" aria-hidden="true">
+                  <ellipse :cx="pos.x" :cy="pos.y" rx="22" ry="7" class="shadow" />
+                  <CharacterSprite :id="avatar.id" :anim="walking ? 'walk' : 'idle'" :facing="facing" :px="PX" :x="pos.x - 8 * PX" :y="pos.y - 24.5 * PX" />
+                </g>
+              </svg>
+            </div>
+          </div>
 
-            <polyline :points="routePoints" class="route" />
+          <GameTopBar class="hud-top" />
 
-            <g
-              v-for="(place, i) in store.places"
-              :key="place.id"
-              class="node"
-              :class="[store.statusOf(i), { selected: selectedId === place.id }]"
-              role="button"
-              tabindex="0"
-              :aria-label="`${place.title} : ${statusLabel(i)}`"
-              @click="select(place.id)"
-              @keydown.enter.prevent="select(place.id)"
-              @keydown.space.prevent="select(place.id)"
-            >
-              <circle :cx="place.map.x" :cy="place.map.y - 3" r="11" class="hit" />
-              <circle v-if="store.statusOf(i) === 'open'" :cx="place.map.x" :cy="place.map.y" r="13" fill="url(#glow)" class="pulse" />
-              <ellipse :cx="place.map.x" :cy="place.map.y + 4" rx="11" ry="3.6" class="disc" />
-              <g :transform="`translate(${place.map.x} ${place.map.y + 4}) scale(${iconScale(place.id)})`" class="building">
-                <VectorShapes :shapes="placeIcon(place.id)" />
-              </g>
-              <g v-if="store.statusOf(i) === 'cleared'">
-                <circle :cx="place.map.x + 9" :cy="place.map.y - 9" r="3" class="ok" />
-                <text :x="place.map.x + 9" :y="place.map.y - 7.6" class="badge">✓</text>
-              </g>
-              <text v-else-if="store.statusOf(i) === 'locked'" :x="place.map.x + 9" :y="place.map.y - 7" class="badge">🔒</text>
-              <text :x="place.map.x" :y="place.map.y + 12" class="label">{{ place.title }}</text>
-            </g>
+          <button type="button" class="quest" @click="focusQuest">
+            <span class="q-mark" aria-hidden="true">!</span>
+            <span class="q-text">
+              <strong>Quête principale</strong>
+              <span>{{ questText }}</span>
+            </span>
+            <ion-icon :icon="chevronForward" aria-hidden="true" />
+          </button>
 
-            <!-- Ton avatar : il marche d'un lieu à l'autre -->
-            <g class="avatar" :class="{ walking }" :transform="`translate(${pos.x} ${pos.y - 10})`" aria-hidden="true">
-              <ellipse cx="0" cy="10" rx="4" ry="1.6" class="shadow" />
-              <CharacterSprite :id="avatar.id" :anim="walking ? 'walk' : 'idle'" :facing="facing" :px="0.6" :x="-4.8" y="-5" />
-            </g>
-          </svg>
+          <div class="level-box" aria-hidden="true">
+            <span>Niveau actuel</span>
+            <strong><ion-icon :icon="star" /> {{ progress.levelInfo.level }}</strong>
+            <i class="lv-bar"><i :style="{ width: `${xpPct}%` }" /></i>
+          </div>
 
-          <!-- HUD -->
-          <div class="overlay">
-            <GameHud class="hud-card" />
-            <div class="hud">
-              <div class="ring" :style="{ '--p': percent }" role="progressbar" aria-label="Parcours accompli" :aria-valuenow="percent" aria-valuemin="0" aria-valuemax="100">
-                <span>{{ percent }}%</span>
+          <!-- Fenêtres : bâtiment choisi, quêtes, leçons -->
+          <section v-if="panel" class="sheet" :aria-label="sheetTitle">
+            <header class="sheet-head">
+              <h2>{{ sheetTitle }}</h2>
+              <button type="button" class="sheet-close" aria-label="Fermer" @click="panel = null">
+                <ion-icon :icon="closeIcon" />
+              </button>
+            </header>
+
+            <template v-if="panel === 'building' && selected">
+              <p v-if="selectedPlace" class="sub">{{ selectedPlace.emoji }} {{ selectedPlace.title }}</p>
+              <p class="text">{{ selectedPlace ? selectedPlace.intro : selected.text }}</p>
+              <p v-if="selectedPlace" class="meta">{{ stateLabel(selected) }}</p>
+              <button v-if="stateOf(selected) !== 'locked'" type="button" class="go" :disabled="walking" @click="enter(selected)">
+                <ion-icon :icon="walking ? footsteps : enterOutline" aria-hidden="true" />
+                <span>{{ walking ? 'En route…' : goLabel(selected) }}</span>
+              </button>
+              <p v-else class="meta">Termine d’abord {{ lockReason }} pour ouvrir ce lieu.</p>
+            </template>
+
+            <template v-else-if="panel === 'quests'">
+              <div class="bar" role="progressbar" :aria-valuenow="store.totals.done" aria-valuemin="0" :aria-valuemax="store.totals.total">
+                <i :style="{ width: `${percent}%` }" />
               </div>
-            </div>
-          </div>
-        </div>
+              <p class="meta">{{ store.totals.done }} / {{ store.totals.total }} rencontres réussies</p>
+              <ul class="list">
+                <li v-for="(p, i) in store.places" :key="p.id">
+                  <button type="button" class="row" @click="selectPlace(p.id)">
+                    <span class="row-icon">{{ p.emoji }}</span>
+                    <span class="row-main">
+                      <strong>{{ buildingOfPlace(p.id)?.label }} · {{ p.title }}</strong>
+                      <small>{{ placeLabel(i) }}</small>
+                    </span>
+                    <span class="state" :class="store.statusOf(i)">{{ STATUS_TEXT[store.statusOf(i)] }}</span>
+                  </button>
+                </li>
+              </ul>
+              <p v-if="store.finished" class="win">Bravo, tu as terminé le parcours. Qu’Allah accepte ton effort !</p>
+              <button v-if="store.totals.done > 0" type="button" class="link-btn" @click="confirmReset">Recommencer le parcours</button>
+            </template>
 
-        <FftWindow title="Destination">
-          <template v-if="selected">
-            <h2 class="place-title">{{ selected.emoji }} {{ selected.title }}</h2>
-            <p class="intro">{{ selected.intro }}</p>
-            <p class="meta">{{ statusLabel(selectedIndex) }}</p>
-            <button v-if="selectedStatus !== 'locked'" type="button" class="gba-option on go" :disabled="walking" @click="enter">
-              {{ walking ? 'En route…' : selectedStatus === 'cleared' ? 'Revisiter' : 'Y aller' }}
+            <template v-else-if="panel === 'learn'">
+              <p v-if="!lessons.length" class="text">Réussis une rencontre pour débloquer sa leçon ici.</p>
+              <ul v-else class="list">
+                <li v-for="l in lessons" :key="l.id">
+                  <router-link class="row" :to="`/tabs/rpg/lesson/${l.id}`">
+                    <span class="row-icon">{{ l.emoji }}</span>
+                    <span class="row-main">
+                      <strong>{{ l.topic }}</strong>
+                      <small>{{ l.place }} · {{ l.who }}</small>
+                    </span>
+                    <ion-icon :icon="chevronForward" aria-hidden="true" />
+                  </router-link>
+                </li>
+              </ul>
+            </template>
+          </section>
+
+          <nav class="dock" aria-label="Menu du jeu">
+            <router-link to="/tabs/rpg/start" class="dock-btn"><ion-icon :icon="home" aria-hidden="true" /><span>Accueil</span></router-link>
+            <router-link to="/tabs/rpg/character?edit=1" class="dock-btn"><ion-icon :icon="person" aria-hidden="true" /><span>Personnage</span></router-link>
+            <button type="button" class="dock-btn" :class="{ on: panel === 'quests' }" @click="toggle('quests')">
+              <ion-icon :icon="trophy" aria-hidden="true" /><span>Quêtes</span>
             </button>
-            <p v-else class="meta">Termine le lieu précédent pour l'ouvrir.</p>
-          </template>
-        </FftWindow>
-
-        <FftWindow title="Joueur">
-          <div class="card">
-            <div class="card-face">
-              <CharacterSprite :id="avatar.id" anim="idle" :px="3" aria-hidden="true" />
-            </div>
-            <dl class="card-info gba-text">
-              <div><dt>Nom</dt><dd>{{ avatar.displayName }}</dd></div>
-              <div><dt>Perso</dt><dd>{{ avatar.label }}</dd></div>
-              <div><dt>Lieux</dt><dd>{{ clearedPlaces }} / {{ store.places.length }}</dd></div>
-            </dl>
-          </div>
-          <router-link class="gba-option" to="/tabs/rpg/character?edit=1">Changer de personnage</router-link>
-        </FftWindow>
-
-        <FftWindow title="Progression">
-          <div class="bar gba-bar" role="progressbar" :aria-valuenow="store.totals.done" aria-valuemin="0" :aria-valuemax="store.totals.total">
-            <span :style="{ width: percent + '%' }" />
-          </div>
-          <p class="meta">{{ store.totals.done }} / {{ store.totals.total }} rencontres réussies</p>
-          <p v-if="store.finished" class="win-text">Bravo, tu as terminé le parcours. Qu'Allah accepte ton effort !</p>
-          <p class="meta how">Réponds juste pour avancer. Une mauvaise réponse te renvoie vers une leçon, puis tu retentes.</p>
-          <button v-if="store.totals.done > 0" type="button" class="gba-option reset" @click="confirmReset">Recommencer le parcours</button>
-        </FftWindow>
+            <button type="button" class="dock-btn" :class="{ on: panel === 'learn' }" @click="toggle('learn')">
+              <ion-icon :icon="book" aria-hidden="true" /><span>Apprendre</span>
+            </button>
+          </nav>
+        </div>
       </div>
     </ion-content>
   </ion-page>
 </template>
 
-<script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
-import { IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonPage, IonTitle, IonToolbar } from '@ionic/vue';
-import { settingsSharp } from 'ionicons/icons';
-import FftWindow from '@/components/FftWindow.vue';
-import VectorShapes from '@/components/VectorShapes.vue';
-import CharacterSprite from '@/components/CharacterSprite.vue';
-import GameHud from '@/components/game/GameHud.vue';
-import { useWalker } from '@/composables/useWalker';
-import { useAvatarStore } from '@/stores/avatar';
-import { useRpgStore } from '@/stores/rpg';
-import { isPlaceCleared, placeClearedCount } from '@/utils/rpg';
-import { bush, mosque, palm, pine, placeIcon, tree } from '@/utils/vectorScene';
+<script lang="ts">
+import type { HubPoint } from '@/data/hub';
+/** Dernière position du joueur dans la ville, gardée tant que l'app reste ouverte. */
+let lastPos: HubPoint | null = null;
+</script>
 
-/** Décor vectoriel de l'île (positions dans le repère 100 × 100 de la carte). */
-const MAP_DECOR = [
-  { id: 'pin1', x: 30, y: 60, s: 0.13, shapes: pine() },
-  { id: 'pin2', x: 34, y: 56, s: 0.11, shapes: pine() },
-  { id: 'arbre1', x: 10, y: 84, s: 0.12, shapes: tree() },
-  { id: 'arbre2', x: 46, y: 52, s: 0.1, shapes: tree('#5aa64a') },
-  { id: 'buisson', x: 60, y: 86, s: 0.12, shapes: bush() },
-  { id: 'mosquee', x: 40, y: 80, s: 0.1, shapes: mosque() },
-  { id: 'palmier1', x: 76, y: 86, s: 0.13, shapes: palm() },
-  { id: 'palmier2', x: 66, y: 76, s: 0.11, shapes: palm() },
-  { id: 'arbre3', x: 38, y: 34, s: 0.1, shapes: tree() },
-];
-/** Bâtiments de la carte : environ 16 unités de large. */
-const iconScale = (id: string) => (id === 'ecole' ? 0.07 : id === 'travail' ? 0.08 : 0.1);
+<script setup lang="ts">
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
+import { IonContent, IonIcon, IonPage } from '@ionic/vue';
+import { book, chevronForward, close as closeIcon, enterOutline, footsteps, home, person, star, trophy } from 'ionicons/icons';
+import CharacterSprite from '@/components/CharacterSprite.vue';
+import GameTopBar from '@/components/game/GameTopBar.vue';
+import { useWalker } from '@/composables/useWalker';
+import { buildingOfPlace, HUB_BUILDINGS, HUB_H, HUB_PLAZA, HUB_W, hubPath, type HubBuilding } from '@/data/hub';
+import { playSfx } from '@/services/sfx';
+import { useAvatarStore } from '@/stores/avatar';
+import { useProgressStore } from '@/stores/progress';
+import { useRpgStore } from '@/stores/rpg';
+import { placeClearedCount, type PlaceStatus } from '@/utils/rpg';
+import cityBg from '@/assets/hub-city.webp';
+
+/** Hub central du parcours : la ville, ses bâtiments, la quête en cours et le menu du jeu. */
+type Panel = 'building' | 'quests' | 'learn';
+type BuildingState = PlaceStatus | 'link';
+const PX = 3.3;
+/** Vitesse de marche dans la ville, en pixels de l'image par seconde. */
+const SPEED = 260;
+const STATUS_TEXT: Record<PlaceStatus, string> = { open: 'En cours', cleared: 'Terminé', locked: 'Verrouillé' };
 
 const store = useRpgStore();
 const avatar = useAvatarStore();
+const progress = useProgressStore();
 const router = useRouter();
-const selectedId = ref<string>('');
-/** Indice du lieu où se trouve l'avatar. */
-const atIndex = ref(0);
 
-const start = store.places[0]?.map ?? { x: 50, y: 50 };
-const { pos, walking, facing, walk, place: teleport } = useWalker({ x: start.x, y: start.y });
+const viewport = ref<HTMLElement | null>(null);
+const stageEl = ref<HTMLElement | null>(null);
+const panel = ref<Panel | null>(null);
+const selectedId = ref('');
 
-const routePoints = computed(() => store.places.map((p) => `${p.map.x},${p.map.y}`).join(' '));
-const clearedPlaces = computed(() => store.places.filter((p) => isPlaceCleared(p, store.progress)).length);
+const { pos, walking, facing, walk, place: teleport } = useWalker(lastPos ?? HUB_PLAZA);
+
 const percent = computed(() => (store.totals.total ? Math.round((store.totals.done / store.totals.total) * 100) : 0));
+const xpPct = computed(() => {
+  const l = progress.levelInfo;
+  return l.hasanatForNext ? Math.min(100, (l.hasanatIntoLevel / l.hasanatForNext) * 100) : 0;
+});
 
-const selectedIndex = computed(() => Math.max(0, store.places.findIndex((p) => p.id === selectedId.value)));
-const selected = computed(() => store.places[selectedIndex.value]);
-const selectedStatus = computed(() => store.statusOf(selectedIndex.value));
-
-function statusLabel(i: number) {
-  const place = store.places[i];
-  if (!place) return '';
-  const status = store.statusOf(i);
-  if (status === 'locked') return 'verrouillé';
-  const n = placeClearedCount(place, store.progress);
-  return `${status === 'cleared' ? 'terminé' : 'ouvert'} · ${n} / ${place.encounters.length} rencontres`;
+const placeIndex = (id?: string) => store.places.findIndex((p) => p.id === id);
+function stateOf(b: HubBuilding): BuildingState {
+  if (!b.place) return 'link';
+  return store.statusOf(placeIndex(b.place));
+}
+function placeLabel(i: number) {
+  const p = store.places[i];
+  if (!p) return '';
+  if (store.statusOf(i) === 'locked') return 'verrouillé';
+  return `${placeClearedCount(p, store.progress)} / ${p.encounters.length} rencontres`;
+}
+function stateLabel(b: HubBuilding) {
+  return b.place ? placeLabel(placeIndex(b.place)) : 'ouvert';
 }
 
-const select = (id: string) => {
-  if (!walking.value) selectedId.value = id;
-};
+const selected = computed(() => HUB_BUILDINGS.find((b) => b.id === selectedId.value));
+const selectedPlace = computed(() => store.places.find((p) => p.id === selected.value?.place));
+const lockReason = computed(() => {
+  const i = placeIndex(selected.value?.place);
+  const prev = store.places[i - 1];
+  return prev ? `« ${prev.title} » (${buildingOfPlace(prev.id)?.label})` : 'le lieu précédent';
+});
+const goLabel = (b: HubBuilding) => (stateOf(b) === 'cleared' ? 'Revisiter' : b.place ? 'Y aller' : 'Entrer');
 
-/** L'avatar suit la route (lieu par lieu) jusqu'à la destination, puis on entre. */
-async function enter() {
-  const target = selectedIndex.value;
-  if (walking.value || !selected.value) return;
-  const from = atIndex.value;
-  const step = from <= target ? 1 : -1;
-  const points: { x: number; y: number }[] = [];
-  for (let i = from; i !== target + step; i += step) points.push({ x: store.places[i].map.x, y: store.places[i].map.y });
-  await walk(points, 28);
-  atIndex.value = target;
-  void router.push(`/tabs/rpg/place/${selected.value.id}`);
+const questBuilding = computed(() => (store.current ? buildingOfPlace(store.current.id) : undefined));
+const questText = computed(() => {
+  if (store.finished) return 'Parcours terminé ! Tu peux revisiter chaque lieu.';
+  if (!store.current || !questBuilding.value) return 'Explore la ville.';
+  return `Va au ${questBuilding.value.label} : ${store.current.title.toLowerCase()}`;
+});
+
+const sheetTitle = computed(() => {
+  if (panel.value === 'quests') return 'Quêtes';
+  if (panel.value === 'learn') return 'Apprendre';
+  return selected.value?.label ?? '';
+});
+
+/** Leçons des rencontres déjà réussies. */
+const lessons = computed(() =>
+  store.places.flatMap((p) =>
+    p.encounters.filter((e) => store.cleared(e.id)).map((e) => ({ id: e.id, topic: e.topic, who: e.who, emoji: e.emoji, place: p.title })),
+  ),
+);
+
+function select(id: string) {
+  if (walking.value) return;
+  selectedId.value = id;
+  panel.value = 'building';
+  playSfx('tap');
+  const b = HUB_BUILDINGS.find((x) => x.id === id);
+  if (b) follow(b.door, true);
 }
+function selectPlace(placeId: string) {
+  const b = buildingOfPlace(placeId);
+  if (b) select(b.id);
+}
+function focusQuest() {
+  if (questBuilding.value) select(questBuilding.value.id);
+  else toggle('quests');
+}
+function toggle(p: Panel) {
+  panel.value = panel.value === p ? null : p;
+  playSfx('tap');
+}
+
+/** Le joueur marche jusqu'à l'entrée, puis on entre dans le lieu ou la page. */
+async function enter(b: HubBuilding) {
+  if (walking.value) return;
+  await walk(hubPath(pos.value, b.door), SPEED);
+  lastPos = { ...b.door };
+  if (b.place) void router.push(`/tabs/rpg/place/${b.place}`);
+  else if (b.to) void router.push(b.to);
+}
+
+/** Sur téléphone, la ville défile pour garder un point (le joueur ou un bâtiment) au centre. */
+function follow(p: HubPoint, smooth = false) {
+  const vp = viewport.value;
+  const st = stageEl.value;
+  if (!vp || !st || vp.scrollWidth <= vp.clientWidth) return;
+  const left = (p.x / HUB_W) * st.clientWidth - vp.clientWidth / 2;
+  vp.scrollTo({ left: Math.max(0, left), behavior: smooth ? 'smooth' : 'auto' });
+}
+watch(pos, (p) => {
+  if (walking.value) follow(p);
+});
 
 function confirmReset() {
-  if (window.confirm('Effacer ta progression sur le parcours ?')) store.reset();
+  if (window.confirm('Effacer ta progression sur le parcours ?')) {
+    store.reset();
+    lastPos = null;
+    teleport(HUB_PLAZA);
+  }
 }
-
-function syncAvatar() {
-  const i = Math.max(0, store.places.findIndex((p) => p.id === store.current?.id));
-  atIndex.value = i;
-  const p = store.places[i]?.map;
-  if (p) teleport({ x: p.x, y: p.y });
-}
-
-// La destination affichée suit la progression ; l'avatar rejoint le lieu en cours.
-watch(
-  () => store.current?.id,
-  (id) => {
-    if (id) selectedId.value = id;
-    if (!walking.value) syncAvatar();
-  },
-);
 
 onMounted(async () => {
   if (!avatar.loaded) await avatar.load();
@@ -237,287 +289,473 @@ onMounted(async () => {
     return;
   }
   if (!store.loaded) await store.load();
-  selectedId.value = store.current?.id ?? store.places[0]?.id ?? '';
-  syncAvatar();
+  await nextTick();
+  follow(pos.value);
 });
 </script>
 
 <style scoped>
-.wrap {
-  margin: 0 auto;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
+.hub-content {
+  --background: #0f3a31;
 }
-.world {
+.hub {
+  height: 100%;
+  font-family: 'Arial Rounded MT Bold', 'Nunito', system-ui, Arial, sans-serif;
+  color: #10372a;
+}
+.frame {
   position: relative;
-  border: 3px solid var(--gba-frame-dark);
-  border-radius: 10px;
+  height: 100%;
   overflow: hidden;
-  box-shadow: inset 0 0 0 2px var(--gba-frame-light), 0 3px 0 rgba(0, 0, 0, 0.35);
 }
-svg {
-  display: block;
+.viewport {
+  position: absolute;
+  inset: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.viewport::-webkit-scrollbar {
+  display: none;
+}
+.stage {
+  position: relative;
+  height: 100%;
+  aspect-ratio: 1229 / 693;
+}
+.city,
+.layer {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: auto;
+  height: 100%;
 }
-.waves path {
-  fill: none;
-  stroke: rgba(255, 255, 255, 0.22);
-  stroke-width: 0.5;
-  animation: drift 6s ease-in-out infinite alternate;
+.city {
+  display: block;
+  object-fit: fill;
+  user-select: none;
+  -webkit-user-drag: none;
 }
-.cloud {
-  fill: #ffffff;
-  opacity: 0.6;
-  animation: cloud 28s linear infinite;
-}
-.cloud.c2 {
-  animation-duration: 38s;
-  animation-delay: -14s;
-}
-/* Route en terre battue, avec des pointillés qui avancent */
-.route {
-  fill: none;
-  stroke: #f0e0a0;
-  stroke-width: 2.4;
-  stroke-dasharray: 2.5 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  filter: drop-shadow(0.4px 0.6px 0 #a08850);
-  animation: flow 1.2s steps(6) infinite;
-}
-.node {
+
+/* Bâtiments : zones invisibles, liseré doré au survol et sur le bâtiment choisi */
+.hit {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 5;
   cursor: pointer;
   outline: none;
+  transition: fill 0.2s;
 }
-.node .hit {
-  fill: transparent;
-}
-.node .disc {
-  fill: rgba(40, 70, 40, 0.35);
-  stroke: #f8f8f0;
-  stroke-width: 0.6;
-}
-.node.open .disc {
-  stroke: #f8d048;
-  stroke-width: 1;
-}
-.node.cleared .disc {
-  fill: rgba(232, 88, 56, 0.35);
-  stroke: #f8f8f0;
-}
-.node.locked .building {
-  filter: grayscale(0.85) brightness(0.8);
-}
-.node.locked {
-  opacity: 0.75;
-}
-.node.selected .disc,
-.node:focus-visible .disc {
-  stroke: #ffffff;
-  stroke-width: 1.2;
-}
-.node .ok {
-  fill: #e85838;
-  stroke: #fff;
-  stroke-width: 0.6;
-}
-.pulse {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: pulse 1.8s ease-in-out infinite;
+.building:hover .hit,
+.hit:focus-visible,
+.building.selected .hit {
+  fill: rgba(255, 230, 110, 0.14);
+  stroke: #ffd84a;
+  stroke-dasharray: 18 10;
 }
 .badge {
-  font-size: 4px;
-  font-weight: 800;
-  text-anchor: middle;
-  fill: #fff;
-}
-.label {
-  font-family: var(--gba-font);
-  font-size: 4.4px;
-  font-weight: 700;
-  text-anchor: middle;
-  fill: #fff;
-  paint-order: stroke;
-  stroke: #303830;
-  stroke-width: 1.2px;
-}
-.avatar {
   pointer-events: none;
 }
-.shadow {
-  fill: rgba(0, 0, 0, 0.35);
+.b-open {
+  fill: #f6b81e;
+  stroke: #ffffff;
+  stroke-width: 4;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: beat 1.2s ease-in-out infinite;
 }
-.overlay {
+.b-done {
+  fill: #2f9a4a;
+  stroke: #ffffff;
+  stroke-width: 4;
+}
+.b-lock {
+  fill: #6b7a80;
+  stroke: #ffffff;
+  stroke-width: 4;
+}
+.b-text {
+  fill: #ffffff;
+  font-size: 22px;
+  font-weight: 900;
+  text-anchor: middle;
+}
+.b-text.small {
+  font-size: 16px;
+}
+.shadow {
+  fill: rgba(0, 0, 0, 0.28);
+}
+
+/* HUD (téléphone) */
+.hud-top {
   position: absolute;
-  top: 8px;
+  top: calc(env(safe-area-inset-top) + 8px);
   left: 8px;
   right: 8px;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 8px;
+  z-index: 2;
 }
-.hud-card {
-  width: min(230px, 66%);
-}
-.hud {
-  display: flex;
-  align-items: center;
-  padding: 3px;
-  border: 2px solid var(--gba-status-edge);
-  border-radius: 50%;
-  background: var(--gba-status);
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
-}
-.ring {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: conic-gradient(var(--gba-hp-high-dark) calc(var(--p) * 1%), #d0d0c0 0);
-  position: relative;
-}
-.ring::before {
-  content: '';
+.quest {
   position: absolute;
-  inset: 4px;
-  border-radius: 50%;
-  background: var(--gba-status);
-}
-.ring span {
-  position: relative;
-  font-family: var(--gba-font);
-  font-size: 10px;
-  font-weight: 900;
-  color: var(--gba-ink);
-}
-.place-title {
-  margin: 0 0 6px;
-  font-size: 17px;
-}
-.intro {
-  margin: 0 0 8px;
-  line-height: 1.5;
-  font-size: 14px;
-  color: var(--gba-ink);
-}
-.meta {
-  margin: 0 0 8px;
-  font-size: 12px;
-  color: #686870;
-}
-.go {
-  justify-content: center;
-  margin-top: 4px;
-  border: 2px solid var(--gba-frame-mid);
-  font-size: 16px;
-  text-transform: uppercase;
-}
-/* Barre de progression comme une jauge de vie */
-.gba-bar {
-  height: 10px;
-  padding: 2px;
-  border-radius: 6px;
-  background: var(--gba-plate);
-}
-.gba-bar span {
-  display: block;
-  height: 100%;
-  border-radius: 3px;
-  background: linear-gradient(180deg, var(--gba-hp-high) 50%, var(--gba-hp-high-dark) 50%);
-  transition: width 0.6s steps(12);
-}
-.gba-bar + .meta {
-  margin-top: 8px;
-}
-.win-text {
-  color: var(--gba-hp-low-dark);
-  font-weight: 700;
-}
-.how {
-  line-height: 1.5;
-}
-.reset {
-  font-size: 13px;
-}
-/* Carte du joueur */
-.card {
+  top: calc(env(safe-area-inset-top) + 82px);
+  left: 8px;
+  z-index: 2;
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin-bottom: 6px;
+  gap: 8px;
+  max-width: min(270px, calc(100% - 120px));
+  padding: 8px 8px 8px 10px;
+  border: 3px solid #e3d29a;
+  border-radius: 14px;
+  background: rgba(251, 246, 228, 0.97);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
+  color: inherit;
+  font: inherit;
+  text-align: left;
 }
-.card-face {
+.q-mark {
   flex: none;
   display: grid;
-  place-items: end center;
-  width: 72px;
-  height: 92px;
-  border: 2px solid var(--gba-status-edge);
-  border-radius: 8px;
-  background: linear-gradient(180deg, #a8e0f8 0%, #a8e0f8 70%, #78c860 70%);
-  overflow: hidden;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #f6b81e;
+  color: #ffffff;
+  font-weight: 900;
 }
-.card-info {
-  flex: 1;
-  margin: 0;
-  font-size: 14px;
-}
-.card-info div {
+.q-text {
   display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.q-text strong {
+  font-size: 15px;
+}
+.level-box {
+  display: none;
+}
+
+.dock {
+  position: absolute;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 10px);
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+  transform: translateX(-50%);
+}
+.dock-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 76px;
+  height: 66px;
+  border: 3px solid #ffffff;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #2c8a62, #155a40);
+  box-shadow: 0 4px 0 #0c3a28;
+  color: #ffffff;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  text-decoration: none;
+}
+.dock-btn ion-icon {
+  font-size: 28px;
+  color: #ffd84a;
+}
+.dock-btn.on {
+  background: linear-gradient(180deg, #f6c544, #d9940f);
+}
+.dock-btn.on ion-icon {
+  color: #ffffff;
+}
+.dock-btn:active,
+.quest:active,
+.go:active {
+  transform: translateY(3px);
+}
+.dock .dock-btn:active {
+  transform: translateY(3px);
+}
+
+/* Fenêtre du bas */
+.sheet {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: calc(env(safe-area-inset-bottom) + 92px);
+  z-index: 3;
+  max-width: 460px;
+  max-height: 55%;
+  margin: 0 auto;
+  padding: 12px 14px 14px;
+  overflow-y: auto;
+  border: 4px solid #1f8a4c;
+  border-radius: 18px;
+  background: #fbf6e4;
+  box-shadow:
+    0 5px 0 #146238,
+    0 10px 24px rgba(0, 0, 0, 0.35);
+  animation: rise 0.25s ease-out both;
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 3px 0;
-  border-bottom: 2px dotted #c8c8c0;
 }
-.card-info dt {
-  color: var(--gba-frame-dark);
-  text-transform: uppercase;
-}
-.card-info dd {
+.sheet-head h2 {
   margin: 0;
-  text-align: right;
-  text-transform: uppercase;
+  padding: 4px 16px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #34b062, #1d7f45);
+  color: #ffffff;
+  font-size: 20px;
 }
-@keyframes flow {
-  to {
-    stroke-dashoffset: -9;
+.sheet-close {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 10px;
+  background: #e5ecdf;
+  color: #146238;
+  font-size: 22px;
+}
+.sub {
+  margin: 10px 0 0;
+  font-size: 15px;
+  font-weight: 900;
+}
+.text {
+  margin: 8px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.meta {
+  margin: 8px 0 0;
+  color: #4c6a58;
+  font-size: 13px;
+  font-weight: 700;
+}
+.go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 12px;
+  border: 3px solid #ffffff;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #3fc46e 0 50%, #22964f 50%);
+  box-shadow:
+    0 0 0 3px #17683c,
+    0 5px 0 3px #0f4a2a;
+  color: #ffffff;
+  font: inherit;
+  font-size: 19px;
+  font-weight: 800;
+}
+.go:disabled {
+  opacity: 0.75;
+}
+.go ion-icon {
+  font-size: 24px;
+}
+.bar {
+  display: block;
+  height: 14px;
+  margin-top: 12px;
+  border-radius: 8px;
+  background: #d9e4d2;
+  overflow: hidden;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #8ef06a, #2f9a4a);
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 2px solid #ece4c8;
+  border-radius: 12px;
+  background: #ffffff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+.row-icon {
+  font-size: 22px;
+}
+.row-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 14px;
+}
+.row-main small {
+  color: #5a6a60;
+  font-size: 12px;
+  font-weight: 700;
+}
+.state {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.state.open {
+  background: #fde7a6;
+  color: #8a5a00;
+}
+.state.cleared {
+  background: #cdeec0;
+  color: #1d6a35;
+}
+.state.locked {
+  background: #e4e7e8;
+  color: #5a6670;
+}
+.win {
+  margin: 10px 0 0;
+  color: #1d6a35;
+  font-weight: 800;
+}
+.link-btn {
+  margin-top: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #a33a2a;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: underline;
+}
+
+/* Grand écran en paysage : la ville entière, HUD posé dessus comme sur la maquette */
+@media (min-width: 768px) and (orientation: landscape) {
+  .hub {
+    display: grid;
+    place-items: center;
+    container-type: size;
+    background: radial-gradient(circle at 50% 40%, #1d5a44, #0b2a22);
+  }
+  .frame {
+    width: min(100cqw, calc(100cqh * 1229 / 693));
+    height: auto;
+    aspect-ratio: 1229 / 693;
+    border-radius: 14px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  }
+  .viewport {
+    overflow: hidden;
+  }
+  .stage {
+    width: 100%;
+  }
+  .hud-top {
+    top: 1.6%;
+    left: 1.2%;
+    right: 1.2%;
+  }
+  .quest {
+    top: 17.5%;
+    left: 1.2%;
+    max-width: 23%;
+  }
+  .level-box {
+    position: absolute;
+    top: 14%;
+    right: 1.2%;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    width: 10.5%;
+    padding: 8px 10px 10px;
+    border: 3px solid rgba(255, 255, 255, 0.5);
+    border-radius: 14px;
+    background: rgba(13, 42, 54, 0.92);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 800;
+  }
+  .level-box strong {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 26px;
+  }
+  .level-box strong ion-icon {
+    color: #ffc928;
+  }
+  .lv-bar {
+    display: block;
+    width: 100%;
+    height: 10px;
+    border-radius: 6px;
+    background: #22343c;
+    overflow: hidden;
+  }
+  .lv-bar i {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, #8ef06a, #3fbf55);
+  }
+  .dock {
+    bottom: 1.8%;
+  }
+  .sheet {
+    left: auto;
+    right: 1.2%;
+    bottom: 3%;
+    width: 32%;
+    max-height: 66%;
   }
 }
-@keyframes pulse {
-  0%,
-  100% {
-    transform: scale(0.85);
-    opacity: 0.6;
-  }
+
+@keyframes beat {
   50% {
-    transform: scale(1.15);
-    opacity: 1;
+    transform: scale(1.18);
   }
 }
-@keyframes drift {
-  to {
-    transform: translateX(3px);
-  }
-}
-@keyframes cloud {
+@keyframes rise {
   from {
-    transform: translateX(-20px);
-  }
-  to {
-    transform: translateX(120px);
+    transform: translateY(16px);
+    opacity: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .route,
-  .pulse,
-  .waves path,
-  .cloud {
+  .b-open,
+  .sheet {
     animation: none;
   }
 }
