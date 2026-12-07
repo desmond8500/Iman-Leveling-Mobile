@@ -42,3 +42,14 @@ describe('la ville à l’heure réelle', () => {
     expect(formatHour(18.5)).toBe('18 h 30');
   });
 });
+
+describe('fonds de la ville', () => {
+  test('chaque moment a son fond, soirée et nuit partagent celui de nuit', async () => {
+    const { BACKGROUND_OF } = await import('../../src/utils/cityTime');
+    expect(BACKGROUND_OF[periodAt(6, T)]).toBe('aube');
+    expect(BACKGROUND_OF[periodAt(12, T)]).toBe('jour');
+    expect(BACKGROUND_OF[periodAt(18.3, T)]).toBe('crepuscule');
+    expect(BACKGROUND_OF[periodAt(20, T)]).toBe('nuit');
+    expect(BACKGROUND_OF[periodAt(2, T)]).toBe('nuit');
+  });
+});

@@ -1,9 +1,10 @@
 /**
- * Hub central du parcours : la ville et ses bâtiments (coordonnées en pixels de l'image
- * `hub-city.webp`, 1229 × 693). Un bâtiment ouvre soit un lieu du parcours, soit une page de l'app.
+ * Hub central du parcours : la Ville Lumière et ses bâtiments. Les coordonnées sont en pixels
+ * des fonds `ville/<moment>.webp` (1672 × 941, les quatre moments se superposent au pixel près).
+ * Un bâtiment ouvre soit un lieu du parcours, soit une page de l'app, soit une fenêtre du jeu.
  */
-export const HUB_W = 1229;
-export const HUB_H = 693;
+export const HUB_W = 1672;
+export const HUB_H = 941;
 
 export interface HubPoint {
   x: number;
@@ -22,154 +23,131 @@ export interface HubBuilding {
   panel?: 'library';
   /** Sinon, PNJ à qui parler devant ce bâtiment. */
   talk?: 'imam';
-  /** Présentation (bâtiments qui mènent à une page de l'app). */
+  /** Présentation (bâtiments qui ne mènent pas à un lieu du parcours). */
   text?: string;
   /** Point où le personnage s'arrête devant l'entrée. */
   door: HubPoint;
   /** Zone qu'on peut toucher pour choisir le bâtiment. */
   hit: { x: number; y: number; w: number; h: number };
-  /** Centre du panneau, pour y accrocher le badge d'état. */
+  /** Centre du panneau du bâtiment. */
   sign: HubPoint;
+  /** Façade assombrie la nuit quand le bâtiment est fermé (fenêtres éteintes). */
+  shade?: { x: number; y: number; w: number; h: number };
 }
 
-/** Centre de la place, par où passent tous les trajets. */
-export const HUB_PLAZA: HubPoint = { x: 607, y: 446 };
+/** Centre de la place, au sud de la fontaine : tous les trajets y passent. */
+export const HUB_PLAZA: HubPoint = { x: 838, y: 600 };
 
 export const HUB_BUILDINGS: readonly HubBuilding[] = [
   {
     id: 'parc',
     label: 'Parc',
     place: 'maison',
-    door: { x: 905, y: 548 },
-    hit: { x: 815, y: 452, w: 330, h: 185 },
-    sign: { x: 1068, y: 462 },
+    door: { x: 1235, y: 790 },
+    hit: { x: 1090, y: 640, w: 520, h: 225 },
+    sign: { x: 1330, y: 662 },
   },
   {
     id: 'universite',
     label: 'Université',
     place: 'ecole',
-    door: { x: 335, y: 352 },
-    hit: { x: 175, y: 95, w: 250, h: 275 },
-    sign: { x: 350, y: 226 },
+    door: { x: 420, y: 522 },
+    hit: { x: 235, y: 95, w: 345, h: 410 },
+    sign: { x: 408, y: 218 },
+    shade: { x: 240, y: 100, w: 335, h: 395 },
   },
   {
     id: 'marche',
     label: 'Marché',
     place: 'travail',
-    door: { x: 345, y: 548 },
-    hit: { x: 15, y: 430, w: 330, h: 205 },
-    sign: { x: 258, y: 478 },
+    door: { x: 520, y: 790 },
+    hit: { x: 10, y: 585, w: 470, h: 280 },
+    sign: { x: 245, y: 655 },
+    shade: { x: 20, y: 600, w: 440, h: 250 },
   },
   {
     id: 'mosquee',
     label: 'Mosquée',
     talk: 'imam',
     text: "L'imam t'attend devant la mosquée.",
-    door: { x: 612, y: 292 },
-    hit: { x: 470, y: 30, w: 290, h: 235 },
-    sign: { x: 684, y: 126 },
+    door: { x: 792, y: 380 },
+    hit: { x: 630, y: 10, w: 415, h: 340 },
+    sign: { x: 838, y: 182 },
   },
   {
     id: 'bibliotheque',
     label: 'Bibliothèque',
     panel: 'library',
     text: 'La Bibliothèque du Savoir : le Coran, les hadiths, les prophètes et plus encore.',
-    door: { x: 965, y: 372 },
-    hit: { x: 820, y: 168, w: 300, h: 205 },
-    sign: { x: 1045, y: 214 },
+    door: { x: 1318, y: 520 },
+    hit: { x: 1110, y: 230, w: 415, h: 290 },
+    sign: { x: 1318, y: 280 },
+    shade: { x: 1120, y: 240, w: 395, h: 240 },
   },
 ];
 
-/** L'imam, debout devant la porte de la mosquée (pieds). */
-export const HUB_IMAM: HubPoint = { x: 659, y: 285 };
+/** L'imam, debout au pied des marches de la mosquée (pieds). */
+export const HUB_IMAM: HubPoint = { x: 892, y: 378 };
 
-/** Fond flouté des scènes de dialogue, selon le bâtiment devant lequel on parle. */
-const SCENES = import.meta.glob('../assets/scene-*.webp', { eager: true, import: 'default' }) as Record<string, string>;
-export const sceneOf = (buildingId: string): string =>
-  SCENES[`../assets/scene-${buildingId}.webp`] ?? SCENES['../assets/scene-mosquee.webp'];
+/** Fonds de la ville et décors flous des dialogues, pour chaque moment de la journée. */
+export type HubBackground = 'aube' | 'jour' | 'crepuscule' | 'nuit';
+const ART = import.meta.glob('../assets/ville/*.webp', { eager: true, import: 'default' }) as Record<string, string>;
+export const hubBackground = (key: HubBackground): string => ART[`../assets/ville/${key}.webp`] ?? ART['../assets/ville/jour.webp'];
+export const hubSign = (buildingId: string): string => ART[`../assets/ville/panneau-${buildingId}.webp`] ?? '';
+export const sceneOf = (buildingId: string, key: HubBackground = 'jour'): string =>
+  ART[`../assets/ville/scene-${buildingId}-${key}.webp`] ?? ART[`../assets/ville/scene-mosquee-${key}.webp`] ?? ART['../assets/ville/scene-mosquee-jour.webp'];
 
 /** Bâtiment qui ouvre un lieu du parcours. */
 export const buildingOfPlace = (placeId: string) => HUB_BUILDINGS.find((b) => b.place === placeId);
 
 /** Trajet : on repasse toujours par la place centrale (les rues partent de là). */
 export function hubPath(from: HubPoint, to: HubPoint): HubPoint[] {
-  const near = (a: HubPoint, b: HubPoint) => Math.hypot(a.x - b.x, a.y - b.y) < 8;
+  const near = (a: HubPoint, b: HubPoint) => Math.hypot(a.x - b.x, a.y - b.y) < 10;
   if (near(from, to)) return [from];
   if (near(from, HUB_PLAZA) || near(to, HUB_PLAZA)) return [from, to];
   return [from, HUB_PLAZA, to];
 }
 
-/** Têtes des lampadaires, qui s'allument le soir. */
-export const HUB_LAMPS: readonly HubPoint[] = [
-  { x: 45, y: 338 },
-  { x: 433, y: 325 },
-  { x: 799, y: 325 },
-  { x: 377, y: 518 },
-  { x: 510, y: 516 },
-  { x: 717, y: 516 },
-  { x: 853, y: 495 },
-  { x: 1078, y: 482 },
-  { x: 1107, y: 482 },
-  { x: 530, y: 492 },
-  { x: 694, y: 492 },
-];
-
-/** Fenêtres et portes qui s'éclairent le soir quand le bâtiment est ouvert. */
-export const HUB_WINDOWS: Record<string, ReadonlyArray<{ x: number; y: number; w: number; h: number }>> = {
-  mosquee: [
-    { x: 594, y: 172, w: 42, h: 68 },
-    { x: 500, y: 180, w: 22, h: 45 },
-    { x: 705, y: 180, w: 22, h: 45 },
-  ],
-  bibliotheque: [
-    { x: 938, y: 285, w: 58, h: 62 },
-    { x: 885, y: 280, w: 35, h: 55 },
-    { x: 1015, y: 280, w: 35, h: 55 },
-  ],
-  universite: [{ x: 205, y: 270, w: 210, h: 90 }],
-  marche: [{ x: 100, y: 540, w: 220, h: 60 }],
-};
-
 /** Passants de la ville : où ils se tiennent (pieds) et qui ils sont, par lieu. */
 export const HUB_CROWDS: Record<string, ReadonlyArray<{ at: HubPoint; sprite: string }>> = {
   mosquee: [
-    { at: { x: 548, y: 298 }, sprite: 'vieil-homme' },
-    { at: { x: 688, y: 298 }, sprite: 'kufi' },
-    { at: { x: 588, y: 302 }, sprite: 'fez' },
-    { at: { x: 728, y: 316 }, sprite: 'turban' },
-    { at: { x: 520, y: 316 }, sprite: 'violette' },
-    { at: { x: 642, y: 304 }, sprite: 'jaune' },
-    { at: { x: 490, y: 300 }, sprite: 'costume' },
-    { at: { x: 760, y: 302 }, sprite: 'bleue' },
+    { at: { x: 705, y: 395 }, sprite: 'vieil-homme' },
+    { at: { x: 970, y: 395 }, sprite: 'kufi' },
+    { at: { x: 745, y: 418 }, sprite: 'fez' },
+    { at: { x: 930, y: 418 }, sprite: 'turban' },
+    { at: { x: 680, y: 435 }, sprite: 'passante-rose' },
+    { at: { x: 1000, y: 435 }, sprite: 'jaune' },
+    { at: { x: 770, y: 445 }, sprite: 'passant-costume' },
+    { at: { x: 905, y: 445 }, sprite: 'bleue' },
   ],
   parc: [
-    { at: { x: 880, y: 560 }, sprite: 'fillette' },
-    { at: { x: 1050, y: 565 }, sprite: 'garcon' },
-    { at: { x: 940, y: 595 }, sprite: 'jaune' },
-    { at: { x: 995, y: 605 }, sprite: 'fez' },
-    { at: { x: 1100, y: 610 }, sprite: 'bleue' },
-    { at: { x: 965, y: 548 }, sprite: 'scout' },
-    { at: { x: 895, y: 615 }, sprite: 'violette' },
-    { at: { x: 1060, y: 625 }, sprite: 'fermier' },
+    { at: { x: 1150, y: 772 }, sprite: 'fillette' },
+    { at: { x: 1430, y: 802 }, sprite: 'garcon-bleu' },
+    { at: { x: 1260, y: 808 }, sprite: 'passante-verte' },
+    { at: { x: 1340, y: 792 }, sprite: 'fez' },
+    { at: { x: 1540, y: 802 }, sprite: 'bleue' },
+    { at: { x: 1215, y: 840 }, sprite: 'scout' },
+    { at: { x: 1300, y: 845 }, sprite: 'violette' },
+    { at: { x: 1120, y: 832 }, sprite: 'garcon' },
   ],
   universite: [
-    { at: { x: 381, y: 385 }, sprite: 'professeure' },
-    { at: { x: 300, y: 385 }, sprite: 'costume' },
+    { at: { x: 360, y: 545 }, sprite: 'professeure' },
+    { at: { x: 485, y: 548 }, sprite: 'passant-costume' },
   ],
   bibliotheque: [
-    { at: { x: 925, y: 392 }, sprite: 'docteur' },
-    { at: { x: 1010, y: 388 }, sprite: 'violette' },
+    { at: { x: 1255, y: 528 }, sprite: 'docteur' },
+    { at: { x: 1385, y: 528 }, sprite: 'violette' },
   ],
   marche: [
-    { at: { x: 200, y: 628 }, sprite: 'fermier' },
-    { at: { x: 300, y: 605 }, sprite: 'livreur' },
+    { at: { x: 470, y: 852 }, sprite: 'vendeur' },
+    { at: { x: 590, y: 822 }, sprite: 'livreur' },
   ],
   rue: [
-    { at: { x: 751, y: 355 }, sprite: 'jaune' },
-    { at: { x: 461, y: 560 }, sprite: 'livreur' },
-    { at: { x: 770, y: 588 }, sprite: 'scout' },
+    { at: { x: 645, y: 605 }, sprite: 'passante-rose' },
+    { at: { x: 1030, y: 605 }, sprite: 'garcon-bleu' },
+    { at: { x: 1010, y: 790 }, sprite: 'passante-verte' },
   ],
 };
 
 /** Point vers lequel regardent les passants d'un lieu. */
-export const HUB_FOCUS: Record<string, number> = { mosquee: 615, parc: 990, universite: 330, bibliotheque: 965, marche: 220, rue: 607 };
+export const HUB_FOCUS: Record<string, number> = { mosquee: 838, parc: 1330, universite: 410, bibliotheque: 1318, marche: 245, rue: 838 };

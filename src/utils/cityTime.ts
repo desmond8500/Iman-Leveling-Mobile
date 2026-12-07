@@ -114,3 +114,12 @@ export function formatHour(hour: number): string {
 
 /** Heure décimale d'une date, dans le fuseau de l'appareil. */
 export const hourOf = (d: Date): number => d.getHours() + d.getMinutes() / 60;
+
+/** Fond de la ville pour chaque moment : la soirée et la nuit partagent le fond de nuit. */
+export const BACKGROUND_OF: Record<CityPeriod, 'aube' | 'jour' | 'crepuscule' | 'nuit'> = {
+  dawn: 'aube',
+  day: 'jour',
+  dusk: 'crepuscule',
+  evening: 'nuit',
+  night: 'nuit',
+};

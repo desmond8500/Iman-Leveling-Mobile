@@ -6,18 +6,14 @@
           <!-- La ville : défile horizontalement sur téléphone, tient entière sur grand écran -->
           <div ref="viewport" class="viewport">
             <div ref="stageEl" class="stage">
-              <img class="city" :src="cityBg" alt="" decoding="async" />
+              <!-- Fond du moment de la journée ; l'ancien reste dessous le temps du fondu -->
+              <img v-if="prevBackground" :key="`prev-${prevBackground}`" class="city" :src="hubBackground(prevBackground)" alt="" />
+              <img :key="background" class="city fade-in" :src="hubBackground(background)" alt="" decoding="async" />
               <svg class="layer" :viewBox="`0 0 ${HUB_W} ${HUB_H}`" role="group" aria-label="Ville du parcours">
                 <defs>
-                  <radialGradient id="lampGlow">
-                    <stop offset="0" stop-color="#ffe9a8" stop-opacity="0.95" />
-                    <stop offset="0.35" stop-color="#ffc864" stop-opacity="0.45" />
-                    <stop offset="1" stop-color="#ffb040" stop-opacity="0" />
-                  </radialGradient>
-                  <radialGradient id="winGlow">
-                    <stop offset="0" stop-color="#ffe2a0" stop-opacity="0.9" />
-                    <stop offset="1" stop-color="#ffb84a" stop-opacity="0.15" />
-                  </radialGradient>
+                  <filter id="soft" x="-10%" y="-10%" width="120%" height="120%">
+                    <feGaussianBlur stdDeviation="14" />
+                  </filter>
                 </defs>
                 <g v-for="b in HUB_BUILDINGS" :key="b.id" class="building" :class="[stateOf(b), { selected: selectedId === b.id }]">
                   <rect
@@ -39,7 +35,7 @@
                 <!-- Les passants : leur nombre suit l'heure (mosquée aux prières, parc le soir, rien la nuit) -->
                 <g class="crowd" aria-hidden="true">
                   <g v-for="c in crowd" :key="c.key">
-                    <ellipse :cx="c.at.x" :cy="c.at.y" rx="18" ry="5" class="shadow" />
+                    <ellipse v-if="!c.ownShadow" :cx="c.at.x" :cy="c.at.y" rx="24" ry="7" class="shadow" />
                     <CharacterSprite
                       :id="c.sprite"
                       anim="turned"
@@ -62,8 +58,7 @@
                   @keydown.enter.prevent="talkToImam"
                   @keydown.space.prevent="talkToImam"
                 >
-                  <rect :x="HUB_IMAM.x - 30" :y="HUB_IMAM.y - 95" width="60" height="100" class="hit" rx="14" />
-                  <ellipse :cx="HUB_IMAM.x" :cy="HUB_IMAM.y" rx="20" ry="6" class="shadow" />
+                  <rect :x="HUB_IMAM.x - 40" :y="HUB_IMAM.y - 125" width="80" height="132" class="hit" rx="18" />
                   <CharacterSprite
                     :id="IMAM.id"
                     anim="turned"
@@ -72,7 +67,7 @@
                     :x="HUB_IMAM.x - 8 * IMAM_PX"
                     :y="HUB_IMAM.y - 24.5 * IMAM_PX"
                   />
-                  <g :transform="`translate(${HUB_IMAM.x + 20} ${HUB_IMAM.y - 96})`" class="badge" aria-hidden="true">
+                  <g :transform="`translate(${HUB_IMAM.x + 26} ${HUB_IMAM.y - 128}) scale(1.3)`" class="badge" aria-hidden="true">
                     <g class="bob">
                       <path d="M-17 -17 H17 V10 H5 L0 18 L-5 10 H-17 Z" class="speech-mark" />
                       <text y="6" class="b-text dark">!</text>
@@ -82,39 +77,34 @@
 
                 <!-- Le joueur -->
                 <g class="player" aria-hidden="true">
-                  <ellipse :cx="pos.x" :cy="pos.y" rx="22" ry="7" class="shadow" />
+                  <ellipse :cx="pos.x" :cy="pos.y" rx="28" ry="9" class="shadow" />
                   <CharacterSprite :id="avatar.id" :anim="walking ? 'walk' : 'idle'" :facing="facing" :px="PX" :x="pos.x - 8 * PX" :y="pos.y - 24.5 * PX" />
                 </g>
 
-                <!-- Lumière de l'heure : voile de couleur, lampadaires et fenêtres allumés le soir -->
-                <g class="lights" aria-hidden="true">
-                  <rect :width="HUB_W" :height="HUB_H" :fill="city.tint.color" :opacity="city.tint.opacity" class="tint" />
-                  <g v-if="city.lampsOn" class="glow">
-                    <template v-for="(wins, id) in HUB_WINDOWS" :key="id">
-                      <template v-if="city.buildings[id]?.open">
-                        <rect v-for="(w, i) in wins" :key="i" :x="w.x" :y="w.y" :width="w.w" :height="w.h" rx="6" fill="url(#winGlow)" />
-                      </template>
-                    </template>
-                    <circle v-for="(l, i) in HUB_LAMPS" :key="i" :cx="l.x" :cy="l.y" r="48" fill="url(#lampGlow)" />
-                  </g>
+                <!-- La nuit, les bâtiments fermés ont leurs fenêtres éteintes -->
+                <g v-if="dark" class="shades" aria-hidden="true">
+                  <template v-for="b in HUB_BUILDINGS" :key="`shade-${b.id}`">
+                    <rect v-if="b.shade && closed(b)" :x="b.shade.x" :y="b.shade.y" :width="b.shade.w" :height="b.shade.h" rx="30" class="shade" filter="url(#soft)" />
+                  </template>
                 </g>
 
-                <g v-for="b in HUB_BUILDINGS" :key="`badge-${b.id}`">
-                  <g v-if="closed(b)" :transform="`translate(${b.sign.x} ${b.sign.y})`" class="badge" aria-hidden="true">
-                    <rect x="-34" y="-14" width="68" height="28" rx="14" class="b-closed" />
+                <g v-for="b in HUB_BUILDINGS" :key="`badge-${b.id}`" class="sign-wrap">
+                  <image :href="hubSign(b.id)" :x="b.sign.x - 95" :y="b.sign.y - 28" width="190" height="56" class="sign" />
+                  <g v-if="closed(b)" :transform="`translate(${b.sign.x + 128} ${b.sign.y - 22})`" class="badge" aria-hidden="true">
+                    <rect x="-44" y="-17" width="88" height="34" rx="17" class="b-closed" />
                     <text y="5" class="b-text closed-text">Fermé</text>
                   </g>
-                  <g v-else :transform="`translate(${b.sign.x} ${b.sign.y})`" class="badge" aria-hidden="true">
+                  <g v-else :transform="`translate(${b.sign.x + 128} ${b.sign.y - 22})`" class="badge" aria-hidden="true">
                     <template v-if="stateOf(b) === 'open'">
-                      <circle r="17" class="b-open" />
-                      <text y="7" class="b-text">!</text>
+                      <circle r="22" class="b-open" />
+                      <text y="9" class="b-text">!</text>
                     </template>
                     <template v-else-if="stateOf(b) === 'cleared'">
-                      <circle r="15" class="b-done" />
+                      <circle r="19" class="b-done" />
                       <text y="6" class="b-text small">✓</text>
                     </template>
                     <template v-else-if="stateOf(b) === 'locked'">
-                      <circle r="15" class="b-lock" />
+                      <circle r="19" class="b-lock" />
                       <text y="6" class="b-text small">🔒</text>
                     </template>
                   </g>
@@ -215,7 +205,7 @@
             :text="talkView.text"
             :choices="talkView.choices"
             :mood="talkView.mood"
-            :background="sceneOf('mosquee')"
+            :background="sceneOf('mosquee', background)"
             world-behind
             @choose="onTalk"
           />
@@ -232,7 +222,7 @@ let lastPos: HubPoint | null = null;
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { IonContent, IonIcon, IonPage } from '@ionic/vue';
 import { book, chevronForward, close as closeIcon, enterOutline, footsteps, map, person, star, trophy } from 'ionicons/icons';
@@ -249,44 +239,35 @@ import {
   HUB_FOCUS,
   HUB_H,
   HUB_IMAM,
-  HUB_LAMPS,
   HUB_PLAZA,
   HUB_W,
-  HUB_WINDOWS,
+  hubBackground,
   hubPath,
+  hubSign,
   sceneOf,
+  type HubBackground,
   type HubBuilding,
 } from '@/data/hub';
 import { IMAM } from '@/data/npcs';
 import { playSfx } from '@/services/sfx';
 import { useAvatarStore } from '@/stores/avatar';
-import { useGameSettingsStore } from '@/stores/gameSettings';
-import { useSettingsStore } from '@/stores/settings';
-import {
-  cityState,
-  DEFAULT_PRAYER_TIMES,
-  formatHour,
-  hourOf,
-  PERIOD_LABELS,
-  PRAYER_LABELS,
-  type CityPrayerTimes,
-  type Crowd,
-} from '@/utils/cityTime';
-import { computePrayerTimes } from '@/utils/prayerTimes';
+import { formatHour, type Crowd } from '@/utils/cityTime';
+import { useCityClock } from '@/composables/useCityClock';
 import { useProgressStore } from '@/stores/progress';
 import { useRpgStore } from '@/stores/rpg';
 import { placeClearedCount, type PlaceStatus } from '@/utils/rpg';
-import cityBg from '@/assets/hub-city.webp';
 
 /** Hub central du parcours : la ville, ses bâtiments, la quête en cours et le menu du jeu. */
 type Panel = 'building' | 'quests' | 'library';
 type TalkNode = 'root' | 'learn' | 'mission' | 'bye';
 type BuildingState = PlaceStatus | 'link';
-const PX = 3.3;
-const IMAM_PX = 3.5;
-const CROWD_PX = 3.1;
+const PX = 4.5;
+const IMAM_PX = 4.6;
+const CROWD_PX = 4.2;
+/** PNJ de la planche de la ville : leur ombre est déjà dessinée. */
+const OWN_SHADOW = new Set(['imam-ahmed', 'passant-costume', 'passante-rose', 'garcon-bleu', 'passante-verte', 'vendeur']);
 /** Vitesse de marche dans la ville, en pixels de l'image par seconde. */
-const SPEED = 260;
+const SPEED = 360;
 const STATUS_TEXT: Record<PlaceStatus, string> = { open: 'En cours', cleared: 'Terminé', locked: 'Verrouillé' };
 
 const store = useRpgStore();
@@ -294,8 +275,6 @@ const avatar = useAvatarStore();
 const progress = useProgressStore();
 const router = useRouter();
 const route = useRoute();
-const game = useGameSettingsStore();
-const settings = useSettingsStore();
 
 const viewport = ref<HTMLElement | null>(null);
 const stageEl = ref<HTMLElement | null>(null);
@@ -307,40 +286,11 @@ const talkNode = ref<TalkNode | null>(null);
 const { pos, walking, facing, walk, place: teleport } = useWalker(lastPos ?? HUB_PLAZA);
 
 // --- L'heure de la ville ---
-const now = ref(new Date());
-const clockTimer = window.setInterval(() => (now.value = new Date()), 60_000);
-onBeforeUnmount(() => window.clearInterval(clockTimer));
-
-/** Heure affichée ; « ?heure=22.5 » dans l'adresse force une heure (pour essayer). */
-const hourNow = computed(() => {
-  const forced = Number.parseFloat(String(route.query.heure ?? ''));
-  return Number.isFinite(forced) && forced >= 0 && forced < 24 ? forced : hourOf(now.value);
-});
-/** Heures de prière du jour, si l'application connaît la position ; sinon des heures moyennes. */
-const prayerHours = computed<CityPrayerTimes>(() => {
-  if (!settings.location) return DEFAULT_PRAYER_TIMES;
-  const t = computePrayerTimes(now.value, settings.location, { method: settings.prayerMethod });
-  const h = (d: Date | null, fallback: number) => (d ? hourOf(d) : fallback);
-  return {
-    fajr: h(t.fajr, DEFAULT_PRAYER_TIMES.fajr),
-    sunrise: h(t.sunrise, DEFAULT_PRAYER_TIMES.sunrise),
-    dhuhr: h(t.dhuhr, DEFAULT_PRAYER_TIMES.dhuhr),
-    asr: h(t.asr, DEFAULT_PRAYER_TIMES.asr),
-    maghrib: h(t.maghrib, DEFAULT_PRAYER_TIMES.maghrib),
-    isha: h(t.isha, DEFAULT_PRAYER_TIMES.isha),
-  };
-});
-/** État de la ville ; ville à l'heure réelle coupée = grand jour, tout ouvert. */
-const city = computed(() => cityState(game.data.realtimeWorld ? hourNow.value : 11, prayerHours.value));
-
-const clockText = computed(() => {
-  const h = hourNow.value;
-  const hh = `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60) % 60).padStart(2, '0')}`;
-  if (!game.data.realtimeWorld) return `☀️ ${hh}`;
-  const icon = city.value.period === 'night' || city.value.period === 'evening' ? '🌙' : city.value.period === 'day' ? '☀️' : '🌅';
-  const prayer = city.value.prayer ? ` · Prière de ${PRAYER_LABELS[city.value.prayer]}` : '';
-  return `${icon} ${hh} · ${PERIOD_LABELS[city.value.period]}${prayer}`;
-});
+const { city, background, clockText } = useCityClock();
+/** Fond précédent, gardé sous le nouveau pendant le fondu. */
+const prevBackground = ref<HubBackground | null>(null);
+watch(background, (_now, before) => (prevBackground.value = before));
+const dark = computed(() => city.value.period === 'night' || city.value.period === 'evening');
 
 const SIZE: Record<Crowd, number> = { empty: 0, few: 2, full: 99 };
 /** Passants visibles maintenant. */
@@ -352,6 +302,7 @@ const crowd = computed(() =>
       key: `${where}-${i}`,
       at: p.at,
       sprite: p.sprite,
+      ownShadow: OWN_SHADOW.has(p.sprite),
       phase: i,
       facing: (where === 'parc' || where === 'rue' ? (i % 2 ? 1 : -1) : p.at.x < (HUB_FOCUS[where] ?? 607) ? 1 : -1) as 1 | -1,
     }));
@@ -627,7 +578,7 @@ onMounted(async () => {
 .stage {
   position: relative;
   height: 100%;
-  aspect-ratio: 1229 / 693;
+  aspect-ratio: 1672 / 941;
 }
 .city,
 .layer {
@@ -682,12 +633,12 @@ onMounted(async () => {
 }
 .b-text {
   fill: #ffffff;
-  font-size: 22px;
+  font-size: 28px;
   font-weight: 900;
   text-anchor: middle;
 }
 .b-text.small {
-  font-size: 16px;
+  font-size: 20px;
 }
 .shadow {
   fill: rgba(0, 0, 0, 0.28);
@@ -966,17 +917,24 @@ onMounted(async () => {
 
 
 
-/* Lumière de l'heure */
-.lights,
-.crowd {
+/* Moments de la journée : fondu entre deux fonds, façades éteintes des bâtiments fermés */
+.crowd,
+.shades,
+.sign {
   pointer-events: none;
 }
-.tint {
-  mix-blend-mode: multiply;
-  transition: opacity 1.5s ease, fill 1.5s ease;
+.city.fade-in {
+  animation: bg-in 1.5s ease both;
 }
-.glow {
-  mix-blend-mode: screen;
+.shade {
+  fill: #0b1438;
+  opacity: 0.6;
+  mix-blend-mode: multiply;
+}
+@keyframes bg-in {
+  from {
+    opacity: 0;
+  }
 }
 .b-closed {
   fill: #3a4660;
@@ -984,7 +942,7 @@ onMounted(async () => {
   stroke-width: 3;
 }
 .b-text.closed-text {
-  font-size: 15px;
+  font-size: 19px;
 }
 .clock {
   color: #4c6a58;
@@ -1067,9 +1025,9 @@ onMounted(async () => {
     background: radial-gradient(circle at 50% 40%, #1d5a44, #0b2a22);
   }
   .frame {
-    width: min(100cqw, calc(100cqh * 1229 / 693));
+    width: min(100cqw, calc(100cqh * 1672 / 941));
     height: auto;
-    aspect-ratio: 1229 / 693;
+    aspect-ratio: 1672 / 941;
     container-type: inline-size;
     border-radius: 14px;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);

@@ -19,6 +19,12 @@ export const NPC_SPRITES = [
   'fermier',
   'turban',
   'jaune',
+  'imam-ahmed',
+  'passant-costume',
+  'passante-rose',
+  'garcon-bleu',
+  'passante-verte',
+  'vendeur',
 ] as const;
 export type NpcSprite = (typeof NPC_SPRITES)[number];
 
@@ -46,4 +52,4 @@ export const ENCOUNTER_NPCS: Record<string, NpcSprite> = {
 export const npcSprite = (encounterId: string): NpcSprite => ENCOUNTER_NPCS[encounterId] ?? 'imam';
 
 /** L'imam de la mosquée, qui accueille le joueur dans la ville. */
-export const IMAM = { id: 'imam' as NpcSprite, name: 'Imam Ahmed' };
+export const IMAM = { id: 'imam-ahmed' as NpcSprite, name: 'Imam Ahmed' };
