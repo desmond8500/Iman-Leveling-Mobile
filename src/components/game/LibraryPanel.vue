@@ -3,7 +3,7 @@
     <header class="lib-head">
       <ion-icon :icon="libraryIcon" aria-hidden="true" />
       <h2>Bibliothèque du Savoir</h2>
-      <button type="button" class="x" aria-label="Fermer" @click="emit('close')"><ion-icon :icon="closeIcon" /></button>
+      <button type="button" class="x" aria-label="Fermer" @click="emit('close')"><img :src="uiArt('icone-fermer')" alt="" /></button>
     </header>
 
     <div class="lib-body">
@@ -24,7 +24,7 @@
       </nav>
 
       <article class="card" role="tabpanel" :aria-label="shelf.title">
-        <div class="art" :class="shelf.id" aria-hidden="true">
+        <div class="art" :class="shelf.id" :style="{ backgroundImage: `url(${uiArt(`cadre-${FRAMES[shelf.id] ?? 'vert'}`)})` }" aria-hidden="true">
           <img v-if="shelf.id === 'coran'" :src="quranArt" alt="" />
           <ion-icon v-else :icon="ICONS[shelf.icon]" />
         </div>
@@ -53,8 +53,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { IonIcon } from '@ionic/vue';
-import { book, chatbubbles, close as closeIcon, heart, library as libraryIcon, person, star, business } from 'ionicons/icons';
+import { book, chatbubbles, heart, library as libraryIcon, person, star, business } from 'ionicons/icons';
 import { LIBRARY_SHELVES, type LibraryShelf } from '@/data/library';
+import { uiArt } from '@/data/ui';
 import { playSfx } from '@/services/sfx';
 import { useRpgStore } from '@/stores/rpg';
 import quranArt from '@/assets/library-quran.webp';
@@ -64,6 +65,8 @@ const props = withDefaults(defineProps<{ initial?: string }>(), { initial: 'cora
 const emit = defineEmits<{ close: [] }>();
 
 const ICONS: Record<LibraryShelf['icon'], string> = { book, chat: chatbubbles, person, columns: business, heart, star };
+/** Cadre coloré de la planche pour chaque rayon. */
+const FRAMES: Record<string, string> = { coran: 'vert', prophetes: 'violet', hadiths: 'or', actions: 'rose', piliers: 'bleu', noms: 'turquoise' };
 const store = useRpgStore();
 const current = ref(props.initial);
 watch(
@@ -119,13 +122,16 @@ function pick(id: string) {
 .x {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
-  border: 2px solid rgba(255, 255, 255, 0.6);
-  border-radius: 10px;
-  background: #2fa45a;
-  color: #ffffff;
-  font-size: 24px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.x img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 .lib-body {
   display: flex;
@@ -180,16 +186,21 @@ function pick(id: string) {
   place-items: center;
   width: 110px;
   height: 124px;
-  border-radius: 12px;
-  background: radial-gradient(circle at 50% 40%, #ffe9a0, #f2b13a);
+  background: center / 100% 100% no-repeat;
   overflow: hidden;
-  font-size: 56px;
-  color: #145a36;
+  font-size: 54px;
+  color: #ffffff;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.25));
+}
+.art ion-icon {
+  margin-bottom: 22%;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.35));
 }
 .art img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  width: 76%;
+  height: auto;
+  margin-bottom: 14%;
+  border-radius: 10px;
 }
 .info {
   flex: 1;

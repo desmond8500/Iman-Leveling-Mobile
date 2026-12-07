@@ -22,7 +22,7 @@
         <span>{{ cleared }}/{{ rpg.places.length }}</span>
       </span>
       <router-link class="gear" to="/tabs/rpg/settings" aria-label="Paramètres du jeu">
-        <ion-icon :icon="settingsSharp" />
+        <img :src="uiArt('bouton-roue')" alt="" />
       </router-link>
     </div>
   </header>
@@ -30,9 +30,8 @@
 
 <script setup lang="ts">
 import { computed, onMounted } from 'vue';
-import { IonIcon } from '@ionic/vue';
-import { settingsSharp } from 'ionicons/icons';
 import CharacterSprite from '@/components/CharacterSprite.vue';
+import { uiArt } from '@/data/ui';
 import { worldArt } from '@/data/world';
 import { useAvatarStore } from '@/stores/avatar';
 import { useProgressStore } from '@/stores/progress';
@@ -169,14 +168,14 @@ a {
 .gear {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
-  border: 2px solid rgba(255, 255, 255, 0.4);
-  border-radius: 50%;
-  background: linear-gradient(180deg, #2f7a5a, #155a40);
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
-  color: #ffffff;
-  font-size: 24px;
+  width: 40px;
+  height: 40px;
+  filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.35));
+}
+.gear img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 /* Écran peu haut (téléphone à l'horizontale) : barre plus compacte */
 @media (max-height: 560px) {

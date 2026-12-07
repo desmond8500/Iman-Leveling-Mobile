@@ -15,7 +15,7 @@
             <span>Paramètres</span>
           </h1>
           <button type="button" class="close" aria-label="Fermer sans enregistrer" @click="close">
-            <ion-icon :icon="closeIcon" aria-hidden="true" />
+            <img :src="uiArt('icone-fermer')" alt="" />
           </button>
 
           <div class="body">
@@ -30,7 +30,7 @@
                 :aria-selected="tab === t.id"
                 @click="tab = t.id"
               >
-                <ion-icon :icon="t.icon" aria-hidden="true" />
+                <img class="tab-icon" :src="uiArt(t.art)" alt="" />
                 <span>{{ t.label }}</span>
               </button>
             </nav>
@@ -150,7 +150,7 @@
               <span>Réinitialiser</span>
             </button>
             <button type="button" class="btn green" @click="applyAll">
-              <ion-icon :icon="checkmarkSharp" aria-hidden="true" />
+              <img class="btn-icon" :src="uiArt('icone-valider')" alt="" />
               <span>Appliquer</span>
             </button>
           </div>
@@ -172,11 +172,7 @@ import { useRouter } from 'vue-router';
 import { IonContent, IonIcon, IonPage } from '@ionic/vue';
 import {
   chatboxEllipsesOutline,
-  checkmarkSharp,
-  close as closeIcon,
-  desktopOutline,
   expandOutline,
-  gameControllerOutline,
   globeOutline,
   home,
   location,
@@ -193,6 +189,7 @@ import {
   walkOutline,
 } from 'ionicons/icons';
 import GameTopBar from '@/components/game/GameTopBar.vue';
+import { uiArt } from '@/data/ui';
 import { notificationsSupported, requestNotificationPermission } from '@/services/notifications';
 import { playSfx } from '@/services/sfx';
 import { useGameSettingsStore } from '@/stores/gameSettings';
@@ -204,11 +201,11 @@ import mobileBg from '@/assets/parcours-home-mobile.webp';
 /** Paramètres du jeu du parcours. Les changements ne s'appliquent qu'avec « Appliquer ». */
 type Tab = 'general' | 'audio' | 'graphics' | 'controls';
 const WEB_MEDIA = '(min-width: 768px) and (orientation: landscape)';
-const TABS: Array<{ id: Tab; label: string; icon: string }> = [
-  { id: 'general', label: 'Général', icon: settingsSharp },
-  { id: 'audio', label: 'Audio', icon: volumeHighOutline },
-  { id: 'graphics', label: 'Graphismes', icon: desktopOutline },
-  { id: 'controls', label: 'Contrôles', icon: gameControllerOutline },
+const TABS: Array<{ id: Tab; label: string; art: string }> = [
+  { id: 'general', label: 'Général', art: 'icone-reglages' },
+  { id: 'audio', label: 'Audio', art: 'icone-son' },
+  { id: 'graphics', label: 'Graphismes', art: 'icone-plein-ecran' },
+  { id: 'controls', label: 'Contrôles', art: 'bouton-jouer' },
 ];
 const SPEEDS: Array<{ v: 1 | 2 | 3; label: string }> = [
   { v: 1, label: 'Lente' },
@@ -350,20 +347,34 @@ onMounted(async () => {
 .banner ion-icon {
   font-size: 1.2em;
 }
+.close img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.tab-icon {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  flex: none;
+}
+.btn-icon {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
 .close {
   position: absolute;
   right: -10px;
   top: -14px;
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
-  border: 3px solid #ffffff;
-  border-radius: 14px;
-  background: linear-gradient(180deg, #2c9a5a, #17683c);
-  box-shadow: 0 4px 0 #0f4a2a;
-  color: #ffffff;
-  font-size: 28px;
+  width: 50px;
+  height: 50px;
+  padding: 0;
+  border: 0;
+  background: none;
+  filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.35));
 }
 
 .body {

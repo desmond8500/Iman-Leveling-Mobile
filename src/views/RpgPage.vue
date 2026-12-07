@@ -158,6 +158,30 @@
             </template>
 
             <template v-else-if="panel === 'quests'">
+              <!-- Cartes de menu de la planche : chacune mène à une vraie partie du jeu -->
+              <ul class="tiles">
+                <li>
+                  <button type="button" class="tile" aria-label="Quête principale" @click="focusQuest">
+                    <img :src="uiArt('carte-quete-principale')" alt="" />
+                  </button>
+                </li>
+                <li>
+                  <router-link class="tile" to="/tabs/home" aria-label="Activité quotidienne : prières et pratiques du jour">
+                    <img :src="uiArt('carte-activite-quotidienne')" alt="" />
+                  </router-link>
+                </li>
+                <li>
+                  <button type="button" class="tile" aria-label="Apprentissage : la bibliothèque" @click="openLibrary('coran')">
+                    <img :src="uiArt('carte-apprentissage')" alt="" />
+                  </button>
+                </li>
+                <li>
+                  <router-link class="tile" to="/tabs/rpg/character?edit=1" aria-label="Profil : ton personnage">
+                    <img :src="uiArt('carte-profil')" alt="" />
+                  </router-link>
+                </li>
+              </ul>
+              <h3 class="prog-title"><img :src="uiArt('carte-progression')" alt="" /> Progression</h3>
               <div class="bar" role="progressbar" :aria-valuenow="store.totals.done" aria-valuemin="0" :aria-valuemax="store.totals.total">
                 <i :style="{ width: `${percent}%` }" />
               </div>
@@ -257,6 +281,7 @@ import { playSfx } from '@/services/sfx';
 import { useAvatarStore } from '@/stores/avatar';
 import { formatHour, type Crowd } from '@/utils/cityTime';
 import { useCityClock } from '@/composables/useCityClock';
+import { uiArt } from '@/data/ui';
 import { useProgressStore } from '@/stores/progress';
 import { useRpgStore } from '@/stores/rpg';
 import { placeClearedCount, type PlaceStatus } from '@/utils/rpg';
@@ -867,6 +892,42 @@ onMounted(async () => {
 }
 .go ion-icon {
   font-size: 24px;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tile {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.25));
+}
+.tile img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.tile:active {
+  transform: translateY(2px);
+}
+.prog-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
+  font-size: 15px;
+}
+.prog-title img {
+  width: 34px;
+  height: auto;
+  border-radius: 6px;
 }
 .bar {
   display: block;

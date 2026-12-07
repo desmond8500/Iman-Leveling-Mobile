@@ -158,3 +158,14 @@ html.game-still .csprite * {
   animation: none !important;
   transition: none !important;
 }
+
+/* Palette de la planche de référence graphique d'Iman Leveling */
+:root {
+  --iman-vert: #16a34a;
+  --iman-violet: #8b5cf6;
+  --iman-or: #f59e0b;
+  --iman-bleu: #3b82f6;
+  --iman-rose: #ec4899;
+  --iman-turquoise: #14b8a6;
+  --iman-creme: #fffafc;
+}
