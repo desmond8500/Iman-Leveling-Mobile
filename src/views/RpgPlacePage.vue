@@ -59,7 +59,7 @@
 
                 <g v-else class="unit player" aria-hidden="true">
                   <ellipse :cx="pos.x" :cy="pos.y" rx="12" ry="4" class="shadow" />
-                  <CharacterSprite :id="avatar.id" :anim="walking ? 'walk' : 'idle'" :facing="facing" :px="PX" :x="pos.x - 8 * PX" :y="pos.y - 24 * PX" />
+                  <CharacterSprite :id="avatar.id" :anim="walking ? 'walk' : 'idle'" :facing="facing" :heading="heading" :px="PX" :x="pos.x - 8 * PX" :y="pos.y - 24 * PX" />
                   <text :x="pos.x" :y="pos.y + 12" class="name me">Toi</text>
                 </g>
               </template>
@@ -156,7 +156,7 @@ const units = computed<Unit[]>(() =>
 const target = computed(() => units.value.find((u) => !store.cleared(u.encounter.id)) ?? null);
 
 // --- Déplacement : l'avatar marche jusqu'à la personne, puis la conversation s'ouvre ---
-const { pos, walking, facing, walk, place: teleport } = useWalker(scene.value.start);
+const { pos, walking, facing, heading, walk, place: teleport } = useWalker(scene.value.start);
 watch(
   () => props.id,
   () => teleport(scene.value.start),

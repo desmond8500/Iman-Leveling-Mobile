@@ -13,7 +13,10 @@
   >
     <image v-if="portrait" :href="set.portrait" width="100" height="100" />
     <g v-else :transform="mirrored ? `translate(${set.w} 0) scale(-1 1)` : undefined">
-      <template v-if="anim === 'walk'">
+      <template v-if="anim === 'walk' && dirFrames">
+        <image v-for="(src, i) in dirFrames" :key="src" class="f4" :style="{ animationDelay: `calc(var(--d) - ${i * 0.13}s)` }" :href="src" :width="set.w" :height="set.h" />
+      </template>
+      <template v-else-if="anim === 'walk'">
         <image class="f1" :href="set.walk[0]" :width="set.w" :height="set.h" />
         <image class="f2" :href="set.walk[1]" :width="set.w" :height="set.h" />
       </template>
@@ -24,7 +27,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { spriteSet } from '@/data/characters';
+import { spriteSet, type Heading } from '@/data/characters';
 
 /**
  * Personnage en image, joueur ou PNJ. Mêmes réglages que VectorSprite : `px` fixe la taille
@@ -41,8 +44,10 @@ const props = withDefaults(
     label?: string;
     portrait?: boolean;
     size?: number;
+    /** Direction de la marche (héros) ; sinon gauche ou droite selon `facing`. */
+    heading?: Heading;
   }>(),
-  { anim: 'idle', px: 3, facing: 1, phase: 0, label: undefined, portrait: false, size: undefined },
+  { anim: 'idle', px: 3, facing: 1, phase: 0, label: undefined, portrait: false, size: undefined, heading: undefined },
 );
 
 const set = computed(() => spriteSet(props.id));
@@ -58,8 +63,18 @@ const frame = computed(() => {
       return set.value.idle;
   }
 });
-/** Les poses de profil ont un sens dessiné : on les retourne pour regarder vers `facing`. */
-const mirrored = computed(() => (props.anim === 'walk' || props.anim === 'turned') && props.facing !== set.value.turnedFaces);
+/** Héros : les quatre images de la marche dans la direction suivie. */
+const dirFrames = computed(() => {
+  const dirs = set.value.walkDirs;
+  if (!dirs) return null;
+  return dirs[props.heading ?? (props.facing > 0 ? 'right' : 'left')];
+});
+/** Les poses de profil ont un sens dessiné : on les retourne pour regarder vers `facing`
+    (sauf la marche des héros, dessinée dans chaque direction). */
+const mirrored = computed(() => {
+  if (props.anim === 'walk' && dirFrames.value) return false;
+  return (props.anim === 'walk' || props.anim === 'turned') && props.facing !== set.value.turnedFaces;
+});
 const w = computed(() => (props.portrait ? (props.size ?? 16 * props.px) : 16 * props.px));
 const h = computed(() => (props.portrait ? (props.size ?? 16 * props.px) : 25 * props.px));
 </script>
@@ -91,6 +106,19 @@ const h = computed(() => (props.portrait ? (props.size ?? 16 * props.px) : 25 * 
   animation: frame 0.36s steps(1) infinite reverse;
   animation-delay: var(--d);
 }
+/* Marche des héros : quatre images, chacune visible un quart du cycle */
+.walk .f4 {
+  opacity: 0;
+  animation: frame4 0.52s steps(1) infinite;
+}
+@keyframes frame4 {
+  0% {
+    opacity: 1;
+  }
+  25% {
+    opacity: 0;
+  }
+}
 @keyframes frame {
   0% {
     opacity: 1;
@@ -110,17 +138,25 @@ const h = computed(() => (props.portrait ? (props.size ?? 16 * props.px) : 25 * 
   }
 }
 /* Animations coupées dans les réglages du jeu : une seule image de marche */
-:global(html.game-still) .walk .f2 {
+:global(html.game-still) .walk .f2,
+:global(html.game-still) .walk .f4 {
   opacity: 0;
+}
+:global(html.game-still) .walk .f4:first-child {
+  opacity: 1;
 }
 @media (prefers-reduced-motion: reduce) {
   .body,
   .f1 {
     animation: none;
   }
-  .f2 {
+  .f2,
+  .f4 {
     animation: none;
     opacity: 0;
+  }
+  .f4:first-child {
+    opacity: 1;
   }
 }
 </style>

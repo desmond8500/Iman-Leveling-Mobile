@@ -2,11 +2,16 @@
  * Personnages jouables dessinés (planche « Ahmed, Aïcha, Youssef, Fatima »).
  * Chaque pose est une image détourée, alignée aux pieds sur un cadre commun de 76 × 116.
  */
-export type CharacterPose = 'idle' | 'side' | 'walk' | 'back' | 'happy' | 'portrait' | 'card';
+export type CharacterPose = 'idle' | 'back' | 'happy' | 'portrait' | 'card';
+/** Direction de la marche, à l'écran. */
+export type Heading = 'up' | 'down' | 'left' | 'right';
 
 /** Cadre commun des poses en pied des personnages jouables (les portraits sont carrés). */
 export const CHAR_W = 76;
 export const CHAR_H = 116;
+/** Cadre commun des poses en pied des héros (planche « sprites des quatre héros »). */
+export const HERO_W = 110;
+export const HERO_H = 130;
 /** Cadre commun des poses en pied des PNJ. */
 export const NPC_W = 110;
 export const NPC_H = 210;
@@ -44,6 +49,8 @@ export interface SpriteSet {
   back: string;
   happy: string;
   portrait: string;
+  /** Marche dans les quatre directions, quatre images chacune (héros seulement). */
+  walkDirs?: Record<Heading, string[]>;
 }
 
 /** Images d'un personnage jouable ou d'un PNJ, selon son identifiant. */
@@ -63,16 +70,20 @@ export function spriteSet(id: string): SpriteSet {
     };
   }
   const img = (pose: CharacterPose) => characterImage(id, pose);
+  const hero = (name: string) => FILES[`../assets/characters/${id}-${name}.webp`] ?? FILES[`../assets/characters/ahmed-${name}.webp`];
+  const dir = (d: Heading) => [0, 1, 2, 3].map((i) => hero(`walk-${d}-${i}`));
+  const walkDirs: Record<Heading, string[]> = { up: dir('up'), down: dir('down'), left: dir('left'), right: dir('right') };
   return {
-    w: CHAR_W,
-    h: CHAR_H,
+    w: HERO_W,
+    h: HERO_H,
     idle: img('idle'),
-    walk: [img('side'), img('walk')],
-    turned: img('side'),
-    turnedFaces: -1,
+    walk: [walkDirs.right[0], walkDirs.right[2]],
+    turned: walkDirs.right[0],
+    turnedFaces: 1,
     back: img('back'),
     happy: img('happy'),
     portrait: img('portrait'),
+    walkDirs,
   };
 }
 

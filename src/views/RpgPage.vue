@@ -78,7 +78,7 @@
                 <!-- Le joueur -->
                 <g class="player" aria-hidden="true">
                   <ellipse :cx="pos.x" :cy="pos.y" rx="28" ry="9" class="shadow" />
-                  <CharacterSprite :id="avatar.id" :anim="walking ? 'walk' : 'idle'" :facing="facing" :px="PX" :x="pos.x - 8 * PX" :y="pos.y - 24.5 * PX" />
+                  <CharacterSprite :id="avatar.id" :anim="walking ? 'walk' : 'idle'" :facing="facing" :heading="heading" :px="PX" :x="pos.x - 8 * PX" :y="pos.y - 24.5 * PX" />
                 </g>
 
                 <!-- La nuit, les bâtiments fermés ont leurs fenêtres éteintes -->
@@ -283,7 +283,7 @@ const selectedId = ref('');
 const shelf = ref('coran');
 const talkNode = ref<TalkNode | null>(null);
 
-const { pos, walking, facing, walk, place: teleport } = useWalker(lastPos ?? HUB_PLAZA);
+const { pos, walking, facing, heading, walk, place: teleport } = useWalker(lastPos ?? HUB_PLAZA);
 
 // --- L'heure de la ville ---
 const { city, background, clockText } = useCityClock();

@@ -12,6 +12,8 @@ export function useWalker(initial: Point) {
   const pos = ref<Point>({ ...initial });
   const walking = ref(false);
   const facing = ref<1 | -1>(1);
+  /** Direction à l'écran du dernier pas : haut, bas, gauche ou droite. */
+  const heading = ref<'up' | 'down' | 'left' | 'right'>('down');
   let frame = 0;
 
   const game = useGameSettingsStore();
@@ -38,7 +40,10 @@ export function useWalker(initial: Point) {
       const step = (now: number) => {
         const t = Math.min(1, (now - t0) / duration);
         const p = pointAlong(points, easeInOut(t));
-        if (Math.abs(p.x - pos.value.x) > 0.01) facing.value = p.x >= pos.value.x ? 1 : -1;
+        const dx = p.x - pos.value.x;
+        const dy = p.y - pos.value.y;
+        if (Math.abs(dx) > 0.01) facing.value = dx >= 0 ? 1 : -1;
+        if (Math.abs(dx) > 0.01 || Math.abs(dy) > 0.01) heading.value = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
         pos.value = p;
         if (t < 1) frame = requestAnimationFrame(step);
         else {
@@ -52,5 +57,5 @@ export function useWalker(initial: Point) {
   }
 
   onBeforeUnmount(() => cancelAnimationFrame(frame));
-  return { pos, walking, facing, walk, place };
+  return { pos, walking, facing, heading, walk, place };
 }
