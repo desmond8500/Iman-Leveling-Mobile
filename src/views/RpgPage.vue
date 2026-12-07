@@ -122,8 +122,8 @@
                   role="button"
                   tabindex="0"
                   aria-label="La maison familiale"
-                  @click="select('parc')"
-                  @keydown.enter.prevent="select('parc')"
+                  @click="goHome"
+                  @keydown.enter.prevent="goHome"
                 >
                   <defs>
                     <clipPath id="house-clip"><rect :x="HOUSE_PIN.x - 92" :y="HOUSE_PIN.y - 176" width="184" height="124" rx="14" /></clipPath>
@@ -571,8 +571,16 @@ async function enter(b: HubBuilding) {
   if (walking.value) return;
   await walk(hubPath(pos.value, b.door), SPEED);
   lastPos = { ...b.door };
-  if (b.place) void router.push(`/tabs/rpg/place/${b.place}`);
+  if (b.place === 'maison') void router.push('/tabs/rpg/maison');
+  else if (b.place) void router.push(`/tabs/rpg/place/${b.place}`);
   else if (b.to) void router.push(b.to);
+}
+/** Le tableau de la maison : le joueur y marche puis arrive devant la maison. */
+async function goHome() {
+  const b = HUB_BUILDINGS.find((x) => x.place === 'maison');
+  playSfx('select');
+  if (b) await enter(b);
+  else void router.push('/tabs/rpg/maison');
 }
 
 /** Sur téléphone, la ville défile pour garder un point (le joueur ou un bâtiment) au centre. */

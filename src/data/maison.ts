@@ -11,6 +11,9 @@ const file = (name: string): string | undefined => ART[`../assets/maison/${name}
 /** Façade de la maison avec son jardin, au moment de la journée. */
 export const houseBackground = (key: HubBackground = 'jour'): string => file(key) ?? file('jour') ?? '';
 
+/** Grande façade de l'écran « Maison » (1672 × 941). */
+export const houseFacade = (): string => file('facade') ?? file('jour') ?? '';
+
 /** Pièce où se tient chaque personne de la maison quand elle te parle. */
 export const ROOM_OF: Record<string, string> = {
   'maison-pere': 'salon',
