@@ -1,14 +1,14 @@
 <template>
   <header class="topbar">
     <router-link class="player" :to="avatar.chosen ? '/tabs/rpg/character?edit=1' : '/tabs/rpg/character'" aria-label="Ton personnage">
-      <span class="face"><CharacterSprite :id="avatar.id" portrait :size="52" /></span>
+      <span class="face"><CharacterSprite :id="avatar.id" portrait :size="64" /></span>
       <span class="info">
         <strong class="name">{{ avatar.chosen ? avatar.displayName : 'Iman Leveling' }}</strong>
         <span class="lvl">Niv. {{ level.level }}</span>
         <span class="bar" role="progressbar" aria-label="Expérience" :aria-valuenow="level.hasanatIntoLevel" aria-valuemin="0" :aria-valuemax="level.hasanatForNext">
           <span class="fill" :style="{ width: `${xpPct}%` }" />
-          <span class="xp">EXP {{ fmt(level.hasanatIntoLevel) }} / {{ fmt(level.hasanatForNext) }}</span>
         </span>
+        <span class="xp"><b>EXP</b> {{ fmt(level.hasanatIntoLevel) }} / {{ fmt(level.hasanatForNext) }}</span>
       </span>
     </router-link>
 
@@ -69,71 +69,82 @@ a {
 .player {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
-  max-width: 300px;
+  max-width: 320px;
   flex: 1 1 auto;
-  padding: 4px 12px 4px 4px;
-  border: 2px solid #f6c544;
-  border-radius: 40px 14px 14px 40px;
-  background: linear-gradient(180deg, #1c6a4b, #134a37);
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+  padding: 6px 16px 6px 6px;
+  border: 2px solid #e9f3ef;
+  border-radius: 18px;
+  outline: 2px solid #0d3134;
+  background: linear-gradient(180deg, #23646a 0%, #1a5156 55%, #14454a 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.18),
+    0 4px 0 rgba(0, 0, 0, 0.35);
   color: #ffffff;
 }
 .face {
   flex: none;
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
+  width: 64px;
+  height: 64px;
   border: 3px solid #ffffff;
   border-radius: 50%;
+  outline: 2px solid #0d3134;
   background: radial-gradient(circle at 50% 35%, #e9fbff, #a6dcef);
   overflow: hidden;
 }
 .info {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   min-width: 0;
   flex: 1;
-  line-height: 1.15;
+  line-height: 1.1;
 }
 .name {
   overflow: hidden;
-  font-size: 13px;
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
   text-overflow: ellipsis;
   text-transform: uppercase;
   white-space: nowrap;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
 }
 .lvl {
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 800;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
 }
 .bar {
   position: relative;
   display: block;
-  height: 16px;
-  min-width: 120px;
+  height: 12px;
+  min-width: 130px;
+  margin-top: 2px;
+  border: 2px solid #0d3134;
   border-radius: 8px;
-  background: #0b2a1e;
+  background: linear-gradient(180deg, #c9cfcf, #9aa3a3);
   overflow: hidden;
 }
 .fill {
   position: absolute;
   inset: 0 auto 0 0;
-  border-radius: 8px;
-  background: linear-gradient(180deg, #8ef06a, #3fbf55);
+  border-radius: 6px;
+  background: linear-gradient(180deg, #d8f25a 0%, #8fd63c 45%, #3fae35 100%);
 }
 .xp {
-  position: relative;
   display: block;
-  padding: 0 8px;
-  font-size: 10px;
+  font-size: 14px;
   font-weight: 800;
-  line-height: 16px;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
   white-space: nowrap;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
+}
+.xp b {
+  margin-right: 6px;
+  color: #b8ec3c;
 }
 .wallet {
   display: flex;
@@ -184,8 +195,8 @@ a {
     padding: 2px 10px 2px 2px;
   }
   .face {
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     border-width: 2px;
   }
   .face :deep(svg) {
@@ -194,15 +205,14 @@ a {
   }
   .name,
   .lvl {
-    font-size: 11px;
+    font-size: 12px;
   }
   .bar {
-    height: 13px;
+    height: 9px;
     min-width: 100px;
   }
   .xp {
-    font-size: 9px;
-    line-height: 13px;
+    font-size: 10px;
   }
   .chip {
     min-width: 70px;
@@ -234,6 +244,17 @@ a {
   }
   .bar {
     min-width: 0;
+  }
+  .face {
+    width: 52px;
+    height: 52px;
+  }
+  .name {
+    font-size: 14px;
+  }
+  .lvl,
+  .xp {
+    font-size: 13px;
   }
 }
 </style>

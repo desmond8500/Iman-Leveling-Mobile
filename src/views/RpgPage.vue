@@ -122,11 +122,10 @@
           <GameTopBar class="hud-top" />
 
           <button type="button" class="quest" @click="focusQuest">
-            <span class="q-mark" aria-hidden="true">!</span>
             <span class="q-text">
+              <span class="q-head"><span class="q-mark" aria-hidden="true">!</span><strong>Quête principale</strong></span>
+              <span class="q-goal">{{ questText }}</span>
               <small class="clock">{{ clockText }}</small>
-              <strong>Quête principale</strong>
-              <span>{{ questText }}</span>
             </span>
             <ion-icon :icon="chevronForward" aria-hidden="true" />
           </button>
@@ -693,21 +692,35 @@ onMounted(async () => {
 }
 .quest {
   position: absolute;
-  top: calc(env(safe-area-inset-top) + 82px);
+  top: calc(env(safe-area-inset-top) + 92px);
   left: 8px;
   z-index: 2;
   display: flex;
   align-items: center;
   gap: 8px;
-  max-width: min(270px, calc(100% - 120px));
-  padding: 8px 8px 8px 10px;
-  border: 3px solid #e3d29a;
+  max-width: min(290px, calc(100% - 120px));
+  padding: 8px 10px 9px 10px;
+  border: 3px solid #c9a95a;
   border-radius: 14px;
-  background: rgba(251, 246, 228, 0.97);
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
-  color: inherit;
+  outline: 2px solid #5b4521;
+  background: linear-gradient(180deg, #fff9e6, #f7ecc8);
+  box-shadow:
+    inset 0 -3px 0 rgba(201, 169, 90, 0.35),
+    0 4px 0 rgba(0, 0, 0, 0.3);
+  color: #2b2414;
   font: inherit;
   text-align: left;
+}
+.quest > ion-icon {
+  flex: none;
+  font-size: 24px;
+  color: #6d6553;
+}
+.q-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 4px;
 }
 .q-mark {
   flex: none;
@@ -715,21 +728,28 @@ onMounted(async () => {
   place-items: center;
   width: 26px;
   height: 26px;
+  border: 2px solid #3b2a08;
   border-radius: 50%;
-  background: #f6b81e;
-  color: #ffffff;
+  background: radial-gradient(circle at 40% 30%, #ffe27a, #f4b712);
+  color: #2b1d02;
+  font-size: 16px;
   font-weight: 900;
+  line-height: 1;
 }
 .q-text {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.3;
 }
 .q-text strong {
-  font-size: 15px;
+  font-size: 17px;
+  font-weight: 900;
+}
+.q-goal {
+  padding-left: 2px;
 }
 .level-box {
   display: none;
@@ -1055,7 +1075,8 @@ onMounted(async () => {
   font-size: 19px;
 }
 .clock {
-  color: #4c6a58;
+  margin-top: 3px;
+  color: #8a7546;
   font-size: 11px;
   font-weight: 800;
 }
@@ -1156,7 +1177,7 @@ onMounted(async () => {
   .quest {
     top: 17.5%;
     left: 1.2%;
-    max-width: 23%;
+    max-width: 27%;
   }
   .level-box {
     position: absolute;
