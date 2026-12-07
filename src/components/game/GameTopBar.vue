@@ -178,6 +178,49 @@ a {
   color: #ffffff;
   font-size: 24px;
 }
+/* Écran peu haut (téléphone à l'horizontale) : barre plus compacte */
+@media (max-height: 560px) {
+  .player {
+    max-width: 240px;
+    padding: 2px 10px 2px 2px;
+  }
+  .face {
+    width: 40px;
+    height: 40px;
+    border-width: 2px;
+  }
+  .face :deep(svg) {
+    width: 100%;
+    height: 100%;
+  }
+  .name,
+  .lvl {
+    font-size: 11px;
+  }
+  .bar {
+    height: 13px;
+    min-width: 100px;
+  }
+  .xp {
+    font-size: 9px;
+    line-height: 13px;
+  }
+  .chip {
+    min-width: 70px;
+    padding: 2px 10px 2px 2px;
+    font-size: 12px;
+  }
+  .coin,
+  .gem {
+    width: 20px;
+    height: 20px;
+  }
+  .gear {
+    width: 32px;
+    height: 32px;
+    font-size: 20px;
+  }
+}
 @media (max-width: 420px) {
   .wallet {
     flex-direction: column;

@@ -1070,6 +1070,7 @@ onMounted(async () => {
     width: min(100cqw, calc(100cqh * 1229 / 693));
     height: auto;
     aspect-ratio: 1229 / 693;
+    container-type: inline-size;
     border-radius: 14px;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
   }
@@ -1131,6 +1132,23 @@ onMounted(async () => {
   }
   .dock {
     bottom: 1.8%;
+    gap: 0.8cqw;
+  }
+  .dock-btn {
+    width: clamp(54px, 6.4cqw, 92px);
+    height: clamp(48px, 5.6cqw, 80px);
+    border-width: max(2px, 0.22cqw);
+    border-radius: 1.4cqw;
+    font-size: clamp(9px, 0.95cqw, 14px);
+  }
+  .dock-btn ion-icon {
+    font-size: clamp(20px, 2.4cqw, 36px);
+  }
+  .q-text {
+    font-size: clamp(10px, 1cqw, 14px);
+  }
+  .q-text strong {
+    font-size: clamp(12px, 1.25cqw, 18px);
   }
   .sheet {
     left: auto;

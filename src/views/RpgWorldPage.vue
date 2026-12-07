@@ -31,7 +31,7 @@
                 :key="`tag-${p.id}`"
                 type="button"
                 class="tag"
-                :class="{ open: isOpen(p), main: p.id === 'ville' }"
+                :class="{ open: isOpen(p), main: p.id === 'ville', right: p.tag.right }"
                 :style="at(p.tag)"
                 tabindex="-1"
                 aria-hidden="true"
@@ -40,7 +40,7 @@
                 <img class="pin" :src="worldArt(`pin-${p.pin}`)" alt="" />
                 <span class="tag-text">
                   <strong>{{ p.name }}</strong>
-                  <small>{{ isOpen(p) ? p.sub : 'Bientôt' }}</small>
+                  <small v-if="isOpen(p)">{{ p.sub }}</small>
                 </span>
                 <span v-if="!isOpen(p)" class="lock">🔒</span>
               </button>
@@ -58,7 +58,7 @@
 
           <nav class="dock" aria-label="Menu du monde">
             <router-link to="/tabs/rpg" class="dock-btn">
-              <img :src="worldArt('ico-maison')" alt="" /><span>Ville Lumière</span>
+              <img :src="worldArt('ico-maison')" alt="" /><span>Ville</span>
             </router-link>
             <router-link to="/tabs/rpg?panel=quetes" class="dock-btn">
               <img :src="worldArt('ico-parchemin')" alt="" /><span>Quêtes</span>
@@ -221,6 +221,15 @@ onMounted(async () => {
   white-space: nowrap;
   cursor: pointer;
 }
+.tag.right {
+  flex-direction: row-reverse;
+  padding: 3px 3px 3px 12px;
+  text-align: right;
+  transform: translate(-100%, -50%);
+}
+.tag.right .tag-text {
+  align-items: flex-end;
+}
 .tag:not(.open) {
   filter: saturate(0.55) brightness(0.92);
 }
@@ -243,7 +252,7 @@ onMounted(async () => {
   line-height: 1.1;
 }
 .tag-text strong {
-  font-size: 13px;
+  font-size: 12px;
 }
 .tag.main .tag-text strong {
   font-size: 18px;
@@ -260,6 +269,7 @@ onMounted(async () => {
 /* Le joueur sur la carte */
 .me {
   position: absolute;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -373,7 +383,8 @@ onMounted(async () => {
   transform: translateY(3px);
 }
 
-/* Grand écran en paysage : toute la carte, titre et menu comme sur la maquette */
+/* Grand écran en paysage : toute la carte ; tout ce qui est posé dessus suit sa largeur
+   (1cqw = 1 % de la carte affichée), pour garder les proportions de la maquette sur tout écran */
 @media (min-width: 768px) and (orientation: landscape) {
   .world {
     display: grid;
@@ -385,6 +396,7 @@ onMounted(async () => {
     width: min(100cqw, calc(100cqh * 1672 / 941));
     height: auto;
     aspect-ratio: 1672 / 941;
+    container-type: inline-size;
   }
   .viewport {
     overflow: hidden;
@@ -393,66 +405,104 @@ onMounted(async () => {
     width: 100%;
   }
   .hud-top {
-    top: 1.6%;
-    left: 1.2%;
-    right: 1.2%;
+    top: 1.4%;
+    left: 1%;
+    right: 1%;
   }
   .title {
     position: absolute;
     left: 50%;
-    top: 7%;
+    top: 1.6%;
     z-index: 2;
     display: block;
     margin: 0;
-    padding: 8px 40px;
-    border: 4px solid #e9c55a;
-    border-radius: 16px;
+    padding: 0.5cqw 2.4cqw;
+    border: max(2px, 0.25cqw) solid #e9c55a;
+    border-radius: 1cqw;
     background: linear-gradient(180deg, #1f7a48, #10503a);
-    box-shadow: 0 5px 0 #0b3a28;
+    box-shadow: 0 0.3cqw 0 #0b3a28;
     color: #ffffff;
-    font-size: clamp(18px, 2.4cqw, 34px);
+    font-size: clamp(13px, 1.9cqw, 32px);
+    font-weight: 900;
     transform: translateX(-50%);
     white-space: nowrap;
     text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
   }
-  .tag-text strong {
-    font-size: clamp(11px, 1.1cqw, 18px);
+  .tag {
+    gap: 0.4cqw;
+    padding: 0.2cqw 0.8cqw 0.2cqw 0.2cqw;
+    border-width: max(2px, 0.18cqw);
+    box-shadow: 0 0.2cqw 0 rgba(0, 0, 0, 0.35);
   }
-  .tag.main .tag-text strong {
-    font-size: clamp(14px, 1.5cqw, 24px);
+  .tag.right {
+    padding: 0.2cqw 0.2cqw 0.2cqw 0.8cqw;
   }
-  .tag-text small {
-    font-size: clamp(9px, 0.8cqw, 13px);
+  .tag.main {
+    padding: 0.3cqw 1.2cqw 0.3cqw 0.3cqw;
+    border-width: max(2px, 0.25cqw);
   }
   .pin {
-    width: clamp(28px, 2.8cqw, 48px);
-    height: clamp(28px, 2.8cqw, 48px);
+    width: clamp(18px, 2.1cqw, 44px);
+    height: clamp(18px, 2.1cqw, 44px);
   }
   .tag.main .pin {
-    width: clamp(36px, 3.6cqw, 60px);
-    height: clamp(36px, 3.6cqw, 60px);
+    width: clamp(24px, 2.9cqw, 58px);
+    height: clamp(24px, 2.9cqw, 58px);
+  }
+  .tag-text strong {
+    font-size: clamp(9px, 0.95cqw, 17px);
+  }
+  .tag.main .tag-text strong {
+    font-size: clamp(12px, 1.45cqw, 24px);
+  }
+  .tag-text small {
+    font-size: clamp(8px, 0.7cqw, 12px);
+  }
+  .lock {
+    font-size: clamp(8px, 0.75cqw, 13px);
+  }
+  .me-face {
+    width: clamp(30px, 3.3cqw, 56px);
+    height: clamp(30px, 3.3cqw, 56px);
+    border-width: max(2px, 0.2cqw);
+  }
+  .me-face :deep(svg) {
+    width: 100%;
+    height: 100%;
   }
   .dock {
-    bottom: 2%;
-    gap: 12px;
+    bottom: 1.8%;
+    gap: 0.9cqw;
   }
   .dock-btn {
     flex-direction: row;
-    gap: 8px;
+    gap: 0.5cqw;
     width: auto;
-    height: 58px;
-    padding: 0 20px 0 12px;
-    border-radius: 20px;
-    font-size: 17px;
+    height: clamp(34px, 3.9cqw, 58px);
+    padding: 0 1.3cqw 0 0.7cqw;
+    border-width: max(2px, 0.2cqw);
+    border-radius: 1.3cqw;
+    font-size: clamp(11px, 1.15cqw, 18px);
+    white-space: nowrap;
   }
   .dock-btn img {
-    width: 44px;
-    height: 44px;
+    width: clamp(22px, 2.7cqw, 44px);
+    height: clamp(22px, 2.7cqw, 44px);
+  }
+  .hint {
+    bottom: 11%;
   }
   .float {
-    top: 16%;
-    bottom: 17%;
+    top: 14%;
+    bottom: 13%;
     max-width: 62%;
+  }
+}
+
+/* Écran large mais peu haut (téléphone tenu à l'horizontale) : le titre laisse la place à la barre du haut */
+@media (min-width: 768px) and (orientation: landscape) and (max-height: 560px) {
+  .title {
+    display: none;
   }
 }
 
