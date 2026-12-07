@@ -17,6 +17,57 @@
     >
       <image :href="background" :width="HUB_W" :height="HUB_H" :clip-path="`url(#amb-crown-${i})`" />
     </g>
+    <!-- Fontaine animée (planche « assets animés ») posée sur celle du décor -->
+    <g class="fountain-anim" :class="{ night: lit }">
+      <image
+        v-for="(f, i) in FOUNTAIN"
+        :key="`fo${i}`"
+        class="cyc8"
+        :style="{ animationDelay: `${-i * 0.125}s` }"
+        :href="art(`fontaine-${i}`)"
+        :x="FOUNTAIN_X - (f[0] * FK) / 2"
+        :y="FOUNTAIN_Y - f[1] * FK"
+        :width="f[0] * FK"
+        :height="f[1] * FK"
+      />
+      <image
+        v-for="(r, i) in RIPPLES"
+        :key="`ri${i}`"
+        class="ripple"
+        :style="{ transformOrigin: `${r.x}px ${r.y}px`, animationDelay: `${-i * 0.9}s` }"
+        :href="art(`remous-${i}`)"
+        :x="r.x - 30"
+        :y="r.y - 11"
+        width="60"
+        height="22"
+      />
+    </g>
+
+    <!-- Circulation sur la route du bas (moins de véhicules la nuit) -->
+    <g
+      v-for="v in traffic"
+      :key="v.id"
+      class="vehicle"
+      :class="v.dir"
+      :style="{ animationDuration: `${v.speed}s`, animationDelay: `${v.delay}s` }"
+    >
+      <g :transform="v.dir === 'right' ? `translate(${v.w} 0) scale(-1 1)` : undefined">
+        <ellipse :cx="v.w / 2" :cy="v.lane" :rx="v.w * 0.48" ry="6" class="v-shadow" />
+        <ellipse v-if="lit" :cx="-40" :cy="v.lane - v.h * 0.35" rx="70" ry="16" class="beam" />
+        <image
+          v-for="i in 6"
+          :key="i"
+          class="cyc6"
+          :style="{ animationDelay: `${-(i - 1) * 0.08}s` }"
+          :href="art(`${v.kind}-${i - 1}`)"
+          x="0"
+          :y="v.lane - v.h"
+          :width="v.w"
+          :height="v.h"
+        />
+      </g>
+    </g>
+
     <g
       v-for="(f, i) in FLAGS"
       :key="`flag${i}`"
@@ -39,10 +90,6 @@
         <stop offset="0" stop-color="#ffffff" stop-opacity="0.55" />
         <stop offset="1" stop-color="#c9dcff" stop-opacity="0" />
       </radialGradient>
-      <radialGradient id="amb-water">
-        <stop offset="0" stop-color="#ffffff" stop-opacity="0.95" />
-        <stop offset="1" stop-color="#bfefff" stop-opacity="0" />
-      </radialGradient>
     </defs>
 
     <template v-if="night">
@@ -50,7 +97,7 @@
       <g v-for="(s, i) in STARS" :key="`s${i}`" :transform="`translate(${s.x} ${s.y}) scale(${s.s})`">
         <path class="star" :style="{ animationDelay: `${-s.d}s`, animationDuration: `${2 + (i % 5) * 0.6}s` }" d="M0 -6 L1.4 -1.4 L6 0 L1.4 1.4 L0 6 L-1.4 1.4 L-6 0 L-1.4 -1.4 Z" />
       </g>
-      <path class="shooting" d="M0 0 L-90 30" />
+      <image class="shooting" :href="art('etoile-filante')" x="0" y="0" width="110" height="52" />
     </template>
 
     <g v-if="lit" class="lamps">
@@ -58,21 +105,51 @@
       <ellipse cx="838" cy="285" rx="46" ry="60" fill="url(#amb-lamp)" class="door" />
     </g>
 
-    <!-- Fontaine : éclats d'eau qui scintillent -->
-    <g class="fountain">
-      <circle v-for="(w, i) in WATER" :key="`w${i}`" :cx="w.x" :cy="w.y" :r="w.r" fill="url(#amb-water)" class="drop" :style="{ animationDelay: `${-i * 0.23}s` }" />
-    </g>
   </g>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { HUB_H, HUB_W } from '@/data/hub';
 
 /**
  * Ambiance animée de la Ville Lumière, posée sur le fond (coordonnées de l'image 1672 × 941).
  * Tout s'arrête quand les animations du jeu sont coupées ou que l'appareil les réduit.
  */
-defineProps<{ layer: 'back' | 'front'; background: string; night: boolean; lit: boolean }>();
+const props = defineProps<{ layer: 'back' | 'front'; background: string; night: boolean; lit: boolean }>();
+
+const ART = import.meta.glob('../../assets/anim/*.webp', { eager: true, import: 'default' }) as Record<string, string>;
+const art = (name: string) => ART[`../../assets/anim/${name}.webp`] ?? '';
+
+/** Fontaine : 8 images (taille en pixels de la planche ×2), posées pieds au bas du bassin du décor. */
+const FOUNTAIN: Array<[number, number]> = [
+  [232, 150],
+  [228, 152],
+  [222, 162],
+  [222, 166],
+  [220, 184],
+  [220, 184],
+  [222, 184],
+  [222, 184],
+];
+const FK = 1.08;
+const FOUNTAIN_X = 838;
+const FOUNTAIN_Y = 524;
+const RIPPLES = [
+  { x: 790, y: 492 },
+  { x: 886, y: 496 },
+  { x: 838, y: 508 },
+];
+
+/** Véhicules de la route du bas : voie du haut vers la droite, voie du bas vers la gauche. */
+const VEHICLES = [
+  { id: 'taxi', kind: 'taxi', w: 150, h: 74, dir: 'right', lane: 906, speed: 13, delay: 0, night: true },
+  { id: 'bus', kind: 'bus', w: 240, h: 108, dir: 'left', lane: 940, speed: 17, delay: -6, night: false },
+  { id: 'voiture', kind: 'voiture', w: 150, h: 63, dir: 'left', lane: 940, speed: 12, delay: -11, night: true },
+  { id: 'camion', kind: 'camion', w: 175, h: 104, dir: 'right', lane: 906, speed: 15, delay: -8, night: false },
+] as const;
+/** La nuit, seules les voitures roulent (phares allumés). */
+const traffic = computed(() => VEHICLES.filter((v) => !props.night || v.night));
 
 /** Cimes d'arbres et palmiers qui se balancent (ellipse de la cime ; le pied est en bas). */
 const CROWNS = [
@@ -129,17 +206,6 @@ const STARS = Array.from({ length: 26 }, (_, i) => {
   const y = 8 + ((i * 53) % 58);
   return { x: x + 16, y, s: 0.6 + ((i * 7) % 5) * 0.18, d: (i * 0.41) % 3 };
 });
-/** Éclats d'eau de la fontaine. */
-const WATER = [
-  { x: 838, y: 400, r: 7 },
-  { x: 812, y: 425, r: 5 },
-  { x: 866, y: 425, r: 5 },
-  { x: 790, y: 455, r: 4 },
-  { x: 888, y: 455, r: 4 },
-  { x: 838, y: 470, r: 6 },
-  { x: 760, y: 478, r: 4 },
-  { x: 916, y: 478, r: 4 },
-];
 </script>
 
 <style scoped>
@@ -168,12 +234,83 @@ const WATER = [
   animation: glow 5s ease-in-out infinite alternate;
 }
 .shooting {
-  stroke: #ffffff;
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-dasharray: 60 400;
   opacity: 0;
   animation: shoot 11s linear infinite;
+}
+/* Images en boucle : chacune visible 1/8 (fontaine) ou 1/6 (roues) du cycle */
+.cyc8 {
+  opacity: 0;
+  animation: cyc8 1s steps(1) infinite;
+}
+.cyc6 {
+  opacity: 0;
+  animation: cyc6 0.48s steps(1) infinite;
+}
+@keyframes cyc8 {
+  0% {
+    opacity: 1;
+  }
+  12.5% {
+    opacity: 0;
+  }
+}
+@keyframes cyc6 {
+  0% {
+    opacity: 1;
+  }
+  16.6% {
+    opacity: 0;
+  }
+}
+.fountain-anim.night .cyc8 {
+  filter: brightness(0.85) saturate(1.15);
+}
+.ripple {
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: ripple 2.7s ease-out infinite;
+}
+@keyframes ripple {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+.vehicle {
+  animation-name: drive-right;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+.vehicle.left {
+  animation-name: drive-left;
+}
+@keyframes drive-right {
+  from {
+    transform: translateX(-320px);
+  }
+  to {
+    transform: translateX(1990px);
+  }
+}
+@keyframes drive-left {
+  from {
+    transform: translateX(1990px);
+  }
+  to {
+    transform: translateX(-320px);
+  }
+}
+.v-shadow {
+  fill: rgba(0, 0, 0, 0.3);
+}
+.beam {
+  fill: #ffe9a0;
+  opacity: 0.45;
+  mix-blend-mode: screen;
 }
 .lamps {
   mix-blend-mode: screen;
@@ -183,12 +320,6 @@ const WATER = [
 }
 .door {
   animation: glow 4s ease-in-out infinite alternate;
-}
-.drop {
-  mix-blend-mode: screen;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: sparkle 1.4s ease-in-out infinite;
 }
 
 @keyframes sway {
@@ -256,35 +387,43 @@ const WATER = [
   0%,
   88% {
     opacity: 0;
-    transform: translate(1500px, 20px);
+    transform: translate(1480px, 0);
   }
   90% {
     opacity: 1;
   }
   96% {
     opacity: 0;
-    transform: translate(1150px, 140px);
+    transform: translate(1080px, 150px);
   }
   100% {
     opacity: 0;
-    transform: translate(1150px, 140px);
+    transform: translate(1080px, 150px);
   }
 }
-/* Animations coupées : décor immobile, étoiles et lampes allumées sans clignoter */
+/* Animations coupées : décor immobile (une seule image de fontaine), pas de circulation */
 :global(html.game-still) .amb * {
   animation: none !important;
 }
 :global(html.game-still) .shooting,
-:global(html.game-still) .drop {
+:global(html.game-still) .vehicle,
+:global(html.game-still) .ripple {
   display: none;
+}
+:global(html.game-still) .cyc8:first-child {
+  opacity: 1;
 }
 @media (prefers-reduced-motion: reduce) {
   .amb * {
     animation: none !important;
   }
   .shooting,
-  .drop {
+  .vehicle,
+  .ripple {
     display: none;
+  }
+  .cyc8:first-child {
+    opacity: 1;
   }
 }
 </style>
