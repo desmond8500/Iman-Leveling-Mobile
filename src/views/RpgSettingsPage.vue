@@ -284,7 +284,9 @@ onMounted(async () => {
   --green-dark: #146238;
   position: relative;
   box-sizing: border-box;
-  min-height: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -310,6 +312,10 @@ onMounted(async () => {
 }
 
 .panel {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   width: min(100%, 860px);
   box-sizing: border-box;
   margin: 30px auto 0;
@@ -361,6 +367,8 @@ onMounted(async () => {
 }
 
 .body {
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -396,10 +404,12 @@ onMounted(async () => {
 }
 
 .rows {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  min-height: 180px;
+  min-height: 0;
+  overflow-y: auto;
 }
 .row {
   display: flex;
@@ -625,6 +635,78 @@ onMounted(async () => {
 .dock-btn ion-icon {
   font-size: 30px;
   color: #ffd84a;
+}
+
+/* Écrans peu hauts : tout tient sans défiler ; les raccourcis du bas laissent la place au panneau */
+@media (max-height: 760px) {
+  .screen {
+    gap: 8px;
+  }
+  .panel {
+    margin-top: 26px;
+    padding: 34px 14px 12px !important;
+  }
+  .banner {
+    padding: 4px 20px;
+    font-size: clamp(20px, 4.2vh, 30px);
+  }
+  .close {
+    width: 40px;
+    height: 40px;
+    font-size: 24px;
+  }
+  .tab {
+    padding: 6px 12px !important;
+    font-size: 15px !important;
+  }
+  .tab ion-icon {
+    font-size: 22px !important;
+  }
+  .tabs {
+    gap: 6px !important;
+  }
+  .row {
+    min-height: 42px;
+    padding: 4px 12px;
+    font-size: 15px !important;
+  }
+  .switch {
+    width: 54px;
+    height: 30px;
+  }
+  .switch::after {
+    width: 22px;
+    height: 22px;
+  }
+  .switch:checked::after {
+    transform: translateX(24px);
+  }
+  .flag {
+    width: 24px;
+    height: 24px;
+  }
+  .actions {
+    margin-top: 10px !important;
+  }
+  .btn {
+    min-height: 42px;
+    font-size: 16px;
+  }
+  .dock {
+    display: none;
+  }
+}
+@media (max-height: 480px) {
+  .row small,
+  .note {
+    display: none;
+  }
+  .rows {
+    gap: 5px;
+  }
+  .row {
+    min-height: 36px;
+  }
 }
 
 /* Écrans larges : onglets à gauche, réglages à droite, comme la maquette */

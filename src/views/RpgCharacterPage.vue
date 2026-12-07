@@ -552,7 +552,7 @@ onMounted(async () => {
   .screen {
     padding: 14px 24px 20px;
   }
-  .logo {
+  .screen > .logo {
     position: absolute;
     left: 3%;
     top: 10px;
@@ -617,6 +617,93 @@ onMounted(async () => {
   .back {
     width: 130px;
     height: 70px;
+  }
+}
+
+/* Grand écran peu haut : tout tient à l'écran (cartes, fiche et boutons suivent la hauteur) */
+@media (min-width: 900px) and (max-height: 860px) {
+  .screen {
+    padding-top: 8px;
+    padding-bottom: 10px;
+  }
+  .screen > .logo {
+    left: 1.5%;
+    top: 2px;
+    width: clamp(78px, 13vh, 190px);
+  }
+  .board {
+    margin-top: clamp(34px, 7vh, 80px);
+    padding: 34px 18px 10px;
+  }
+  .banner {
+    padding: 4px 22px;
+    font-size: clamp(20px, 4.4vh, 34px);
+  }
+  .lead {
+    margin-bottom: 6px;
+    font-size: clamp(13px, 2.4vh, 18px);
+  }
+  .card {
+    min-height: clamp(170px, 38vh, 380px);
+    padding-top: 34px;
+  }
+  .hero {
+    height: clamp(100px, 26vh, 260px);
+  }
+  .ground {
+    bottom: 54px;
+  }
+  .plate {
+    padding: 3px 8px;
+    font-size: clamp(16px, 3vh, 22px);
+  }
+  .badge {
+    font-size: 12px;
+  }
+  .detail {
+    gap: 5px;
+    padding: 8px;
+  }
+  .detail-name {
+    padding: 2px 22px;
+    font-size: clamp(18px, 3.4vh, 24px);
+  }
+  .portrait {
+    width: clamp(70px, 14vh, 150px);
+    height: clamp(70px, 14vh, 150px);
+  }
+  .portrait :deep(svg) {
+    width: 100%;
+    height: 100%;
+  }
+  .bio {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+  .name-field input {
+    padding: 4px 10px;
+  }
+  .skills li {
+    font-size: 10px;
+  }
+  .skill-icon {
+    width: clamp(30px, 6vh, 46px);
+    height: clamp(30px, 6vh, 46px);
+    font-size: clamp(16px, 3vh, 22px);
+  }
+  .footer {
+    margin-top: 8px;
+  }
+  .tip {
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+  .back {
+    height: 50px;
+  }
+  .go {
+    min-height: 50px;
+    font-size: clamp(18px, 3.4vh, 24px);
   }
 }
 
