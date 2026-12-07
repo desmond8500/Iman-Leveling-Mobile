@@ -1,7 +1,8 @@
 import { buildingOfPlace, HUB_BUILDINGS, HUB_H, HUB_PLAZA, HUB_W, hubPath } from '../../src/data/hub';
 import { RPG_PLACES } from '../../src/data/rpg';
 import { ENCOUNTER_NPCS, isNpcSprite } from '../../src/data/npcs';
-import { LIBRARY_SHELVES, WORLD_REGIONS } from '../../src/data/library';
+import { LIBRARY_SHELVES } from '../../src/data/library';
+import { WORLD_H, WORLD_PLACES, WORLD_W } from '../../src/data/world';
 
 describe('hub central', () => {
   test('chaque lieu du parcours a son bâtiment', () => {
@@ -34,7 +35,12 @@ describe('PNJ, bibliothèque et carte du monde', () => {
   test('chaque rayon mène quelque part, sauf celui des leçons du parcours', () => {
     for (const s of LIBRARY_SHELVES) expect(Boolean(s.to) || s.id === 'actions').toBe(true);
   });
-  test('une seule région du monde est ouverte : la ville', () => {
-    expect(WORLD_REGIONS.filter((r) => r.open).map((r) => r.id)).toEqual(['ville']);
+  test('la ville est ouverte, et chaque lieu reste dans la carte du monde', () => {
+    expect(WORLD_PLACES.find((p) => p.id === 'ville')?.to).toBe('/tabs/rpg');
+    for (const p of WORLD_PLACES) {
+      expect(p.area.x + p.area.w).toBeLessThanOrEqual(WORLD_W);
+      expect(p.area.y + p.area.h).toBeLessThanOrEqual(WORLD_H);
+      expect([p.to, p.panel].filter(Boolean).length).toBeLessThanOrEqual(1);
+    }
   });
 });

@@ -14,11 +14,11 @@
 
     <div class="wallet">
       <span class="chip" title="Hasanat gagnées">
-        <i class="coin" aria-hidden="true" />
+        <img class="coin" :src="worldArt('ico-piece')" alt="" />
         <span>{{ fmt(progress.totalHasanat) }}</span>
       </span>
       <span class="chip" title="Lieux terminés">
-        <i class="gem" aria-hidden="true" />
+        <img class="gem" :src="worldArt('ico-diamant')" alt="" />
         <span>{{ cleared }}/{{ rpg.places.length }}</span>
       </span>
       <router-link class="gear" to="/tabs/rpg/settings" aria-label="Paramètres du jeu">
@@ -33,6 +33,7 @@ import { computed, onMounted } from 'vue';
 import { IonIcon } from '@ionic/vue';
 import { settingsSharp } from 'ionicons/icons';
 import CharacterSprite from '@/components/CharacterSprite.vue';
+import { worldArt } from '@/data/world';
 import { useAvatarStore } from '@/stores/avatar';
 import { useProgressStore } from '@/stores/progress';
 import { useRpgStore } from '@/stores/rpg';
@@ -161,14 +162,9 @@ a {
   width: 24px;
   height: 24px;
 }
-.coin {
-  border: 2px solid #b97a10;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #fff2a8, #ffc928 45%, #e59a12);
-}
+.coin,
 .gem {
-  background: linear-gradient(135deg, #e6fbff, #5fd0ff 45%, #1d7fd6);
-  clip-path: polygon(50% 100%, 0 38%, 22% 8%, 78% 8%, 100% 38%);
+  object-fit: contain;
 }
 .gear {
   display: grid;

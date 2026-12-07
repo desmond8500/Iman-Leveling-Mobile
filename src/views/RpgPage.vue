@@ -190,15 +190,14 @@
 
           </section>
 
-          <div v-if="panel === 'world' || panel === 'library'" class="float">
-            <WorldMapPanel v-if="panel === 'world'" @close="panel = null" />
-            <LibraryPanel v-else :initial="shelf" @close="panel = null" />
+          <div v-if="panel === 'library'" class="float">
+            <LibraryPanel :initial="shelf" @close="panel = null" />
           </div>
 
           <nav class="dock" aria-label="Menu du jeu">
-            <button type="button" class="dock-btn" :class="{ on: panel === 'world' }" @click="toggle('world')">
+            <router-link to="/tabs/rpg/monde" class="dock-btn">
               <ion-icon :icon="map" aria-hidden="true" /><span>Carte</span>
-            </button>
+            </router-link>
             <router-link to="/tabs/rpg/character?edit=1" class="dock-btn"><ion-icon :icon="person" aria-hidden="true" /><span>Personnage</span></router-link>
             <button type="button" class="dock-btn" :class="{ on: panel === 'quests' }" @click="toggle('quests')">
               <ion-icon :icon="trophy" aria-hidden="true" /><span>Quêtes</span>
@@ -242,7 +241,6 @@ import GameDialogue from '@/components/game/GameDialogue.vue';
 import type { DialogueChoice } from '@/utils/dialogue';
 import GameTopBar from '@/components/game/GameTopBar.vue';
 import LibraryPanel from '@/components/game/LibraryPanel.vue';
-import WorldMapPanel from '@/components/game/WorldMapPanel.vue';
 import { useWalker } from '@/composables/useWalker';
 import {
   buildingOfPlace,
@@ -281,7 +279,7 @@ import { placeClearedCount, type PlaceStatus } from '@/utils/rpg';
 import cityBg from '@/assets/hub-city.webp';
 
 /** Hub central du parcours : la ville, ses bâtiments, la quête en cours et le menu du jeu. */
-type Panel = 'building' | 'quests' | 'world' | 'library';
+type Panel = 'building' | 'quests' | 'library';
 type TalkNode = 'root' | 'learn' | 'mission' | 'bye';
 type BuildingState = PlaceStatus | 'link';
 const PX = 3.3;
@@ -569,6 +567,16 @@ watch(pos, (p) => {
   if (walking.value) follow(p);
 });
 
+/** Depuis la carte du monde : « ?b=universite » choisit un bâtiment, « ?panel=quetes » ouvre les quêtes. */
+function openFromQuery() {
+  const b = String(route.query.b ?? '');
+  if (b && HUB_BUILDINGS.some((x) => x.id === b)) select(b);
+  else if (route.query.panel === 'quetes') panel.value = 'quests';
+}
+watch(() => [route.query.b, route.query.panel], () => {
+  if (route.name === 'rpg') openFromQuery();
+});
+
 function confirmReset() {
   if (window.confirm('Effacer ta progression sur le parcours ?')) {
     store.reset();
@@ -587,6 +595,7 @@ onMounted(async () => {
   if (!store.loaded) await store.load();
   await nextTick();
   follow(pos.value);
+  openFromQuery();
 });
 </script>
 

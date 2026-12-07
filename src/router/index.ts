@@ -12,6 +12,7 @@ import RpgPage from '@/views/RpgPage.vue';
 import RpgPlacePage from '@/views/RpgPlacePage.vue';
 import RpgStartPage from '@/views/RpgStartPage.vue';
 import RpgSettingsPage from '@/views/RpgSettingsPage.vue';
+import RpgWorldPage from '@/views/RpgWorldPage.vue';
 import RpgQuestionPage from '@/views/RpgQuestionPage.vue';
 import HeritagePage from '@/views/HeritagePage.vue';
 import EventPage from '@/views/EventPage.vue';
@@ -51,6 +52,7 @@ const routes: Array<RouteRecordRaw> = [
       { path: 'rpg/start', name: 'rpg-start', component: RpgStartPage },
       { path: 'rpg/character', name: 'rpg-character', component: RpgCharacterPage },
       { path: 'rpg/settings', name: 'rpg-settings', component: RpgSettingsPage },
+      { path: 'rpg/monde', name: 'rpg-world', component: RpgWorldPage },
       { path: 'rpg/place/:id', name: 'rpg-place', component: RpgPlacePage, props: true },
       { path: 'rpg/q/:id', name: 'rpg-question', component: RpgQuestionPage, props: true },
       { path: 'rpg/lesson/:id', name: 'rpg-lesson', component: RpgLessonPage, props: true },

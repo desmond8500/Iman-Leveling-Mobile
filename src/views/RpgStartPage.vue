@@ -40,7 +40,7 @@
 
           <!-- Menu -->
           <nav class="menu" aria-label="Menu du parcours">
-            <router-link class="btn primary" :to="avatar.chosen ? '/tabs/rpg' : '/tabs/rpg/character'">
+            <router-link class="btn primary" :to="avatar.chosen ? '/tabs/rpg/monde' : '/tabs/rpg/character'">
               <ion-icon :icon="playSharp" aria-hidden="true" />
               <span>{{ startLabel }}</span>
             </router-link>

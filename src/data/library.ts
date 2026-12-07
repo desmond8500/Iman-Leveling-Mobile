@@ -55,19 +55,3 @@ export const LIBRARY_SHELVES: readonly LibraryShelf[] = [
     to: '/tabs/names',
   },
 ];
-
-/** Régions de la carte du monde (coordonnées dans l'image `world-map.webp`, 951 × 435). */
-export interface WorldRegion {
-  id: string;
-  name: string;
-  /** Vrai pour la région jouable aujourd'hui (la ville). */
-  open: boolean;
-  area: { x: number; y: number; w: number; h: number };
-}
-
-export const WORLD_REGIONS: readonly WorldRegion[] = [
-  { id: 'ville', name: 'Ville Lumière', open: true, area: { x: 30, y: 0, w: 420, h: 215 } },
-  { id: 'vallee', name: 'Vallée du Savoir', open: false, area: { x: 510, y: 0, w: 441, h: 180 } },
-  { id: 'desert', name: 'Désert de Foi', open: false, area: { x: 15, y: 215, w: 450, h: 220 } },
-  { id: 'oasis', name: 'Oasis de Paix', open: false, area: { x: 480, y: 190, w: 471, h: 245 } },
-];
