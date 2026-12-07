@@ -77,7 +77,8 @@ const dialogueChoices = computed<DialogueChoice[]>(() =>
 
 /** Les confettis ne partent qu'à la réponse juste, pas en revenant sur une rencontre déjà réussie. */
 const celebrate = ref(false);
-const backToPlace = () => router.push(found.value ? `/tabs/rpg/place/${found.value.place.id}` : '/tabs/rpg');
+const backToPlace = () =>
+  router.push(!found.value ? '/tabs/rpg' : found.value.place.id === 'maison' ? '/tabs/rpg/maison/plan' : `/tabs/rpg/place/${found.value.place.id}`);
 
 function onChoose(id: string) {
   if (id === 'continue' || id === 'later') {

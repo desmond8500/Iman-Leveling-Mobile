@@ -14,7 +14,7 @@ Chaque modification poussée sur `main` fabrique automatiquement une APK de test
 - dernière version, lien fixe : <https://github.com/desmond8500/Iman-Leveling-Mobile/releases/latest/download/iman-leveling.apk> ;
 - la version affichée dans **Paramètres** (ex. `v0.3.0-b4`) est celle de l'APK.
 
-La `version` de `package.json` change à chaque nouvelle fonctionnalité (0.25.0 : écran « Maison » avec menu et bouton Entrer, épingle sur la carte du monde ; 0.24.0 : la maison est visible dans la Ville Lumière (tableau au parc) ; 0.23.0 : maison familiale illustrée — façade aux 4 moments, pièces pour chaque rencontre ; 0.22.0 : panneau joueur et carte de quête au nouveau design ; 0.21.0 : oiseaux, pigeons et vie du parc animés selon l'heure ; 0.20.0 : fontaine animée,
+La `version` de `package.json` change à chaque nouvelle fonctionnalité (0.26.0 : plan de la maison (RDC) vu de dessus, la famille dans ses pièces ; 0.25.0 : écran « Maison » avec menu et bouton Entrer, épingle sur la carte du monde ; 0.24.0 : la maison est visible dans la Ville Lumière (tableau au parc) ; 0.23.0 : maison familiale illustrée — façade aux 4 moments, pièces pour chaque rencontre ; 0.22.0 : panneau joueur et carte de quête au nouveau design ; 0.21.0 : oiseaux, pigeons et vie du parc animés selon l'heure ; 0.20.0 : fontaine animée,
 circulation et étoile filante) ; le numéro de build augmente à chaque modification. Toutes les APK de test sont signées
 avec la même clé de test (`android/keystore/debug.keystore`) : chacune s'installe par-dessus la
 précédente sans perdre les données. Cette clé est publique : elle ne doit pas servir au Play Store.

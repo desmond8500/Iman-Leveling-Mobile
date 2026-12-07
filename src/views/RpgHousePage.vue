@@ -140,7 +140,7 @@ function pick(id: MenuId) {
 }
 function enter() {
   playSfx('select');
-  void router.push('/tabs/rpg/place/maison');
+  void router.push('/tabs/rpg/maison/plan');
 }
 function talk(id: string) {
   playSfx('select');

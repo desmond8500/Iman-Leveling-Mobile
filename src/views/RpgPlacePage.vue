@@ -3,7 +3,7 @@
     <ion-header>
       <ion-toolbar class="gba-toolbar">
         <ion-buttons slot="start">
-          <ion-back-button :default-href="props.id === 'maison' ? '/tabs/rpg/maison' : '/tabs/rpg'" text="" />
+          <ion-back-button :default-href="props.id === 'maison' ? '/tabs/rpg/maison/plan' : '/tabs/rpg'" text="" />
         </ion-buttons>
         <ion-title>{{ place?.title ?? 'Lieu' }}</ion-title>
       </ion-toolbar>

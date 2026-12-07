@@ -66,7 +66,7 @@ export const WORLD_PLACES: readonly WorldPlace[] = [
     pin: 'maison',
     tag: { x: 560, y: 742 },
     area: { x: 540, y: 640, w: 200, h: 120 },
-    to: '/tabs/rpg/maison',
+    to: '/tabs/rpg/maison/plan',
   },
   { id: 'montagne', name: 'Montagne du Savoir', sub: 'Défis et épreuves', pin: 'montagne', tag: { x: 205, y: 232 }, area: { x: 70, y: 140, w: 200, h: 150 } },
   { id: 'foret', name: 'Forêt de la Réflexion', sub: 'Quêtes et entraide', pin: 'foret', tag: { x: 118, y: 400 }, area: { x: 20, y: 300, w: 300, h: 170 } },
