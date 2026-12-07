@@ -41,7 +41,7 @@ export const HUB_PLAZA: HubPoint = { x: 838, y: 600 };
 export const HUB_BUILDINGS: readonly HubBuilding[] = [
   {
     id: 'parc',
-    label: 'Parc',
+    label: 'Maison & parc',
     place: 'maison',
     door: { x: 1235, y: 790 },
     hit: { x: 1090, y: 640, w: 520, h: 225 },

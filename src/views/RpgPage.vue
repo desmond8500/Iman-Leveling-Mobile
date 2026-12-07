@@ -115,6 +115,33 @@
                     </template>
                   </g>
                 </g>
+
+                <!-- La maison familiale, au bout du parc : un tableau sur pied qui y mène -->
+                <g
+                  class="house-pin"
+                  role="button"
+                  tabindex="0"
+                  aria-label="La maison familiale"
+                  @click="select('parc')"
+                  @keydown.enter.prevent="select('parc')"
+                >
+                  <defs>
+                    <clipPath id="house-clip"><rect :x="HOUSE_PIN.x - 92" :y="HOUSE_PIN.y - 176" width="184" height="124" rx="14" /></clipPath>
+                  </defs>
+                  <rect :x="HOUSE_PIN.x - 6" :y="HOUSE_PIN.y - 56" width="12" height="56" rx="4" class="hp-post" />
+                  <rect :x="HOUSE_PIN.x - 98" :y="HOUSE_PIN.y - 182" width="196" height="136" rx="18" class="hp-frame" />
+                  <image
+                    :href="houseBackground(background)"
+                    :x="HOUSE_PIN.x - 92"
+                    :y="HOUSE_PIN.y - 176"
+                    width="184"
+                    height="124"
+                    preserveAspectRatio="xMidYMid slice"
+                    clip-path="url(#house-clip)"
+                  />
+                  <rect :x="HOUSE_PIN.x - 62" :y="HOUSE_PIN.y - 70" width="124" height="34" rx="17" class="hp-label" />
+                  <text :x="HOUSE_PIN.x" :y="HOUSE_PIN.y - 46" class="hp-text">Maison</text>
+                </g>
               </svg>
             </div>
           </div>
@@ -153,6 +180,7 @@
 
             <template v-else-if="panel === 'building' && selected">
               <p v-if="selectedPlace" class="sub">{{ selectedPlace.emoji }} {{ selectedPlace.title }}</p>
+              <img v-if="selectedPlace?.id === 'maison'" class="sheet-pic" :src="houseBackground(background)" alt="La maison familiale" />
               <p class="text">{{ selectedPlace ? selectedPlace.intro : selected.text }}</p>
               <p v-if="selectedPlace" class="meta">{{ stateLabel(selected) }}</p>
               <button v-if="stateOf(selected) !== 'locked'" type="button" class="go" :disabled="walking" @click="enter(selected)">
@@ -282,6 +310,7 @@ import {
   type HubBackground,
   type HubBuilding,
 } from '@/data/hub';
+import { houseBackground } from '@/data/maison';
 import { IMAM } from '@/data/npcs';
 import { playSfx } from '@/services/sfx';
 import { useAvatarStore } from '@/stores/avatar';
@@ -321,6 +350,8 @@ const talkNode = ref<TalkNode | null>(null);
 const { pos, walking, facing, heading, walk, place: teleport } = useWalker(lastPos ?? HUB_PLAZA);
 
 // --- L'heure de la ville ---
+/** Pied du tableau de la maison, au bord gauche du parc. */
+const HOUSE_PIN = { x: 1090, y: 785 };
 const { city, background, clockText } = useCityClock();
 /** Fond précédent, gardé sous le nouveau pendant le fondu. */
 const prevBackground = ref<HubBackground | null>(null);
@@ -1052,6 +1083,45 @@ onMounted(async () => {
 .shades,
 .sign {
   pointer-events: none;
+}
+.house-pin {
+  cursor: pointer;
+  filter: drop-shadow(0 6px 4px rgba(0, 0, 0, 0.35));
+}
+.hp-post {
+  fill: #6b4a2a;
+  stroke: #3b2814;
+  stroke-width: 3;
+}
+.hp-frame {
+  fill: #f7ecc8;
+  stroke: #5b4521;
+  stroke-width: 4;
+}
+.hp-label {
+  fill: #1a5156;
+  stroke: #e9f3ef;
+  stroke-width: 3;
+}
+.hp-text {
+  fill: #ffffff;
+  font-size: 22px;
+  font-weight: 900;
+  text-anchor: middle;
+}
+.house-pin:active {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transform: scale(0.96);
+}
+.sheet-pic {
+  display: block;
+  width: 100%;
+  max-height: 160px;
+  margin: 4px 0 8px;
+  border: 3px solid #c9a95a;
+  border-radius: 12px;
+  object-fit: cover;
 }
 .city.fade-in {
   animation: bg-in 1.5s ease both;

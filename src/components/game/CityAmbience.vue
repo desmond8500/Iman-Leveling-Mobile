@@ -254,7 +254,7 @@ const PIGEONS = [
 
 /** Parc : jeux sur place (boucles), promeneurs, scènes ; d'abord pour « peu de monde », le reste quand il est plein. */
 const LOOPS = [
-  { id: 'ballon', frames: 'enfant-ballon', x: 1185, y: 805, w: 72, h: 76, cycle: 0.9, min: 'few' },
+  { id: 'ballon', frames: 'enfant-ballon', x: 1262, y: 812, w: 72, h: 76, cycle: 0.9, min: 'few' },
   { id: 'corde', frames: 'enfant-corde', x: 1445, y: 805, w: 67, h: 86, cycle: 0.8, min: 'full' },
 ] as const;
 const WALKERS = [
