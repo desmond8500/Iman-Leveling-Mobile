@@ -17,7 +17,17 @@
           <!-- Écran de jeu : décor vu de dessus, HUD et mini-carte par-dessus -->
           <div class="stage">
             <svg :viewBox="SCENE_VIEWBOX" role="group" :aria-label="`Décor : ${place.title}`">
-              <VectorShapes :shapes="scene.ground" />
+              <!-- La maison : façade illustrée au moment de la journée ; ailleurs, le sol dessiné -->
+              <image
+                v-if="houseArt"
+                :href="houseArt"
+                :x="0"
+                :y="SCENE_TOP"
+                :width="SCENE_W"
+                :height="SCENE_H - SCENE_TOP"
+                preserveAspectRatio="xMidYMid slice"
+              />
+              <VectorShapes v-else :shapes="scene.ground" />
 
               <template v-for="d in drawables" :key="d.key">
                 <g v-if="d.kind === 'prop'" :transform="`translate(${d.prop.x} ${d.prop.y}) scale(${d.prop.s})`" aria-hidden="true">
@@ -120,7 +130,9 @@ import { useWalker } from '@/composables/useWalker';
 import { useAvatarStore } from '@/stores/avatar';
 import { useRpgStore } from '@/stores/rpg';
 import { isPlaceCleared, type RpgEncounter } from '@/utils/rpg';
-import { approachPath, buildScene, SCENE_VIEWBOX, type Point, type Prop } from '@/utils/vectorScene';
+import { useCityClock } from '@/composables/useCityClock';
+import { HOUSE_SPOTS, houseBackground } from '@/data/maison';
+import { approachPath, buildScene, SCENE_H, SCENE_TOP, SCENE_VIEWBOX, SCENE_W, type Point, type Prop } from '@/utils/vectorScene';
 
 /** Taille des personnages dans le décor (32 × 50 unités). */
 const PX = 2;
@@ -135,7 +147,14 @@ const place = computed(() => store.places[index.value]);
 const locked = computed(() => index.value >= 0 && store.statusOf(index.value) === 'locked');
 const cleared = computed(() => !!place.value && isPlaceCleared(place.value, store.progress));
 
-const scene = computed(() => buildScene(props.id, place.value?.encounters.length ?? 0, place.value?.terrain));
+/** La maison a son décor illustré : la famille se tient sur la pelouse, sans bâtiments dessinés par-dessus. */
+const { background: moment } = useCityClock();
+const houseArt = computed(() => (props.id === 'maison' ? houseBackground(moment.value) : ''));
+const scene = computed(() => {
+  const built = buildScene(props.id, place.value?.encounters.length ?? 0, place.value?.terrain);
+  if (!houseArt.value) return built;
+  return { ...built, ground: [], props: [], spots: built.spots.map((p, i) => HOUSE_SPOTS[i] ?? p) };
+});
 
 interface Unit {
   encounter: RpgEncounter;

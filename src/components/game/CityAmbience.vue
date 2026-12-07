@@ -115,10 +115,10 @@
     >
       <ellipse :cx="0" :cy="w.y - 2" :rx="w.w * 0.3" ry="5" class="v-shadow" />
       <image
-        v-for="i in 6"
+        v-for="i in w.n"
         :key="i"
-        class="cyc6"
-        :style="{ animationDuration: `${w.cycle}s`, animationDelay: `${-((i - 1) * w.cycle) / 6}s` }"
+        :class="w.n === 4 ? 'cyc4' : 'cyc6'"
+        :style="{ animationDuration: `${w.cycle}s`, animationDelay: `${-((i - 1) * w.cycle) / w.n}s` }"
         :href="art(`${w.frames}-${i - 1}`)"
         :x="-w.w / 2"
         :y="w.y - w.h"
@@ -258,10 +258,12 @@ const LOOPS = [
   { id: 'corde', frames: 'enfant-corde', x: 1445, y: 805, w: 67, h: 86, cycle: 0.8, min: 'full' },
 ] as const;
 const WALKERS = [
-  { id: 'pere', frames: 'pere', y: 872, w: 54, h: 106, from: 990, to: 1700, dur: 24, delay: -4, cycle: 0.8, min: 'few' },
-  { id: 'mere', frames: 'mere', y: 872, w: 50, h: 106, from: 935, to: 1645, dur: 24, delay: -4, cycle: 0.8, min: 'few' },
-  { id: 'court', frames: 'enfant-court', y: 858, w: 64, h: 76, from: 1110, to: 1620, dur: 7, delay: -2, cycle: 0.45, min: 'full' },
-  { id: 'marche', frames: 'enfant-marche', y: 640, w: 60, h: 76, from: 560, to: 1120, dur: 20, delay: -9, cycle: 0.8, min: 'few' },
+  { id: 'pere', frames: 'pere', n: 6, y: 872, w: 54, h: 106, from: 990, to: 1700, dur: 24, delay: -4, cycle: 0.8, min: 'few' },
+  { id: 'mere', frames: 'mere', n: 6, y: 872, w: 50, h: 106, from: 935, to: 1645, dur: 24, delay: -4, cycle: 0.8, min: 'few' },
+  // La fille de la maison suit ses parents (marche en 4 images)
+  { id: 'fille', frames: 'fille', n: 4, y: 874, w: 42, h: 88, from: 880, to: 1590, dur: 24, delay: -4, cycle: 0.7, min: 'few' },
+  { id: 'court', frames: 'enfant-court', n: 6, y: 858, w: 64, h: 76, from: 1110, to: 1620, dur: 7, delay: -2, cycle: 0.45, min: 'full' },
+  { id: 'marche', frames: 'enfant-marche', n: 6, y: 640, w: 60, h: 76, from: 560, to: 1120, dur: 20, delay: -9, cycle: 0.8, min: 'few' },
 ] as const;
 const SCENES = [
   { id: 'banc', img: 'scene-banc', x: 1228, y: 748, w: 134, h: 97, min: 'full' },
@@ -376,6 +378,18 @@ const STARS = Array.from({ length: 26 }, (_, i) => {
     opacity: 1;
   }
   12.5% {
+    opacity: 0;
+  }
+}
+.cyc4 {
+  opacity: 0;
+  animation: cyc4 0.7s steps(1, end) infinite;
+}
+@keyframes cyc4 {
+  0% {
+    opacity: 1;
+  }
+  25% {
     opacity: 0;
   }
 }
@@ -583,6 +597,7 @@ const STARS = Array.from({ length: 26 }, (_, i) => {
 :global(html.game-still) .ripple {
   display: none;
 }
+:global(html.game-still) .cyc4:first-of-type,
 :global(html.game-still) .cyc6:first-of-type {
   opacity: 1;
 }
@@ -600,6 +615,7 @@ const STARS = Array.from({ length: 26 }, (_, i) => {
   .ripple {
     display: none;
   }
+  .cyc4:first-of-type,
   .cyc6:first-of-type {
     opacity: 1;
   }

@@ -39,6 +39,7 @@ import type { DialogueChoice } from '@/utils/dialogue';
 import GameTopBar from '@/components/game/GameTopBar.vue';
 import { useCityClock } from '@/composables/useCityClock';
 import { buildingOfPlace, sceneOf } from '@/data/hub';
+import { roomOf } from '@/data/maison';
 import { npcSprite } from '@/data/npcs';
 import { buzz, playSfx } from '@/services/sfx';
 import { useAvatarStore } from '@/stores/avatar';
@@ -56,9 +57,11 @@ const playable = computed(() => store.playable(props.id));
 const solved = computed(() => store.cleared(props.id));
 const choices = computed(() => (found.value ? shuffledChoices(found.value.encounter, store.mistakesOf(props.id)) : []));
 const correctText = computed(() => found.value?.encounter.choices.find((c) => c.id === found.value?.encounter.correct)?.text ?? '');
-/** Décor : la ville floutée devant le bâtiment du lieu, au moment de la journée. */
+/** Décor : la pièce de la maison où l'on parle, sinon la ville devant le bâtiment du lieu, au moment de la journée. */
 const { background: moment } = useCityClock();
-const background = computed(() => sceneOf(buildingOfPlace(found.value?.place.id ?? '')?.id ?? 'mosquee', moment.value));
+const background = computed(
+  () => roomOf(props.id) ?? sceneOf(buildingOfPlace(found.value?.place.id ?? '')?.id ?? 'mosquee', moment.value),
+);
 
 /** Avant la réponse : la question. Après : la bonne réponse et la leçon. */
 const dialogue = computed(() => {
