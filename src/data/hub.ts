@@ -94,6 +94,8 @@ export type HubBackground = 'aube' | 'jour' | 'crepuscule' | 'nuit';
 const ART = import.meta.glob('../assets/ville/*.webp', { eager: true, import: 'default' }) as Record<string, string>;
 export const hubBackground = (key: HubBackground): string => ART[`../assets/ville/${key}.webp`] ?? ART['../assets/ville/jour.webp'];
 export const hubSign = (buildingId: string): string => ART[`../assets/ville/panneau-${buildingId}.webp`] ?? '';
+/** Autre image de la planche de la ville (boutons du menu…). */
+export const hubArt = (name: string): string => ART[`../assets/ville/${name}.webp`] ?? '';
 export const sceneOf = (buildingId: string, key: HubBackground = 'jour'): string =>
   ART[`../assets/ville/scene-${buildingId}-${key}.webp`] ?? ART[`../assets/ville/scene-mosquee-${key}.webp`] ?? ART['../assets/ville/scene-mosquee-jour.webp'];
 

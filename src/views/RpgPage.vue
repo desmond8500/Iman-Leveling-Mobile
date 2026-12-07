@@ -185,15 +185,18 @@
           </div>
 
           <nav class="dock" aria-label="Menu du jeu">
-            <router-link to="/tabs/rpg/monde" class="dock-btn">
-              <ion-icon :icon="map" aria-hidden="true" /><span>Carte</span>
+            <router-link to="/tabs/rpg/monde" class="dock-btn art" aria-label="Carte du monde">
+              <img :src="hubArt('bouton-carte')" alt="" />
             </router-link>
-            <router-link to="/tabs/rpg/character?edit=1" class="dock-btn"><ion-icon :icon="person" aria-hidden="true" /><span>Personnage</span></router-link>
-            <button type="button" class="dock-btn" :class="{ on: panel === 'quests' }" @click="toggle('quests')">
-              <ion-icon :icon="trophy" aria-hidden="true" /><span>Quêtes</span>
+            <router-link to="/tabs/rpg/character?edit=1" class="dock-btn perso" aria-label="Personnage">
+              <span class="perso-face"><CharacterSprite :id="avatar.id" portrait :size="44" /></span>
+              <span class="perso-label">Personnage</span>
+            </router-link>
+            <button type="button" class="dock-btn art" :class="{ on: panel === 'quests' }" aria-label="Quêtes" @click="toggle('quests')">
+              <img :src="hubArt('bouton-quetes')" alt="" />
             </button>
-            <button type="button" class="dock-btn" :class="{ on: panel === 'library' }" @click="openLibrary('coran')">
-              <ion-icon :icon="book" aria-hidden="true" /><span>Apprendre</span>
+            <button type="button" class="dock-btn art" :class="{ on: panel === 'library' }" aria-label="Apprendre" @click="openLibrary('coran')">
+              <img :src="hubArt('bouton-apprendre')" alt="" />
             </button>
           </nav>
 
@@ -225,7 +228,7 @@ let lastPos: HubPoint | null = null;
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { IonContent, IonIcon, IonPage } from '@ionic/vue';
-import { book, chevronForward, close as closeIcon, enterOutline, footsteps, map, person, star, trophy } from 'ionicons/icons';
+import { chevronForward, close as closeIcon, enterOutline, footsteps, star } from 'ionicons/icons';
 import CharacterSprite from '@/components/CharacterSprite.vue';
 import GameDialogue from '@/components/game/GameDialogue.vue';
 import type { DialogueChoice } from '@/utils/dialogue';
@@ -241,6 +244,7 @@ import {
   HUB_IMAM,
   HUB_PLAZA,
   HUB_W,
+  hubArt,
   hubBackground,
   hubPath,
   hubSign,
@@ -706,32 +710,67 @@ onMounted(async () => {
   transform: translateX(-50%);
 }
 .dock-btn {
+  display: block;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-decoration: none;
+  filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.35));
+}
+.dock-btn.art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+/* Bouton Personnage : même style que ceux de la planche, avec le portrait du héros */
+.dock-btn.perso {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 2px;
-  width: 76px;
-  height: 66px;
-  border: 3px solid #ffffff;
-  border-radius: 18px;
-  background: linear-gradient(180deg, #2c8a62, #155a40);
-  box-shadow: 0 4px 0 #0c3a28;
-  color: #ffffff;
-  font: inherit;
-  font-size: 11px;
-  font-weight: 800;
-  text-decoration: none;
+  justify-content: space-between;
+  box-sizing: border-box;
+  width: 64px;
+  height: 64px;
+  margin: 4px;
+  padding: 5px 2px 6px;
+  border: 2px solid #8fd3b8;
+  border-radius: 24%;
+  background: linear-gradient(180deg, #2a7a62 0%, #1b5e4b 55%, #144a3b 100%);
+  box-shadow:
+    0 0 0 2px #0b3328,
+    inset 0 2px 0 rgba(255, 255, 255, 0.25);
 }
-.dock-btn ion-icon {
-  font-size: 28px;
-  color: #ffd84a;
+.perso-face {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #e9fbff, #a6dcef);
+  overflow: hidden;
+}
+.perso-face :deep(svg) {
+  width: 100%;
+  height: 100%;
+}
+.perso-label {
+  line-height: 1;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: -0.2px;
+  -webkit-text-stroke: 0.6px #0b2f25;
+  text-shadow: 0 1px 0 #0b2f25;
+  white-space: nowrap;
 }
 .dock-btn.on {
-  background: linear-gradient(180deg, #f6c544, #d9940f);
-}
-.dock-btn.on ion-icon {
-  color: #ffffff;
+  filter: drop-shadow(0 0 6px #ffd84a) drop-shadow(0 4px 3px rgba(0, 0, 0, 0.35));
 }
 .dock-btn:active,
 .quest:active,
@@ -1093,14 +1132,20 @@ onMounted(async () => {
     gap: 0.8cqw;
   }
   .dock-btn {
-    width: clamp(54px, 6.4cqw, 92px);
-    height: clamp(48px, 5.6cqw, 80px);
-    border-width: max(2px, 0.22cqw);
-    border-radius: 1.4cqw;
-    font-size: clamp(9px, 0.95cqw, 14px);
+    width: clamp(56px, 6.6cqw, 104px);
+    height: clamp(56px, 6.6cqw, 104px);
   }
-  .dock-btn ion-icon {
-    font-size: clamp(20px, 2.4cqw, 36px);
+  .dock-btn.perso {
+    width: clamp(50px, 5.9cqw, 92px);
+    height: clamp(50px, 5.9cqw, 92px);
+    margin: clamp(3px, 0.35cqw, 6px);
+  }
+  .perso-label {
+    font-size: clamp(9px, 1cqw, 15px);
+  }
+  .perso-face {
+    width: clamp(26px, 3cqw, 48px);
+    height: clamp(26px, 3cqw, 48px);
   }
   .q-text {
     font-size: clamp(10px, 1cqw, 14px);
