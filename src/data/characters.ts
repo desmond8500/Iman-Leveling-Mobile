@@ -2,7 +2,7 @@
  * Personnages jouables dessinés (planche « Ahmed, Aïcha, Youssef, Fatima »).
  * Chaque pose est une image détourée, alignée aux pieds sur un cadre commun de 76 × 116.
  */
-export type CharacterPose = 'idle' | 'side' | 'walk' | 'back' | 'happy' | 'portrait';
+export type CharacterPose = 'idle' | 'side' | 'walk' | 'back' | 'happy' | 'portrait' | 'card';
 
 /** Cadre commun des poses en pied des personnages jouables (les portraits sont carrés). */
 export const CHAR_W = 76;
@@ -18,6 +18,17 @@ const NPC_FILES = import.meta.glob('../assets/npcs/*.webp', { eager: true, impor
 export function characterImage(id: string, pose: CharacterPose): string {
   return FILES[`../assets/characters/${id}-${pose}.webp`] ?? FILES[`../assets/characters/ahmed-${pose}.webp`];
 }
+
+/** Grande illustration du personnage pour l'écran de choix. */
+export const characterCard = (id: string): string => characterImage(id, 'card');
+
+/** Couleurs de la carte de chaque héros sur l'écran de choix. */
+export const CARD_THEMES: Record<string, { light: string; dark: string; plate: string }> = {
+  ahmed: { light: '#7fe05a', dark: '#2a9a3a', plate: '#17692b' },
+  aicha: { light: '#c592f0', dark: '#7a3cc2', plate: '#4a2382' },
+  youssef: { light: '#ffd766', dark: '#e3970f', plate: '#6e450a' },
+  fatima: { light: '#6cc0ff', dark: '#1d6cd4', plate: '#103e8a' },
+};
 
 /** Ce qu'un composant doit savoir pour dessiner un personnage, joueur ou PNJ. */
 export interface SpriteSet {
@@ -69,15 +80,15 @@ export interface CharacterBio {
   /** Petite présentation affichée sur l'écran de choix. */
   text: string;
   /** Trois qualités mises en avant (purement descriptives, sans effet sur le jeu). */
-  traits: Array<{ label: string; icon: 'book' | 'heart' | 'star' | 'moon' | 'gift' | 'school' | 'time' | 'chat' | 'leaf' }>;
+  traits: Array<{ label: string; icon: 'book' | 'heart' | 'star' | 'moon' | 'gift' | 'school' | 'time' | 'chat' | 'leaf' | 'people' }>;
 }
 
 export const CHARACTER_BIOS: Record<string, CharacterBio> = {
   ahmed: {
-    text: 'Un jeune musulman curieux qui aime apprendre et aider les autres.',
+    text: 'Un jeune musulman curieux, prêt à apprendre et à aider les autres.',
     traits: [
       { label: 'Apprentissage', icon: 'book' },
-      { label: 'Altruisme', icon: 'heart' },
+      { label: 'Aide aux autres', icon: 'people' },
       { label: 'Détermination', icon: 'star' },
     ],
   },

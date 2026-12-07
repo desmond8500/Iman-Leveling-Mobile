@@ -2,17 +2,14 @@
   <ion-page>
     <ion-content class="pick-content game-screen" :fullscreen="true">
       <div class="screen">
-        <picture class="bg" aria-hidden="true">
-          <source :media="WEB_MEDIA" :srcset="webBg" />
-          <img :src="mobileBg" alt="" decoding="async" />
-        </picture>
-
-        <GameTopBar class="top" />
+        <img class="bg" :src="selectBg" alt="" aria-hidden="true" decoding="async" />
+        <img class="logo" :src="logoUrl" alt="Iman Leveling" />
 
         <main class="board">
           <h1 class="banner">
-            <ion-icon :icon="people" aria-hidden="true" />
-            <span>Choix du Personnage</span>
+            <span class="spark" aria-hidden="true">◆</span>
+            <span>Choisis ton personnage</span>
+            <span class="spark" aria-hidden="true">◆</span>
           </h1>
           <p class="lead">Choisis ton personnage pour commencer ton aventure</p>
 
@@ -27,23 +24,22 @@
                   :aria-checked="index === i"
                   :aria-label="a.label"
                   :tabindex="index === i ? 0 : -1"
-                  :style="{ '--tint': a.color }"
+                  :style="theme(a.id)"
                   @click="select(i)"
                 >
                   <span v-if="index === i" class="badge"><ion-icon :icon="checkmarkCircle" aria-hidden="true" />Sélectionné</span>
-                  <span class="skyline" aria-hidden="true" />
                   <span class="ground" aria-hidden="true" />
-                  <CharacterSprite :id="a.id" :anim="index === i && cheer ? 'happy' : 'idle'" :px="5" :phase="i" class="sprite" />
+                  <img class="hero" :class="{ cheer: index === i && cheer }" :src="characterCard(a.id)" alt="" />
                   <span class="plate">{{ a.label }}</span>
                 </button>
               </li>
             </ul>
 
-            <aside class="detail" :aria-label="`Présentation de ${current.label}`">
+            <aside class="detail" :style="theme(current.id)" :aria-label="`Présentation de ${current.label}`">
               <h2 class="detail-name">{{ current.label }}</h2>
-              <div class="portrait" :key="current.id">
+              <div :key="current.id" class="portrait">
                 <span class="rays" aria-hidden="true" />
-                <CharacterSprite :id="current.id" portrait :size="132" />
+                <CharacterSprite :id="current.id" portrait :size="150" />
               </div>
               <p class="bio">{{ bio.text }}</p>
               <label class="name-field">
@@ -58,31 +54,36 @@
                   @keydown.enter.prevent="start"
                 />
               </label>
-              <h3 class="traits-title">Qualités</h3>
-              <ul class="traits">
-                <li v-for="t in bio.traits" :key="t.label">
-                  <span class="trait-icon"><ion-icon :icon="ICONS[t.icon]" aria-hidden="true" /></span>
-                  <span>{{ t.label }}</span>
-                </li>
-              </ul>
+              <div class="skills">
+                <h3>Compétences initiales</h3>
+                <ul>
+                  <li v-for="t in bio.traits" :key="t.label">
+                    <span class="skill-icon"><ion-icon :icon="ICONS[t.icon]" aria-hidden="true" /></span>
+                    <span>{{ t.label }}</span>
+                  </li>
+                </ul>
+              </div>
             </aside>
           </div>
-        </main>
 
-        <footer class="footer">
-          <p class="tip">
-            <strong><ion-icon :icon="star" aria-hidden="true" /> Conseils :</strong>
-            <span>Choisis le personnage qui te ressemble, tu pourras en changer à tout moment.</span>
-          </p>
-          <button type="button" class="back" @click="goBack">
-            <ion-icon :icon="arrowBack" aria-hidden="true" />
-            <span>Retour</span>
-          </button>
-          <button type="button" class="go" @click="start">
-            <ion-icon :icon="play" aria-hidden="true" />
-            <span>{{ avatar.chosen ? 'Valider' : 'Commencer l’aventure' }}</span>
-          </button>
-        </footer>
+          <footer class="footer">
+            <p class="tip">
+              <span class="bulb" aria-hidden="true">💡</span>
+              <span>
+                <strong>Conseil :</strong>
+                Chaque personnage a ses propres forces. Choisis celui qui te ressemble le plus !
+              </span>
+            </p>
+            <button type="button" class="back" @click="goBack">
+              <ion-icon :icon="arrowBack" aria-hidden="true" />
+              <span>Retour</span>
+            </button>
+            <button type="button" class="go" @click="start">
+              <ion-icon :icon="play" aria-hidden="true" />
+              <span>{{ avatar.chosen ? 'Valider' : 'Commencer l’aventure' }}</span>
+            </button>
+          </footer>
+        </main>
       </div>
     </ion-content>
   </ion-page>
@@ -92,32 +93,16 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { IonContent, IonIcon, IonPage } from '@ionic/vue';
-import {
-  arrowBack,
-  book,
-  chatbubbles,
-  checkmarkCircle,
-  gift,
-  heart,
-  leaf,
-  moon,
-  people,
-  play,
-  school,
-  star,
-  time,
-} from 'ionicons/icons';
+import { arrowBack, book, chatbubbles, checkmarkCircle, gift, heart, leaf, moon, people, play, school, star, time } from 'ionicons/icons';
 import CharacterSprite from '@/components/CharacterSprite.vue';
-import GameTopBar from '@/components/game/GameTopBar.vue';
-import { CHARACTER_BIOS, type CharacterBio } from '@/data/characters';
+import { CARD_THEMES, CHARACTER_BIOS, characterCard, type CharacterBio } from '@/data/characters';
 import { buzz, playSfx } from '@/services/sfx';
 import { useAvatarStore } from '@/stores/avatar';
 import { AVATARS, PLAYER_NAME_MAX, sanitizePlayerName } from '@/utils/avatar';
-import webBg from '@/assets/parcours-home-web.webp';
-import mobileBg from '@/assets/parcours-home-mobile.webp';
+import logoUrl from '@/assets/parcours-logo.webp';
+import selectBg from '@/assets/select-bg.webp';
 
 /** Écran de choix du personnage : cartes des quatre héros, présentation, nom du joueur. */
-const WEB_MEDIA = '(min-width: 768px) and (orientation: landscape)';
 const ICONS: Record<CharacterBio['traits'][number]['icon'], string> = {
   book,
   heart,
@@ -128,6 +113,7 @@ const ICONS: Record<CharacterBio['traits'][number]['icon'], string> = {
   time,
   chat: chatbubbles,
   leaf,
+  people,
 };
 
 const avatar = useAvatarStore();
@@ -141,6 +127,10 @@ let cheerTimer = 0;
 
 const current = computed(() => AVATARS[index.value] ?? AVATARS[0]);
 const bio = computed(() => CHARACTER_BIOS[current.value.id] ?? CHARACTER_BIOS.ahmed);
+const theme = (id: string) => {
+  const t = CARD_THEMES[id] ?? CARD_THEMES.ahmed;
+  return { '--light': t.light, '--dark': t.dark, '--plate': t.plate };
+};
 
 function select(i: number) {
   if (i === index.value) return;
@@ -148,7 +138,7 @@ function select(i: number) {
   playSfx('tap');
   cheer.value = true;
   window.clearTimeout(cheerTimer);
-  cheerTimer = window.setTimeout(() => (cheer.value = false), 1200);
+  cheerTimer = window.setTimeout(() => (cheer.value = false), 900);
 }
 
 function move(delta: number) {
@@ -178,51 +168,50 @@ onMounted(async () => {
 
 <style scoped>
 .pick-content {
-  --background: #0f3a31;
+  --background: #2f8fd8;
 }
 .screen {
   --ink: #10372a;
-  --cream: #fbf6e4;
+  --cream: #fbf6e6;
   --green: #1f8a4c;
   --green-dark: #146238;
   position: relative;
   box-sizing: border-box;
   min-height: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 14px);
+  padding: calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 14px);
   font-family: 'Arial Rounded MT Bold', 'Nunito', system-ui, Arial, sans-serif;
   color: var(--ink);
 }
-.bg,
-.bg img {
-  position: absolute;
+.bg {
+  position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
-}
-.bg img {
   object-fit: cover;
-  filter: blur(2px) saturate(1.05);
-  transform: scale(1.03);
+  object-position: 50% 30%;
 }
 .screen > :not(.bg) {
   position: relative;
   z-index: 1;
 }
+.logo {
+  display: block;
+  width: min(46%, 190px);
+  margin: 0 auto -4px;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35));
+}
 
 /* Grand panneau crème */
 .board {
-  margin-top: 26px;
+  margin-top: 24px;
   padding: 34px 12px 14px;
-  border: 4px solid var(--green);
-  border-radius: 22px;
+  border: 4px solid #8fd06a;
+  border-radius: 24px;
   background: var(--cream);
   box-shadow:
-    inset 0 0 0 3px #f2e4b2,
-    0 6px 0 var(--green-dark),
-    0 10px 24px rgba(0, 0, 0, 0.3);
+    inset 0 0 0 3px #f0e4bc,
+    0 6px 0 #5fa041,
+    0 12px 28px rgba(0, 0, 0, 0.3);
 }
 .banner {
   position: absolute;
@@ -230,21 +219,23 @@ onMounted(async () => {
   top: 0;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 14px;
   margin: 0;
-  padding: 8px 22px;
-  border: 3px solid #0f5a33;
-  border-radius: 16px;
-  background: linear-gradient(180deg, #34b062, #1d7f45);
-  box-shadow: 0 4px 0 #0f5a33;
+  padding: 8px 26px;
+  border: 4px solid #e9c55a;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #1f7a48, #10503a);
+  box-shadow: 0 5px 0 #0b3a28;
   color: #ffffff;
-  font-size: clamp(18px, 5vw, 30px);
+  font-size: clamp(18px, 5.2vw, 38px);
+  font-weight: 900;
   white-space: nowrap;
-  transform: translate(-50%, -50%);
-  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+  transform: translate(-50%, -55%);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
 }
-.banner ion-icon {
-  font-size: 1.3em;
+.spark {
+  color: #ffd84a;
+  font-size: 0.7em;
 }
 .lead {
   margin: 0 0 12px;
@@ -258,11 +249,11 @@ onMounted(async () => {
   gap: 14px;
 }
 
-/* Cartes des personnages */
+/* Cartes colorées des héros */
 .cards {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -275,125 +266,118 @@ onMounted(async () => {
   justify-content: flex-end;
   width: 100%;
   height: 100%;
-  min-height: 170px;
-  padding: 22px 4px 8px;
-  border: 3px solid #7fb6d9;
-  border-radius: 14px;
-  background: linear-gradient(180deg, #dff3ff, #b9e0f5 70%, #cdeaf8);
-  box-shadow: 0 4px 0 #5a8db0;
+  min-height: 210px;
+  padding: 26px 6px 8px;
+  border: 3px solid rgba(255, 255, 255, 0.85);
+  border-radius: 18px;
+  background: radial-gradient(circle at 50% 35%, var(--light), var(--dark) 85%);
+  box-shadow:
+    inset 0 0 0 2px rgba(0, 0, 0, 0.12),
+    0 4px 0 rgba(0, 0, 0, 0.25);
   overflow: hidden;
   font: inherit;
   cursor: pointer;
   transition: transform 0.15s ease;
 }
 .card.on {
-  border-color: #3cbf4a;
-  background: linear-gradient(180deg, #e9ffd9, #b9ec9e 70%, #a8e08a);
+  border-color: #ffffff;
   box-shadow:
-    0 0 0 3px #fff36b,
-    0 0 18px 4px rgba(255, 238, 90, 0.7),
-    0 4px 0 #2a8a3a;
+    0 0 0 4px #b5ff6b,
+    0 0 22px 6px rgba(160, 255, 90, 0.75),
+    0 4px 0 rgba(0, 0, 0, 0.25);
   transform: translateY(-3px);
-}
-.skyline {
-  position: absolute;
-  inset: 34% 0 24%;
-  background:
-    radial-gradient(ellipse 18% 30% at 20% 100%, rgba(30, 120, 140, 0.25) 98%, transparent),
-    radial-gradient(ellipse 14% 40% at 55% 100%, rgba(30, 120, 140, 0.22) 98%, transparent),
-    radial-gradient(ellipse 18% 26% at 85% 100%, rgba(30, 120, 140, 0.25) 98%, transparent);
-}
-.card.on .skyline {
-  filter: hue-rotate(-60deg);
 }
 .ground {
   position: absolute;
-  left: 12%;
-  right: 12%;
-  bottom: 38px;
+  left: 18%;
+  right: 18%;
+  bottom: 48px;
   height: 16px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.6);
+  background: rgba(0, 0, 0, 0.18);
 }
-.card.on .ground {
-  background: rgba(70, 190, 80, 0.55);
-}
-.sprite {
+.hero {
   position: relative;
-  width: 72%;
-  height: auto;
-  max-height: 120px;
+  width: auto;
+  height: 150px;
+  max-width: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 2px rgba(0, 0, 0, 0.2));
+}
+.hero.cheer {
+  animation: hop 0.45s ease-in-out 2;
 }
 .plate {
   position: relative;
+  width: 86%;
   margin-top: 6px;
-  padding: 4px 10px;
-  max-width: 100%;
-  box-sizing: border-box;
-  border-radius: 10px;
-  background: linear-gradient(180deg, #2c8a52, #1a6b3c);
+  padding: 4px 8px;
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  border-radius: 999px;
+  background: var(--plate);
   color: #ffffff;
-  font-size: 13px;
-  font-weight: 800;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 16px;
+  font-weight: 900;
+  text-align: center;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
 }
 .badge {
   position: absolute;
   left: 50%;
   top: 4px;
+  z-index: 1;
   display: flex;
   align-items: center;
-  gap: 3px;
-  padding: 2px 8px 2px 3px;
+  gap: 4px;
+  padding: 2px 10px 2px 3px;
   border: 2px solid #ffffff;
   border-radius: 999px;
-  background: linear-gradient(180deg, #34b062, #1d7f45);
+  background: linear-gradient(180deg, #34b062, #17703b);
   color: #ffffff;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   transform: translateX(-50%);
   white-space: nowrap;
-  z-index: 1;
 }
 .badge ion-icon {
-  font-size: 14px;
+  font-size: 16px;
 }
 
-/* Fiche du personnage sélectionné */
+/* Fiche du héros choisi */
 .detail {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
   padding: 10px;
-  border: 3px solid var(--green);
-  border-radius: 16px;
-  background: linear-gradient(180deg, #c9f0b4, #e7f7da 45%, var(--cream));
+  border: 4px solid var(--green);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #9be27a, #d9f3c4 40%, var(--cream));
 }
 .detail-name {
   margin: 0;
-  padding: 4px 26px;
-  border-radius: 12px;
-  background: linear-gradient(180deg, #2c8a52, #1a6b3c);
+  padding: 4px 30px;
+  border: 3px solid #e9c55a;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #1f7a48, #10503a);
   color: #ffffff;
-  font-size: 24px;
+  font-size: 26px;
+  font-weight: 900;
 }
 .portrait {
   position: relative;
   display: grid;
   place-items: center;
-  width: 140px;
-  height: 132px;
+  width: 160px;
+  height: 150px;
   animation: pop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) both;
 }
 .rays {
   position: absolute;
-  inset: -10px;
+  inset: -14px;
   border-radius: 50%;
-  background: repeating-conic-gradient(rgba(255, 255, 255, 0.6) 0 10deg, transparent 10deg 20deg);
-  mask: radial-gradient(circle, #000 35%, transparent 70%);
+  background: repeating-conic-gradient(rgba(255, 255, 210, 0.75) 0 10deg, transparent 10deg 20deg);
+  mask: radial-gradient(circle, #000 30%, transparent 70%);
   animation: spin 18s linear infinite;
 }
 .portrait > :not(.rays) {
@@ -404,7 +388,8 @@ onMounted(async () => {
   padding: 8px 12px;
   border-radius: 12px;
   background: #ffffff;
-  font-size: 13px;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.08);
+  font-size: 14px;
   font-weight: 700;
   line-height: 1.35;
   text-align: center;
@@ -420,7 +405,7 @@ onMounted(async () => {
 .name-field input {
   flex: 1;
   min-width: 0;
-  padding: 8px 12px;
+  padding: 7px 12px;
   border: 2px solid #9cc79a;
   border-radius: 10px;
   background: #ffffff;
@@ -431,46 +416,55 @@ onMounted(async () => {
   border-color: var(--green);
   outline: none;
 }
-.traits-title {
-  margin: 2px 0 0;
-  padding: 3px 18px;
+.skills {
+  width: 100%;
+  padding: 0 6px 8px;
+  border: 2px solid #cfe9c0;
+  border-radius: 14px;
+  background: #ffffff;
+  text-align: center;
+}
+.skills h3 {
+  display: inline-block;
+  margin: -12px 0 8px;
+  padding: 3px 16px;
   border-radius: 10px;
-  background: linear-gradient(180deg, #2c8a52, #1a6b3c);
+  background: linear-gradient(180deg, #2c8a52, #17683c);
   color: #ffffff;
   font-size: 13px;
 }
-.traits {
+.skills ul {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-  width: 100%;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.traits li {
+.skills li {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
   font-size: 11px;
   font-weight: 800;
-  text-align: center;
 }
-.trait-icon {
+.skills li + li {
+  border-left: 1px solid #e2eadc;
+}
+.skill-icon {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   border: 3px solid #1d7f45;
   border-radius: 50%;
-  background: radial-gradient(circle at 40% 35%, #8be88f, #2f9a4a);
-  color: #fff6c2;
+  background: radial-gradient(circle at 40% 35%, #b5ef8f, #3fa64e);
+  color: #fff3b0;
   font-size: 22px;
   box-shadow: 0 2px 0 #146238;
 }
 
-/* Pied de page : conseil, retour, valider */
+/* Pied de page : conseil, retour, commencer */
 .footer {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -479,26 +473,28 @@ onMounted(async () => {
     'back go';
   gap: 10px;
   align-items: center;
+  margin-top: 14px;
 }
 .tip {
   grid-area: tip;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin: 0;
-  padding: 8px 14px;
-  border: 3px solid #e3d29a;
+  padding: 8px 12px;
+  border: 2px solid #e3d29a;
   border-radius: 14px;
-  background: var(--cream);
+  background: #fffdf5;
   font-size: 12px;
   font-weight: 700;
 }
-.tip strong {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--green-dark);
-  font-size: 14px;
+.bulb {
+  font-size: 26px;
 }
-.tip strong ion-icon {
-  color: #f2b51e;
+.tip strong {
+  display: block;
+  color: #2f9a2a;
+  font-size: 15px;
 }
 .back {
   grid-area: back;
@@ -506,12 +502,14 @@ onMounted(async () => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 70px;
-  height: 70px;
+  width: 74px;
+  height: 64px;
   border: 3px solid #ffffff;
-  border-radius: 50%;
+  border-radius: 22px;
   background: linear-gradient(180deg, #2c9a5a, #17683c);
-  box-shadow: 0 4px 0 #0f4a2a;
+  box-shadow:
+    0 0 0 3px #17683c,
+    0 5px 0 3px #0f4a2a;
   color: #ffffff;
   font: inherit;
   font-size: 12px;
@@ -529,15 +527,15 @@ onMounted(async () => {
   min-height: 64px;
   padding: 0 18px;
   border: 3px solid #ffffff;
-  border-radius: 18px;
+  border-radius: 20px;
   background: linear-gradient(180deg, #3fc46e 0 50%, #22964f 50%);
   box-shadow:
     0 0 0 3px #17683c,
     0 6px 0 3px #0f4a2a;
   color: #ffffff;
   font: inherit;
-  font-size: clamp(16px, 4.5vw, 24px);
-  font-weight: 800;
+  font-size: clamp(16px, 4.5vw, 26px);
+  font-weight: 900;
   text-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
 }
 .go ion-icon {
@@ -549,19 +547,26 @@ onMounted(async () => {
   transform: translateY(3px);
 }
 
-/* Écrans larges : cartes et fiche côte à côte, comme la maquette */
+/* Écrans larges : comme la maquette (logo à gauche, cartes en ligne, fiche à droite) */
 @media (min-width: 900px) {
   .screen {
-    padding: 14px 22px 18px;
-    gap: 14px;
+    padding: 14px 24px 20px;
+  }
+  .logo {
+    position: absolute;
+    left: 3%;
+    top: 10px;
+    z-index: 2;
+    width: 210px;
+    margin: 0;
   }
   .board {
-    width: min(100%, 1180px);
-    margin: 30px auto 0;
-    padding: 42px 20px 20px;
+    width: min(100%, 1240px);
+    margin: 96px auto 0;
+    padding: 48px 22px 18px;
   }
   .lead {
-    font-size: 18px;
+    font-size: 20px;
   }
   .layout {
     flex-direction: row;
@@ -569,45 +574,57 @@ onMounted(async () => {
   }
   .cards {
     flex: 1;
+    grid-template-columns: repeat(4, 1fr);
     gap: 14px;
   }
   .card {
-    min-height: 330px;
-    padding-top: 40px;
+    min-height: 380px;
+    padding-top: 46px;
   }
-  .sprite {
-    max-height: 230px;
+  .hero {
+    height: 270px;
+  }
+  .ground {
+    bottom: 64px;
+    height: 24px;
   }
   .plate {
-    padding: 6px 22px;
-    font-size: 20px;
+    padding: 6px 10px;
+    font-size: 24px;
   }
   .badge {
-    top: 6px;
+    top: 8px;
     padding: 4px 14px 4px 4px;
-    font-size: 14px;
+    font-size: 15px;
   }
   .badge ion-icon {
     font-size: 22px;
   }
-  .ground {
-    bottom: 56px;
-    height: 24px;
-  }
   .detail {
-    flex: 0 0 320px;
+    flex: 0 0 340px;
   }
   .footer {
-    width: min(100%, 1180px);
-    margin: 0 auto;
-    grid-template-columns: 1fr auto minmax(300px, 360px);
+    grid-template-columns: 1fr auto minmax(320px, 400px);
     grid-template-areas: 'tip back go';
+    margin-top: 18px;
   }
   .tip {
-    font-size: 14px;
+    font-size: 15px;
+  }
+  .tip strong {
+    font-size: 18px;
+  }
+  .back {
+    width: 130px;
+    height: 70px;
   }
 }
 
+@keyframes hop {
+  50% {
+    transform: translateY(-10px);
+  }
+}
 @keyframes pop {
   from {
     transform: scale(0.8);
@@ -621,7 +638,8 @@ onMounted(async () => {
 }
 @media (prefers-reduced-motion: reduce) {
   .portrait,
-  .rays {
+  .rays,
+  .hero.cheer {
     animation: none;
   }
 }
