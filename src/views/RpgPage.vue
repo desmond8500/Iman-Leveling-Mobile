@@ -33,7 +33,7 @@
                 </g>
 
                 <!-- Arbres et drapeaux qui ondulent dans le vent -->
-                <CityAmbience layer="back" :background="hubBackground(background)" :night="background === 'nuit'" :lit="lit" />
+                <CityAmbience layer="back" :background="hubBackground(background)" :night="background === 'nuit'" :lit="lit" :park="city.buildings.parc?.crowd" />
 
                 <!-- Les passants : leur nombre suit l'heure (mosquée aux prières, parc le soir, rien la nuit) -->
                 <g class="crowd" aria-hidden="true">

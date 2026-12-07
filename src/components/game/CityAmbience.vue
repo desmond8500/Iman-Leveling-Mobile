@@ -68,6 +68,65 @@
       </g>
     </g>
 
+    <!-- Pigeons sur la place, le jour -->
+    <template v-if="!night">
+      <image
+        v-for="p in PIGEONS"
+        :key="p.id"
+        class="peck"
+        :style="{ transformOrigin: `${p.x}px ${p.y}px`, animationDelay: `${p.delay}s` }"
+        :href="art(p.img)"
+        :x="p.x - p.w / 2"
+        :y="p.y - p.h"
+        :width="p.w"
+        :height="p.h"
+      />
+    </template>
+
+    <!-- Vie du parc : scènes, jeux sur place et promeneurs, selon la fréquentation -->
+    <image
+      v-for="s in parkScenes"
+      :key="s.id"
+      :href="art(s.img)"
+      :x="s.x - s.w / 2"
+      :y="s.y - s.h"
+      :width="s.w"
+      :height="s.h"
+    />
+    <g v-for="l in parkLoops" :key="l.id">
+      <ellipse :cx="l.x" :cy="l.y - 2" :rx="l.w * 0.3" ry="5" class="v-shadow" />
+      <image
+        v-for="i in 6"
+        :key="i"
+        class="cyc6"
+        :style="{ animationDuration: `${l.cycle}s`, animationDelay: `${-((i - 1) * l.cycle) / 6}s` }"
+        :href="art(`${l.frames}-${i - 1}`)"
+        :x="l.x - l.w / 2"
+        :y="l.y - l.h"
+        :width="l.w"
+        :height="l.h"
+      />
+    </g>
+    <g
+      v-for="w in parkWalkers"
+      :key="w.id"
+      class="stroll"
+      :style="{ '--from': `${w.from}px`, '--to': `${w.to}px`, animationDuration: `${w.dur}s`, animationDelay: `${w.delay}s` }"
+    >
+      <ellipse :cx="0" :cy="w.y - 2" :rx="w.w * 0.3" ry="5" class="v-shadow" />
+      <image
+        v-for="i in 6"
+        :key="i"
+        class="cyc6"
+        :style="{ animationDuration: `${w.cycle}s`, animationDelay: `${-((i - 1) * w.cycle) / 6}s` }"
+        :href="art(`${w.frames}-${i - 1}`)"
+        :x="-w.w / 2"
+        :y="w.y - w.h"
+        :width="w.w"
+        :height="w.h"
+      />
+    </g>
+
     <g
       v-for="(f, i) in FLAGS"
       :key="`flag${i}`"
@@ -100,6 +159,31 @@
       <image class="shooting" :href="art('etoile-filante')" x="0" y="0" width="110" height="52" />
     </template>
 
+    <!-- Oiseaux qui traversent le ciel (pas la nuit) -->
+    <template v-if="!night">
+      <g
+        v-for="b in BIRDS"
+        :key="b.id"
+        class="fly"
+        :class="b.dir"
+        :style="{ animationDuration: `${b.dur}s`, animationDelay: `${b.delay}s` }"
+      >
+        <g :transform="b.dir === 'left' ? `translate(${b.w} 0) scale(-1 1)` : undefined">
+          <image
+            v-for="i in 6"
+            :key="i"
+            class="cyc6"
+            :style="{ animationDuration: `${b.cycle}s`, animationDelay: `${-((i - 1) * b.cycle) / 6}s` }"
+            :href="art(`${b.frames}-${i - 1}`)"
+            x="0"
+            :y="b.y"
+            :width="b.w"
+            :height="b.h"
+          />
+        </g>
+      </g>
+    </template>
+
     <g v-if="lit" class="lamps">
       <circle v-for="(l, i) in LAMPS" :key="`l${i}`" :cx="l.x" :cy="l.y" r="34" fill="url(#amb-lamp)" class="lamp" :style="{ animationDelay: `${-i * 0.37}s` }" />
       <ellipse cx="838" cy="285" rx="46" ry="60" fill="url(#amb-lamp)" class="door" />
@@ -116,7 +200,14 @@ import { HUB_H, HUB_W } from '@/data/hub';
  * Ambiance animée de la Ville Lumière, posée sur le fond (coordonnées de l'image 1672 × 941).
  * Tout s'arrête quand les animations du jeu sont coupées ou que l'appareil les réduit.
  */
-const props = defineProps<{ layer: 'back' | 'front'; background: string; night: boolean; lit: boolean }>();
+const props = defineProps<{
+  layer: 'back' | 'front';
+  background: string;
+  night: boolean;
+  lit: boolean;
+  /** Fréquentation du parc à cette heure. */
+  park?: 'empty' | 'few' | 'full';
+}>();
 
 const ART = import.meta.glob('../../assets/anim/*.webp', { eager: true, import: 'default' }) as Record<string, string>;
 const art = (name: string) => ART[`../../assets/anim/${name}.webp`] ?? '';
@@ -148,6 +239,40 @@ const VEHICLES = [
   { id: 'voiture', kind: 'voiture', w: 150, h: 63, dir: 'left', lane: 940, speed: 12, delay: -11, night: true },
   { id: 'camion', kind: 'camion', w: 175, h: 104, dir: 'right', lane: 906, speed: 15, delay: -8, night: false },
 ] as const;
+/** Oiseaux : colombes et oiseau bleu volent vers la droite (retournés pour aller à gauche), nuée au loin. */
+const BIRDS = [
+  { id: 'colombe1', frames: 'colombe', w: 72, h: 36, y: 150, dir: 'right', dur: 16, delay: -3, cycle: 0.6 },
+  { id: 'colombe2', frames: 'colombe', w: 60, h: 30, y: 205, dir: 'right', dur: 19, delay: -11, cycle: 0.66 },
+  { id: 'oiseau', frames: 'oiseau', w: 54, h: 21, y: 280, dir: 'left', dur: 13, delay: -6, cycle: 0.42 },
+  { id: 'nuee', frames: 'nuee', w: 90, h: 40, y: 60, dir: 'left', dur: 30, delay: -14, cycle: 0.9 },
+] as const;
+const PIGEONS = [
+  { id: 'p1', img: 'pigeon-0', x: 700, y: 572, w: 42, h: 37, delay: 0 },
+  { id: 'p2', img: 'pigeon-1', x: 742, y: 586, w: 42, h: 37, delay: -1.3 },
+  { id: 'p3', img: 'colombe-sol', x: 990, y: 575, w: 40, h: 42, delay: -0.7 },
+];
+
+/** Parc : jeux sur place (boucles), promeneurs, scènes ; d'abord pour « peu de monde », le reste quand il est plein. */
+const LOOPS = [
+  { id: 'ballon', frames: 'enfant-ballon', x: 1185, y: 805, w: 72, h: 76, cycle: 0.9, min: 'few' },
+  { id: 'corde', frames: 'enfant-corde', x: 1445, y: 805, w: 67, h: 86, cycle: 0.8, min: 'full' },
+] as const;
+const WALKERS = [
+  { id: 'pere', frames: 'pere', y: 872, w: 54, h: 106, from: 990, to: 1700, dur: 24, delay: -4, cycle: 0.8, min: 'few' },
+  { id: 'mere', frames: 'mere', y: 872, w: 50, h: 106, from: 935, to: 1645, dur: 24, delay: -4, cycle: 0.8, min: 'few' },
+  { id: 'court', frames: 'enfant-court', y: 858, w: 64, h: 76, from: 1110, to: 1620, dur: 7, delay: -2, cycle: 0.45, min: 'full' },
+  { id: 'marche', frames: 'enfant-marche', y: 640, w: 60, h: 76, from: 560, to: 1120, dur: 20, delay: -9, cycle: 0.8, min: 'few' },
+] as const;
+const SCENES = [
+  { id: 'banc', img: 'scene-banc', x: 1228, y: 748, w: 134, h: 97, min: 'full' },
+  { id: 'parler', img: 'scene-parler', x: 1555, y: 845, w: 105, h: 97, min: 'full' },
+  { id: 'jouer', img: 'scene-jouer', x: 1330, y: 850, w: 118, h: 95, min: 'full' },
+] as const;
+const visible = (min: 'few' | 'full') => (props.park === 'full' ? true : props.park === 'few' ? min === 'few' : false);
+const parkLoops = computed(() => LOOPS.filter((l) => visible(l.min)));
+const parkWalkers = computed(() => WALKERS.filter((w) => visible(w.min)));
+const parkScenes = computed(() => SCENES.filter((s) => visible(s.min)));
+
 /** La nuit, seules les voitures roulent (phares allumés). */
 const traffic = computed(() => VEHICLES.filter((v) => !props.night || v.night));
 
@@ -304,6 +429,52 @@ const STARS = Array.from({ length: 26 }, (_, i) => {
     transform: translateX(-320px);
   }
 }
+.fly {
+  animation-name: drive-right;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+.fly.left {
+  animation-name: drive-left;
+}
+.stroll {
+  animation-name: stroll;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes stroll {
+  0% {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+  6%,
+  94% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(var(--to));
+  }
+}
+.peck {
+  animation: peck 2.2s ease-in-out infinite;
+}
+@keyframes peck {
+  0%,
+  60%,
+  100% {
+    transform: rotate(0);
+  }
+  70% {
+    transform: rotate(14deg);
+  }
+  80% {
+    transform: rotate(0);
+  }
+  88% {
+    transform: rotate(10deg);
+  }
+}
 .v-shadow {
   fill: rgba(0, 0, 0, 0.3);
 }
@@ -407,8 +578,13 @@ const STARS = Array.from({ length: 26 }, (_, i) => {
 }
 :global(html.game-still) .shooting,
 :global(html.game-still) .vehicle,
+:global(html.game-still) .fly,
+:global(html.game-still) .stroll,
 :global(html.game-still) .ripple {
   display: none;
+}
+:global(html.game-still) .cyc6:first-of-type {
+  opacity: 1;
 }
 :global(html.game-still) .cyc8:first-child {
   opacity: 1;
@@ -419,8 +595,13 @@ const STARS = Array.from({ length: 26 }, (_, i) => {
   }
   .shooting,
   .vehicle,
+  .fly,
+  .stroll,
   .ripple {
     display: none;
+  }
+  .cyc6:first-of-type {
+    opacity: 1;
   }
   .cyc8:first-child {
     opacity: 1;

@@ -123,13 +123,9 @@ export const HUB_CROWDS: Record<string, ReadonlyArray<{ at: HubPoint; sprite: st
     { at: { x: 905, y: 445 }, sprite: 'bleue' },
   ],
   parc: [
-    { at: { x: 1150, y: 772 }, sprite: 'fillette' },
-    { at: { x: 1430, y: 802 }, sprite: 'garcon-bleu' },
-    { at: { x: 1260, y: 808 }, sprite: 'passante-verte' },
-    { at: { x: 1340, y: 792 }, sprite: 'fez' },
+    { at: { x: 1270, y: 808 }, sprite: 'passante-verte' },
     { at: { x: 1540, y: 802 }, sprite: 'bleue' },
-    { at: { x: 1215, y: 840 }, sprite: 'scout' },
-    { at: { x: 1300, y: 845 }, sprite: 'violette' },
+    { at: { x: 1345, y: 790 }, sprite: 'fez' },
     { at: { x: 1120, y: 832 }, sprite: 'idrissa' },
   ],
   universite: [
