@@ -12,6 +12,8 @@ export interface GameSettings {
   textSpeed: 1 | 2 | 3;
   /** Vitesse de marche du personnage : 1 lente, 2 normale, 3 rapide. */
   walkSpeed: 1 | 2 | 3;
+  /** La ville suit l'heure réelle (nuit, horaires d'ouverture, foule). */
+  realtimeWorld: boolean;
 }
 
 export const defaultGameSettings = (): GameSettings => ({
@@ -21,6 +23,7 @@ export const defaultGameSettings = (): GameSettings => ({
   fullscreen: false,
   textSpeed: 2,
   walkSpeed: 2,
+  realtimeWorld: true,
 });
 
 const level = (v: unknown, fallback: 1 | 2 | 3): 1 | 2 | 3 => (v === 1 || v === 2 || v === 3 ? v : fallback);
@@ -37,6 +40,7 @@ export function normalizeGameSettings(raw: unknown): GameSettings {
     fullscreen: s.fullscreen === true,
     textSpeed: level(s.textSpeed, base.textSpeed),
     walkSpeed: level(s.walkSpeed, base.walkSpeed),
+    realtimeWorld: typeof s.realtimeWorld === 'boolean' ? s.realtimeWorld : base.realtimeWorld,
   };
 }
 

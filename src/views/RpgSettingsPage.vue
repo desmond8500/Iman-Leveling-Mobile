@@ -93,6 +93,14 @@
                   </span>
                   <input v-model="animOn" type="checkbox" class="switch" />
                 </label>
+                <label class="row">
+                  <ion-icon :icon="timeOutline" class="row-icon" aria-hidden="true" />
+                  <span class="row-label">
+                    Ville à l’heure réelle
+                    <small>Nuit, horaires d’ouverture et foule suivent ton heure</small>
+                  </span>
+                  <input v-model="draft.realtimeWorld" type="checkbox" class="switch" />
+                </label>
               </template>
 
               <template v-else>
@@ -178,6 +186,7 @@ import {
   refreshOutline,
   settingsSharp,
   sparklesOutline,
+  timeOutline,
   volumeHighOutline,
   volumeMediumOutline,
   volumeMuteOutline,

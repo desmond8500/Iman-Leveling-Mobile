@@ -13,7 +13,7 @@ describe('réglages du jeu', () => {
     expect(normalizeGameSettings({ sfx: 42.6 }).sfx).toBe(43);
   });
   test('les réglages valides sont gardés', () => {
-    const s = { sfx: 0, vibration: false, animations: 'off', fullscreen: true, textSpeed: 3, walkSpeed: 1 };
+    const s = { sfx: 0, vibration: false, animations: 'off', fullscreen: true, textSpeed: 3, walkSpeed: 1, realtimeWorld: false };
     expect(normalizeGameSettings(s)).toEqual(s);
   });
   test('animations : « auto » suit l’appareil, « off » coupe toujours', () => {

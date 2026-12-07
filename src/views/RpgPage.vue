@@ -8,6 +8,17 @@
             <div ref="stageEl" class="stage">
               <img class="city" :src="cityBg" alt="" decoding="async" />
               <svg class="layer" :viewBox="`0 0 ${HUB_W} ${HUB_H}`" role="group" aria-label="Ville du parcours">
+                <defs>
+                  <radialGradient id="lampGlow">
+                    <stop offset="0" stop-color="#ffe9a8" stop-opacity="0.95" />
+                    <stop offset="0.35" stop-color="#ffc864" stop-opacity="0.45" />
+                    <stop offset="1" stop-color="#ffb040" stop-opacity="0" />
+                  </radialGradient>
+                  <radialGradient id="winGlow">
+                    <stop offset="0" stop-color="#ffe2a0" stop-opacity="0.9" />
+                    <stop offset="1" stop-color="#ffb84a" stop-opacity="0.15" />
+                  </radialGradient>
+                </defs>
                 <g v-for="b in HUB_BUILDINGS" :key="b.id" class="building" :class="[stateOf(b), { selected: selectedId === b.id }]">
                   <rect
                     :x="b.hit.x"
@@ -23,19 +34,21 @@
                     @keydown.enter.prevent="select(b.id)"
                     @keydown.space.prevent="select(b.id)"
                   />
-                  <g :transform="`translate(${b.sign.x} ${b.sign.y})`" class="badge" aria-hidden="true">
-                    <template v-if="stateOf(b) === 'open'">
-                      <circle r="17" class="b-open" />
-                      <text y="7" class="b-text">!</text>
-                    </template>
-                    <template v-else-if="stateOf(b) === 'cleared'">
-                      <circle r="15" class="b-done" />
-                      <text y="6" class="b-text small">✓</text>
-                    </template>
-                    <template v-else-if="stateOf(b) === 'locked'">
-                      <circle r="15" class="b-lock" />
-                      <text y="6" class="b-text small">🔒</text>
-                    </template>
+                </g>
+
+                <!-- Les passants : leur nombre suit l'heure (mosquée aux prières, parc le soir, rien la nuit) -->
+                <g class="crowd" aria-hidden="true">
+                  <g v-for="c in crowd" :key="c.key">
+                    <ellipse :cx="c.at.x" :cy="c.at.y" rx="18" ry="5" class="shadow" />
+                    <CharacterSprite
+                      :id="c.sprite"
+                      anim="turned"
+                      :facing="c.facing"
+                      :phase="c.phase"
+                      :px="CROWD_PX"
+                      :x="c.at.x - 8 * CROWD_PX"
+                      :y="c.at.y - 24.5 * CROWD_PX"
+                    />
                   </g>
                 </g>
 
@@ -72,6 +85,40 @@
                   <ellipse :cx="pos.x" :cy="pos.y" rx="22" ry="7" class="shadow" />
                   <CharacterSprite :id="avatar.id" :anim="walking ? 'walk' : 'idle'" :facing="facing" :px="PX" :x="pos.x - 8 * PX" :y="pos.y - 24.5 * PX" />
                 </g>
+
+                <!-- Lumière de l'heure : voile de couleur, lampadaires et fenêtres allumés le soir -->
+                <g class="lights" aria-hidden="true">
+                  <rect :width="HUB_W" :height="HUB_H" :fill="city.tint.color" :opacity="city.tint.opacity" class="tint" />
+                  <g v-if="city.lampsOn" class="glow">
+                    <template v-for="(wins, id) in HUB_WINDOWS" :key="id">
+                      <template v-if="city.buildings[id]?.open">
+                        <rect v-for="(w, i) in wins" :key="i" :x="w.x" :y="w.y" :width="w.w" :height="w.h" rx="6" fill="url(#winGlow)" />
+                      </template>
+                    </template>
+                    <circle v-for="(l, i) in HUB_LAMPS" :key="i" :cx="l.x" :cy="l.y" r="48" fill="url(#lampGlow)" />
+                  </g>
+                </g>
+
+                <g v-for="b in HUB_BUILDINGS" :key="`badge-${b.id}`">
+                  <g v-if="closed(b)" :transform="`translate(${b.sign.x} ${b.sign.y})`" class="badge" aria-hidden="true">
+                    <rect x="-34" y="-14" width="68" height="28" rx="14" class="b-closed" />
+                    <text y="5" class="b-text closed-text">Fermé</text>
+                  </g>
+                  <g v-else :transform="`translate(${b.sign.x} ${b.sign.y})`" class="badge" aria-hidden="true">
+                    <template v-if="stateOf(b) === 'open'">
+                      <circle r="17" class="b-open" />
+                      <text y="7" class="b-text">!</text>
+                    </template>
+                    <template v-else-if="stateOf(b) === 'cleared'">
+                      <circle r="15" class="b-done" />
+                      <text y="6" class="b-text small">✓</text>
+                    </template>
+                    <template v-else-if="stateOf(b) === 'locked'">
+                      <circle r="15" class="b-lock" />
+                      <text y="6" class="b-text small">🔒</text>
+                    </template>
+                  </g>
+                </g>
               </svg>
             </div>
           </div>
@@ -81,6 +128,7 @@
           <button type="button" class="quest" @click="focusQuest">
             <span class="q-mark" aria-hidden="true">!</span>
             <span class="q-text">
+              <small class="clock">{{ clockText }}</small>
               <strong>Quête principale</strong>
               <span>{{ questText }}</span>
             </span>
@@ -102,7 +150,13 @@
               </button>
             </header>
 
-            <template v-if="panel === 'building' && selected">
+            <template v-if="panel === 'building' && selected && closed(selected)">
+              <p v-if="selectedPlace" class="sub">{{ selectedPlace.emoji }} {{ selectedPlace.title }}</p>
+              <p class="text">🌙 {{ closedText(selected) }}</p>
+              <p class="meta">Tu peux couper la ville à l’heure réelle dans les paramètres du jeu (Graphismes).</p>
+            </template>
+
+            <template v-else-if="panel === 'building' && selected">
               <p v-if="selectedPlace" class="sub">{{ selectedPlace.emoji }} {{ selectedPlace.title }}</p>
               <p class="text">{{ selectedPlace ? selectedPlace.intro : selected.text }}</p>
               <p v-if="selectedPlace" class="meta">{{ stateLabel(selected) }}</p>
@@ -179,8 +233,8 @@ let lastPos: HubPoint | null = null;
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { IonContent, IonIcon, IonPage } from '@ionic/vue';
 import { book, chevronForward, close as closeIcon, enterOutline, footsteps, map, person, star, trophy } from 'ionicons/icons';
 import CharacterSprite from '@/components/CharacterSprite.vue';
@@ -190,10 +244,37 @@ import GameTopBar from '@/components/game/GameTopBar.vue';
 import LibraryPanel from '@/components/game/LibraryPanel.vue';
 import WorldMapPanel from '@/components/game/WorldMapPanel.vue';
 import { useWalker } from '@/composables/useWalker';
-import { buildingOfPlace, HUB_BUILDINGS, HUB_H, HUB_IMAM, HUB_PLAZA, HUB_W, hubPath, sceneOf, type HubBuilding } from '@/data/hub';
+import {
+  buildingOfPlace,
+  HUB_BUILDINGS,
+  HUB_CROWDS,
+  HUB_FOCUS,
+  HUB_H,
+  HUB_IMAM,
+  HUB_LAMPS,
+  HUB_PLAZA,
+  HUB_W,
+  HUB_WINDOWS,
+  hubPath,
+  sceneOf,
+  type HubBuilding,
+} from '@/data/hub';
 import { IMAM } from '@/data/npcs';
 import { playSfx } from '@/services/sfx';
 import { useAvatarStore } from '@/stores/avatar';
+import { useGameSettingsStore } from '@/stores/gameSettings';
+import { useSettingsStore } from '@/stores/settings';
+import {
+  cityState,
+  DEFAULT_PRAYER_TIMES,
+  formatHour,
+  hourOf,
+  PERIOD_LABELS,
+  PRAYER_LABELS,
+  type CityPrayerTimes,
+  type Crowd,
+} from '@/utils/cityTime';
+import { computePrayerTimes } from '@/utils/prayerTimes';
 import { useProgressStore } from '@/stores/progress';
 import { useRpgStore } from '@/stores/rpg';
 import { placeClearedCount, type PlaceStatus } from '@/utils/rpg';
@@ -205,6 +286,7 @@ type TalkNode = 'root' | 'learn' | 'mission' | 'bye';
 type BuildingState = PlaceStatus | 'link';
 const PX = 3.3;
 const IMAM_PX = 3.5;
+const CROWD_PX = 3.1;
 /** Vitesse de marche dans la ville, en pixels de l'image par seconde. */
 const SPEED = 260;
 const STATUS_TEXT: Record<PlaceStatus, string> = { open: 'En cours', cleared: 'Terminé', locked: 'Verrouillé' };
@@ -213,6 +295,9 @@ const store = useRpgStore();
 const avatar = useAvatarStore();
 const progress = useProgressStore();
 const router = useRouter();
+const route = useRoute();
+const game = useGameSettingsStore();
+const settings = useSettingsStore();
 
 const viewport = ref<HTMLElement | null>(null);
 const stageEl = ref<HTMLElement | null>(null);
@@ -222,6 +307,65 @@ const shelf = ref('coran');
 const talkNode = ref<TalkNode | null>(null);
 
 const { pos, walking, facing, walk, place: teleport } = useWalker(lastPos ?? HUB_PLAZA);
+
+// --- L'heure de la ville ---
+const now = ref(new Date());
+const clockTimer = window.setInterval(() => (now.value = new Date()), 60_000);
+onBeforeUnmount(() => window.clearInterval(clockTimer));
+
+/** Heure affichée ; « ?heure=22.5 » dans l'adresse force une heure (pour essayer). */
+const hourNow = computed(() => {
+  const forced = Number.parseFloat(String(route.query.heure ?? ''));
+  return Number.isFinite(forced) && forced >= 0 && forced < 24 ? forced : hourOf(now.value);
+});
+/** Heures de prière du jour, si l'application connaît la position ; sinon des heures moyennes. */
+const prayerHours = computed<CityPrayerTimes>(() => {
+  if (!settings.location) return DEFAULT_PRAYER_TIMES;
+  const t = computePrayerTimes(now.value, settings.location, { method: settings.prayerMethod });
+  const h = (d: Date | null, fallback: number) => (d ? hourOf(d) : fallback);
+  return {
+    fajr: h(t.fajr, DEFAULT_PRAYER_TIMES.fajr),
+    sunrise: h(t.sunrise, DEFAULT_PRAYER_TIMES.sunrise),
+    dhuhr: h(t.dhuhr, DEFAULT_PRAYER_TIMES.dhuhr),
+    asr: h(t.asr, DEFAULT_PRAYER_TIMES.asr),
+    maghrib: h(t.maghrib, DEFAULT_PRAYER_TIMES.maghrib),
+    isha: h(t.isha, DEFAULT_PRAYER_TIMES.isha),
+  };
+});
+/** État de la ville ; ville à l'heure réelle coupée = grand jour, tout ouvert. */
+const city = computed(() => cityState(game.data.realtimeWorld ? hourNow.value : 11, prayerHours.value));
+
+const clockText = computed(() => {
+  const h = hourNow.value;
+  const hh = `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60) % 60).padStart(2, '0')}`;
+  if (!game.data.realtimeWorld) return `☀️ ${hh}`;
+  const icon = city.value.period === 'night' || city.value.period === 'evening' ? '🌙' : city.value.period === 'day' ? '☀️' : '🌅';
+  const prayer = city.value.prayer ? ` · Prière de ${PRAYER_LABELS[city.value.prayer]}` : '';
+  return `${icon} ${hh} · ${PERIOD_LABELS[city.value.period]}${prayer}`;
+});
+
+const SIZE: Record<Crowd, number> = { empty: 0, few: 2, full: 99 };
+/** Passants visibles maintenant. */
+const crowd = computed(() =>
+  Object.entries(HUB_CROWDS).flatMap(([where, people]) => {
+    const level = where === 'rue' ? city.value.street : (city.value.buildings[where]?.crowd ?? 'empty');
+    const n = where === 'rue' && level !== 'empty' ? people.length : SIZE[level];
+    return people.slice(0, n).map((p, i) => ({
+      key: `${where}-${i}`,
+      at: p.at,
+      sprite: p.sprite,
+      phase: i,
+      facing: (where === 'parc' || where === 'rue' ? (i % 2 ? 1 : -1) : p.at.x < (HUB_FOCUS[where] ?? 607) ? 1 : -1) as 1 | -1,
+    }));
+  }),
+);
+
+const closed = (b: HubBuilding) => city.value.buildings[b.id]?.open === false;
+function closedText(b: HubBuilding) {
+  const t = city.value.buildings[b.id];
+  const when = t?.opens !== undefined ? ` Ouvert de ${formatHour(t.opens)} à ${formatHour(t.closes ?? 0)}.` : '';
+  return `${b.label} : fermé pour le moment, il n'y a personne.${when}`;
+}
 
 const percent = computed(() => (store.totals.total ? Math.round((store.totals.done / store.totals.total) * 100) : 0));
 const xpPct = computed(() => {
@@ -260,7 +404,9 @@ const questText = computed(() => {
   if (meetImam.value) return `Parle à l'${IMAM.name} devant la mosquée.`;
   if (store.finished) return 'Parcours terminé ! Tu peux revisiter chaque lieu.';
   if (!store.current || !questBuilding.value) return 'Explore la ville.';
-  return `Va au ${questBuilding.value.label} : ${store.current.title.toLowerCase()}`;
+  const b = questBuilding.value;
+  const shut = closed(b) ? ` (fermé, ouvre à ${formatHour(city.value.buildings[b.id]?.opens ?? 0)})` : '';
+  return `Va au ${b.label}${shut} : ${store.current.title.toLowerCase()}`;
 });
 
 const sheetTitle = computed(() => (panel.value === 'quests' ? 'Quêtes' : (selected.value?.label ?? '')));
@@ -293,6 +439,13 @@ const talkView = computed<{ text: string; choices: DialogueChoice[]; mood: 'neut
       }
       const b = questBuilding.value;
       const p = store.current;
+      if (b && p && closed(b)) {
+        return {
+          text: `Ta mission t'attend au ${b.label}, mais il est fermé à cette heure-ci. Reviens à partir de ${formatHour(city.value.buildings[b.id]?.opens ?? 0)}, in cha Allah.`,
+          mood: 'neutral',
+          choices: [{ id: 'root', label: "D'accord" }],
+        };
+      }
       return {
         text: b && p ? `Ta mission : va au ${b.label}. ${p.intro}` : 'Explore la ville, je te confierai bientôt une mission.',
         mood: 'neutral',
@@ -375,7 +528,7 @@ function select(id: string) {
   selectedId.value = id;
   playSfx('tap');
   follow(b.door, true);
-  if (!b.place) {
+  if (!b.place && !closed(b)) {
     void visit(b);
     return;
   }
@@ -802,6 +955,33 @@ onMounted(async () => {
   text-decoration: underline;
 }
 
+
+
+/* Lumière de l'heure */
+.lights,
+.crowd {
+  pointer-events: none;
+}
+.tint {
+  mix-blend-mode: multiply;
+  transition: opacity 1.5s ease, fill 1.5s ease;
+}
+.glow {
+  mix-blend-mode: screen;
+}
+.b-closed {
+  fill: #3a4660;
+  stroke: #ffffff;
+  stroke-width: 3;
+}
+.b-text.closed-text {
+  font-size: 15px;
+}
+.clock {
+  color: #4c6a58;
+  font-size: 11px;
+  font-weight: 800;
+}
 
 /* L'imam : bulle « ! » au-dessus de lui */
 .imam {
