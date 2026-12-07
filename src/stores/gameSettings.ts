@@ -23,8 +23,8 @@ export const useGameSettingsStore = defineStore('gameSettings', () => {
     document.documentElement.classList.toggle('game-animate', data.value.animations === 'on');
     const doc = document as Document & { fullscreenElement?: Element | null };
     try {
-      if (data.value.fullscreen && !doc.fullscreenElement) void document.documentElement.requestFullscreen?.().catch(() => undefined);
-      if (!data.value.fullscreen && doc.fullscreenElement) void document.exitFullscreen?.().catch(() => undefined);
+      if (data.value.display === 'fullscreen' && !doc.fullscreenElement) void document.documentElement.requestFullscreen?.().catch(() => undefined);
+      if (data.value.display === 'window' && doc.fullscreenElement) void document.exitFullscreen?.().catch(() => undefined);
     } catch {
       /* plein écran indisponible */
     }

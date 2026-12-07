@@ -13,8 +13,13 @@ describe('réglages du jeu', () => {
     expect(normalizeGameSettings({ sfx: 42.6 }).sfx).toBe(43);
   });
   test('les réglages valides sont gardés', () => {
-    const s = { sfx: 0, vibration: false, animations: 'off', fullscreen: true, textSpeed: 3, walkSpeed: 1, realtimeWorld: false };
+    const s = { sfx: 0, vibration: false, animations: 'off', fullscreen: true, display: 'fullscreen', tips: false, textSpeed: 3, walkSpeed: 1, realtimeWorld: false };
     expect(normalizeGameSettings(s)).toEqual(s);
+  });
+  test('les anciennes sauvegardes « plein écran » passent au mode d’affichage', () => {
+    expect(normalizeGameSettings({ fullscreen: true }).display).toBe('fullscreen');
+    expect(normalizeGameSettings({}).display).toBe('auto');
+    expect(normalizeGameSettings({ display: 'window' }).fullscreen).toBe(false);
   });
   test('animations : « auto » suit l’appareil, « off » coupe toujours', () => {
     expect(animationsOff('auto', true)).toBe(true);

@@ -67,7 +67,7 @@
           </div>
 
           <footer class="footer">
-            <p class="tip">
+            <p v-if="game.data.tips" class="tip">
               <span class="bulb" aria-hidden="true">💡</span>
               <span>
                 <strong>Conseil :</strong>
@@ -98,6 +98,7 @@ import CharacterSprite from '@/components/CharacterSprite.vue';
 import { CARD_THEMES, CHARACTER_BIOS, characterCard, type CharacterBio } from '@/data/characters';
 import { buzz, playSfx } from '@/services/sfx';
 import { useAvatarStore } from '@/stores/avatar';
+import { useGameSettingsStore } from '@/stores/gameSettings';
 import { AVATARS, PLAYER_NAME_MAX, sanitizePlayerName } from '@/utils/avatar';
 import logoUrl from '@/assets/parcours-logo.webp';
 import selectBg from '@/assets/select-bg.webp';
@@ -117,6 +118,7 @@ const ICONS: Record<CharacterBio['traits'][number]['icon'], string> = {
 };
 
 const avatar = useAvatarStore();
+const game = useGameSettingsStore();
 const router = useRouter();
 
 const index = ref(0);

@@ -1,5 +1,7 @@
 /** Réglages propres au jeu du Parcours (indépendants des réglages de l'application). */
 export type AnimationMode = 'auto' | 'on' | 'off';
+/** Plein écran, fenêtré, ou laissé au choix de l'appareil. */
+export type DisplayMode = 'fullscreen' | 'window' | 'auto';
 
 export interface GameSettings {
   /** Volume des effets sonores, de 0 à 100 (0 = muet). */
@@ -7,7 +9,11 @@ export interface GameSettings {
   vibration: boolean;
   /** auto = suit le réglage « réduire les animations » de l'appareil. */
   animations: AnimationMode;
+  /** Vrai si le mode d'affichage est « plein écran » (gardé pour les anciennes sauvegardes). */
   fullscreen: boolean;
+  display: DisplayMode;
+  /** Afficher les astuces et conseils du jeu. */
+  tips: boolean;
   /** Vitesse d'écriture des dialogues : 1 lente, 2 normale, 3 rapide. */
   textSpeed: 1 | 2 | 3;
   /** Vitesse de marche du personnage : 1 lente, 2 normale, 3 rapide. */
@@ -21,6 +27,8 @@ export const defaultGameSettings = (): GameSettings => ({
   vibration: true,
   animations: 'auto',
   fullscreen: false,
+  display: 'auto',
+  tips: true,
   textSpeed: 2,
   walkSpeed: 2,
   realtimeWorld: true,
@@ -33,11 +41,15 @@ export function normalizeGameSettings(raw: unknown): GameSettings {
   const base = defaultGameSettings();
   if (typeof raw !== 'object' || raw === null) return base;
   const s = raw as Partial<Record<keyof GameSettings, unknown>>;
+  const display: DisplayMode =
+    s.display === 'fullscreen' || s.display === 'window' || s.display === 'auto' ? s.display : s.fullscreen === true ? 'fullscreen' : 'auto';
   return {
     sfx: typeof s.sfx === 'number' && Number.isFinite(s.sfx) ? Math.round(Math.min(100, Math.max(0, s.sfx))) : base.sfx,
     vibration: typeof s.vibration === 'boolean' ? s.vibration : base.vibration,
     animations: s.animations === 'on' || s.animations === 'off' || s.animations === 'auto' ? s.animations : base.animations,
-    fullscreen: s.fullscreen === true,
+    fullscreen: display === 'fullscreen',
+    display,
+    tips: typeof s.tips === 'boolean' ? s.tips : base.tips,
     textSpeed: level(s.textSpeed, base.textSpeed),
     walkSpeed: level(s.walkSpeed, base.walkSpeed),
     realtimeWorld: typeof s.realtimeWorld === 'boolean' ? s.realtimeWorld : base.realtimeWorld,
