@@ -32,6 +32,9 @@
                   />
                 </g>
 
+                <!-- Arbres et drapeaux qui ondulent dans le vent -->
+                <CityAmbience layer="back" :background="hubBackground(background)" :night="background === 'nuit'" :lit="lit" />
+
                 <!-- Les passants : leur nombre suit l'heure (mosquée aux prières, parc le soir, rien la nuit) -->
                 <g class="crowd" aria-hidden="true">
                   <g v-for="c in crowd" :key="c.key">
@@ -88,6 +91,9 @@
                   </template>
                 </g>
 
+                <!-- Étoiles, lune, lampadaires et fontaine -->
+                <CityAmbience layer="front" :background="hubBackground(background)" :night="background === 'nuit'" :lit="lit" />
+
                 <g v-for="b in HUB_BUILDINGS" :key="`badge-${b.id}`" class="sign-wrap">
                   <image :href="hubSign(b.id)" :x="b.sign.x - 95" :y="b.sign.y - 28" width="190" height="56" class="sign" />
                   <g v-if="closed(b)" :transform="`translate(${b.sign.x + 128} ${b.sign.y - 22})`" class="badge" aria-hidden="true">
@@ -110,6 +116,11 @@
                   </g>
                 </g>
               </svg>
+
+              <!-- Feuilles emportées par le vent -->
+              <div class="leaves" :class="{ dusk: dark }" aria-hidden="true">
+                <span v-for="l in LEAVES" :key="l.id" class="leaf" :style="l.style"><i /></span>
+              </div>
             </div>
           </div>
 
@@ -254,6 +265,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { IonContent, IonIcon, IonPage } from '@ionic/vue';
 import { chevronForward, close as closeIcon, enterOutline, footsteps, star } from 'ionicons/icons';
 import CharacterSprite from '@/components/CharacterSprite.vue';
+import CityAmbience from '@/components/game/CityAmbience.vue';
 import GameDialogue from '@/components/game/GameDialogue.vue';
 import type { DialogueChoice } from '@/utils/dialogue';
 import GameTopBar from '@/components/game/GameTopBar.vue';
@@ -320,6 +332,21 @@ const { city, background, clockText } = useCityClock();
 const prevBackground = ref<HubBackground | null>(null);
 watch(background, (_now, before) => (prevBackground.value = before));
 const dark = computed(() => city.value.period === 'night' || city.value.period === 'evening');
+/** Lampadaires allumés : au crépuscule et la nuit. */
+const lit = computed(() => background.value === 'nuit' || background.value === 'crepuscule');
+
+/** Feuilles qui traversent la ville, poussées par le vent (positions et rythmes variés). */
+const LEAVES = Array.from({ length: 12 }, (_, i) => ({
+  id: i,
+  style: {
+    top: `${8 + ((i * 37) % 80)}%`,
+    animationDuration: `${9 + (i % 5) * 2.2}s`,
+    animationDelay: `${-i * 1.7}s`,
+    '--sway': `${18 + (i % 4) * 10}px`,
+    '--hue': `${(i % 3) * 18}deg`,
+    '--size': `${10 + (i % 3) * 4}px`,
+  },
+}));
 
 const SIZE: Record<Crowd, number> = { empty: 0, few: 2, full: 99 };
 /** Passants visibles maintenant. */
@@ -1016,6 +1043,65 @@ onMounted(async () => {
 }
 
 
+
+/* Feuilles au vent : elles entrent par la gauche et ressortent à droite en tourbillonnant */
+.leaves {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: inline-size;
+}
+.leaf {
+  position: absolute;
+  left: -4%;
+  animation: blow 12s linear infinite;
+}
+.leaf i {
+  display: block;
+  width: var(--size);
+  height: calc(var(--size) * 0.6);
+  border-radius: 0 100% 0 100%;
+  background: linear-gradient(135deg, #9be35a, #3f9e2e);
+  filter: hue-rotate(var(--hue)) drop-shadow(0 2px 1px rgba(0, 0, 0, 0.25));
+  animation: flutter 1.6s ease-in-out infinite alternate;
+}
+.leaves.dusk .leaf i {
+  filter: hue-rotate(var(--hue)) brightness(0.55);
+}
+@keyframes blow {
+  0% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(28cqw, var(--sway));
+  }
+  50% {
+    transform: translate(55cqw, calc(var(--sway) * -0.6));
+  }
+  75% {
+    transform: translate(82cqw, var(--sway));
+  }
+  100% {
+    transform: translate(110cqw, calc(var(--sway) * 1.6));
+  }
+}
+@keyframes flutter {
+  from {
+    transform: rotate(-35deg) scaleX(1);
+  }
+  to {
+    transform: rotate(160deg) scaleX(0.45);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .leaves {
+    display: none;
+  }
+}
+:global(html.game-still) .leaves {
+  display: none;
+}
 
 /* Moments de la journée : fondu entre deux fonds, façades éteintes des bâtiments fermés */
 .crowd,
