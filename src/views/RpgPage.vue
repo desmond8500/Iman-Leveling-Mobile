@@ -62,6 +62,7 @@
                   @keydown.space.prevent="talkToImam"
                 >
                   <rect :x="HUB_IMAM.x - 40" :y="HUB_IMAM.y - 125" width="80" height="132" class="hit" rx="18" />
+                  <ellipse :cx="HUB_IMAM.x" :cy="HUB_IMAM.y" rx="24" ry="7" class="shadow" />
                   <CharacterSprite
                     :id="IMAM.id"
                     anim="turned"
@@ -70,10 +71,9 @@
                     :x="HUB_IMAM.x - 8 * IMAM_PX"
                     :y="HUB_IMAM.y - 24.5 * IMAM_PX"
                   />
-                  <g :transform="`translate(${HUB_IMAM.x + 26} ${HUB_IMAM.y - 128}) scale(1.3)`" class="badge" aria-hidden="true">
+                  <g :transform="`translate(${HUB_IMAM.x + 30} ${HUB_IMAM.y - 132})`" class="badge" aria-hidden="true">
                     <g class="bob">
-                      <path d="M-17 -17 H17 V10 H5 L0 18 L-5 10 H-17 Z" class="speech-mark" />
-                      <text y="6" class="b-text dark">!</text>
+                      <image :href="uiArt('bulle-exclamation')" x="-24" y="-24" width="48" height="47" />
                     </g>
                   </g>
                 </g>
@@ -116,11 +116,6 @@
                   </g>
                 </g>
               </svg>
-
-              <!-- Feuilles emportées par le vent -->
-              <div class="leaves" :class="{ dusk: dark }" aria-hidden="true">
-                <span v-for="l in LEAVES" :key="l.id" class="leaf" :style="l.style"><i /></span>
-              </div>
             </div>
           </div>
 
@@ -306,7 +301,7 @@ const PX = 4.5;
 const IMAM_PX = 4.6;
 const CROWD_PX = 4.2;
 /** PNJ de la planche de la ville : leur ombre est déjà dessinée. */
-const OWN_SHADOW = new Set(['imam-ahmed', 'passant-costume', 'passante-rose', 'garcon-bleu', 'passante-verte', 'vendeur']);
+const OWN_SHADOW = new Set(['passant-costume', 'passante-rose', 'garcon-bleu', 'passante-verte', 'vendeur']);
 /** Vitesse de marche dans la ville, en pixels de l'image par seconde. */
 const SPEED = 360;
 const STATUS_TEXT: Record<PlaceStatus, string> = { open: 'En cours', cleared: 'Terminé', locked: 'Verrouillé' };
@@ -335,18 +330,6 @@ const dark = computed(() => city.value.period === 'night' || city.value.period =
 /** Lampadaires allumés : au crépuscule et la nuit. */
 const lit = computed(() => background.value === 'nuit' || background.value === 'crepuscule');
 
-/** Feuilles qui traversent la ville, poussées par le vent (positions et rythmes variés). */
-const LEAVES = Array.from({ length: 12 }, (_, i) => ({
-  id: i,
-  style: {
-    top: `${8 + ((i * 37) % 80)}%`,
-    animationDuration: `${9 + (i % 5) * 2.2}s`,
-    animationDelay: `${-i * 1.7}s`,
-    '--sway': `${18 + (i % 4) * 10}px`,
-    '--hue': `${(i % 3) * 18}deg`,
-    '--size': `${10 + (i % 3) * 4}px`,
-  },
-}));
 
 const SIZE: Record<Crowd, number> = { empty: 0, few: 2, full: 99 };
 /** Passants visibles maintenant. */
@@ -1043,65 +1026,6 @@ onMounted(async () => {
 }
 
 
-
-/* Feuilles au vent : elles entrent par la gauche et ressortent à droite en tourbillonnant */
-.leaves {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  container-type: inline-size;
-}
-.leaf {
-  position: absolute;
-  left: -4%;
-  animation: blow 12s linear infinite;
-}
-.leaf i {
-  display: block;
-  width: var(--size);
-  height: calc(var(--size) * 0.6);
-  border-radius: 0 100% 0 100%;
-  background: linear-gradient(135deg, #9be35a, #3f9e2e);
-  filter: hue-rotate(var(--hue)) drop-shadow(0 2px 1px rgba(0, 0, 0, 0.25));
-  animation: flutter 1.6s ease-in-out infinite alternate;
-}
-.leaves.dusk .leaf i {
-  filter: hue-rotate(var(--hue)) brightness(0.55);
-}
-@keyframes blow {
-  0% {
-    transform: translate(0, 0);
-  }
-  25% {
-    transform: translate(28cqw, var(--sway));
-  }
-  50% {
-    transform: translate(55cqw, calc(var(--sway) * -0.6));
-  }
-  75% {
-    transform: translate(82cqw, var(--sway));
-  }
-  100% {
-    transform: translate(110cqw, calc(var(--sway) * 1.6));
-  }
-}
-@keyframes flutter {
-  from {
-    transform: rotate(-35deg) scaleX(1);
-  }
-  to {
-    transform: rotate(160deg) scaleX(0.45);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .leaves {
-    display: none;
-  }
-}
-:global(html.game-still) .leaves {
-  display: none;
-}
 
 /* Moments de la journée : fondu entre deux fonds, façades éteintes des bâtiments fermés */
 .crowd,

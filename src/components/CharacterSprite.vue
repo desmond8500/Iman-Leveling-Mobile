@@ -11,7 +11,7 @@
     :aria-label="label"
     :aria-hidden="label ? undefined : 'true'"
   >
-    <image v-if="portrait" :href="set.portrait" width="100" height="100" />
+    <image v-if="portrait" :href="(mood && set.moods?.[mood]) || set.portrait" width="100" height="100" />
     <g v-else :transform="mirrored ? `translate(${set.w} 0) scale(-1 1)` : undefined">
       <template v-if="anim === 'walk' && dirFrames">
         <image v-for="(src, i) in dirFrames" :key="src" class="f4" :style="{ animationDelay: `calc(var(--d) - ${i * 0.13}s)` }" :href="src" :width="set.w" :height="set.h" />
@@ -37,7 +37,9 @@ import { spriteSet, type Heading } from '@/data/characters';
 const props = withDefaults(
   defineProps<{
     id: string;
-    anim?: 'idle' | 'walk' | 'happy' | 'back' | 'turned';
+    anim?: 'idle' | 'walk' | 'happy' | 'back' | 'turned' | 'talk';
+    /** Expression du portrait (PNJ qui en ont plusieurs). */
+    mood?: 'heureux' | 'reflechi' | 'surpris' | 'inquiet' | 'sourire';
     px?: number;
     facing?: 1 | -1;
     phase?: number;
@@ -47,7 +49,7 @@ const props = withDefaults(
     /** Direction de la marche (héros) ; sinon gauche ou droite selon `facing`. */
     heading?: Heading;
   }>(),
-  { anim: 'idle', px: 3, facing: 1, phase: 0, label: undefined, portrait: false, size: undefined, heading: undefined },
+  { anim: 'idle', px: 3, facing: 1, phase: 0, label: undefined, portrait: false, size: undefined, heading: undefined, mood: undefined },
 );
 
 const set = computed(() => spriteSet(props.id));
@@ -59,6 +61,8 @@ const frame = computed(() => {
       return set.value.back;
     case 'turned':
       return set.value.turned;
+    case 'talk':
+      return set.value.talk ?? set.value.idle;
     default:
       return set.value.idle;
   }
@@ -88,6 +92,7 @@ const h = computed(() => (props.portrait ? (props.size ?? 16 * props.px) : 25 * 
   transform-box: fill-box;
 }
 .idle .body,
+.talk .body,
 .turned .body {
   transform-origin: 50% 100%;
   animation: breathe 2.4s ease-in-out infinite;

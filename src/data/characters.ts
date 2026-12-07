@@ -51,11 +51,32 @@ export interface SpriteSet {
   portrait: string;
   /** Marche dans les quatre directions, quatre images chacune (héros seulement). */
   walkDirs?: Record<Heading, string[]>;
+  /** Pose quand le personnage parle (PNJ de la planche des personnages secondaires). */
+  talk?: string;
+  /** Portraits selon l'humeur (PNJ de la planche des personnages secondaires). */
+  moods?: Partial<Record<'heureux' | 'reflechi' | 'surpris' | 'inquiet' | 'sourire', string>>;
 }
 
 /** Images d'un personnage jouable ou d'un PNJ, selon son identifiant. */
 export function spriteSet(id: string): SpriteSet {
   const npc = (pose: string) => NPC_FILES[`../assets/npcs/${id}-${pose}.webp`];
+  if (npc('attendre')) {
+    // Personnages secondaires : vues, poses d'action et expressions ; marche dessinée vers la droite.
+    const walk = [0, 1, 2, 3].map((i) => npc(`walk-${i}`));
+    return {
+      w: NPC_W,
+      h: NPC_H,
+      idle: npc('front'),
+      walk: [walk[0], walk[2]],
+      turned: npc('three'),
+      turnedFaces: -1,
+      back: npc('back') ?? npc('front'),
+      happy: npc('attendre'),
+      portrait: npc('portrait'),
+      talk: npc('parler'),
+      moods: { heureux: npc('heureux'), reflechi: npc('reflechi'), surpris: npc('surpris'), inquiet: npc('inquiet'), sourire: npc('sourire') },
+    };
+  }
   if (npc('front')) {
     return {
       w: NPC_W,

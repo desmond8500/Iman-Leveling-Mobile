@@ -113,7 +113,7 @@ export function hubPath(from: HubPoint, to: HubPoint): HubPoint[] {
 /** Passants de la ville : où ils se tiennent (pieds) et qui ils sont, par lieu. */
 export const HUB_CROWDS: Record<string, ReadonlyArray<{ at: HubPoint; sprite: string }>> = {
   mosquee: [
-    { at: { x: 705, y: 395 }, sprite: 'vieil-homme' },
+    { at: { x: 705, y: 395 }, sprite: 'bailo' },
     { at: { x: 970, y: 395 }, sprite: 'kufi' },
     { at: { x: 745, y: 418 }, sprite: 'fez' },
     { at: { x: 930, y: 418 }, sprite: 'turban' },
@@ -130,18 +130,19 @@ export const HUB_CROWDS: Record<string, ReadonlyArray<{ at: HubPoint; sprite: st
     { at: { x: 1540, y: 802 }, sprite: 'bleue' },
     { at: { x: 1215, y: 840 }, sprite: 'scout' },
     { at: { x: 1300, y: 845 }, sprite: 'violette' },
-    { at: { x: 1120, y: 832 }, sprite: 'garcon' },
+    { at: { x: 1120, y: 832 }, sprite: 'idrissa' },
   ],
   universite: [
-    { at: { x: 360, y: 545 }, sprite: 'professeure' },
-    { at: { x: 485, y: 548 }, sprite: 'passant-costume' },
+    { at: { x: 470, y: 548 }, sprite: 'gardien' },
+    { at: { x: 360, y: 545 }, sprite: 'prof-youssef' },
+    { at: { x: 300, y: 560 }, sprite: 'prof-aicha' },
   ],
   bibliotheque: [
+    { at: { x: 1385, y: 528 }, sprite: 'bibliothecaire' },
     { at: { x: 1255, y: 528 }, sprite: 'docteur' },
-    { at: { x: 1385, y: 528 }, sprite: 'violette' },
   ],
   marche: [
-    { at: { x: 470, y: 852 }, sprite: 'vendeur' },
+    { at: { x: 470, y: 852 }, sprite: 'commercant' },
     { at: { x: 590, y: 822 }, sprite: 'livreur' },
   ],
   rue: [

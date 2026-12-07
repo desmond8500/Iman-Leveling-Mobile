@@ -52,8 +52,7 @@
                     <text :x="d.point.x + 17" :y="d.point.y - 38 * d.k + 3.5" class="okmark">✓</text>
                   </g>
                   <g v-else class="bubble-wrap">
-                    <circle :cx="d.point.x + 17" :cy="d.point.y - 38 * d.k" r="7" class="bubble" />
-                    <text :x="d.point.x + 17" :y="d.point.y - 38 * d.k + 4" class="qmark">!</text>
+                    <image :href="uiArt('bulle-exclamation')" :x="d.point.x + 8" :y="d.point.y - 38 * d.k - 10" width="20" height="20" />
                   </g>
                 </g>
 
@@ -116,6 +115,7 @@ import GameMinimap from '@/components/game/GameMinimap.vue';
 import type { Command } from '@/components/game/types';
 import { npcLook } from '@/data/sprites';
 import { npcSprite } from '@/data/npcs';
+import { uiArt } from '@/data/ui';
 import { useWalker } from '@/composables/useWalker';
 import { useAvatarStore } from '@/stores/avatar';
 import { useRpgStore } from '@/stores/rpg';

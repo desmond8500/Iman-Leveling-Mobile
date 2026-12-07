@@ -4,13 +4,13 @@
 
     <!-- Les personnages : le PNJ face à toi, toi de dos au premier plan -->
     <div class="actors" aria-hidden="true">
-      <CharacterSprite :id="sprite" :px="10" class="npc" :anim="mood === 'happy' ? 'happy' : 'idle'" />
+      <CharacterSprite :id="sprite" :px="10" class="npc" :anim="!finished ? 'talk' : mood === 'happy' ? 'happy' : 'idle'" />
       <CharacterSprite v-if="player" :id="player" anim="back" :px="14" class="me" />
     </div>
 
     <div class="talk">
       <section class="speech" @click="skip">
-        <span class="portrait" aria-hidden="true"><CharacterSprite :id="sprite" portrait :size="140" /></span>
+        <span class="portrait" aria-hidden="true"><CharacterSprite :id="sprite" portrait :size="140" :mood="mood === 'happy' ? 'heureux' : finished ? undefined : 'sourire'" /></span>
         <span class="name-tag">{{ name }}</span>
         <p class="sr">{{ text }}</p>
         <p class="line" aria-hidden="true">{{ shown }}<span v-if="!finished" class="caret">▌</span></p>
@@ -261,14 +261,22 @@ onBeforeUnmount(() => cancelAnimationFrame(frame));
   font-size: 13px;
 }
 .choice.on {
-  border-color: #e0a714;
-  background: linear-gradient(180deg, #fff3b0, #ffd86a);
+  border-color: #2f9a4a;
+  background: linear-gradient(180deg, #e4f9d2, #bfeaa0);
   box-shadow:
-    0 0 0 2px #fff5c4,
-    0 3px 0 #b07b00;
+    0 0 0 2px #dff7cc,
+    0 3px 0 #3f8a4a;
 }
 .choice.on .cursor {
-  color: #7a4d00;
+  color: #17683c;
+}
+.choice:active {
+  border-color: #146238;
+  background: linear-gradient(180deg, #3fc46e, #1f9a4a);
+  color: #ffffff;
+}
+.choice:active .cursor {
+  color: #ffffff;
 }
 .choice.muted:not(.on) {
   color: #4a5a52;

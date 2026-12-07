@@ -25,6 +25,13 @@ export const NPC_SPRITES = [
   'garcon-bleu',
   'passante-verte',
   'vendeur',
+  'prof-aicha',
+  'prof-youssef',
+  'bibliothecaire',
+  'commercant',
+  'gardien',
+  'bailo',
+  'idrissa',
 ] as const;
 export type NpcSprite = (typeof NPC_SPRITES)[number];
 
@@ -34,16 +41,16 @@ export const isNpcSprite = (id: string): id is NpcSprite => (NPC_SPRITES as read
 export const ENCOUNTER_NPCS: Record<string, NpcSprite> = {
   'maison-pere': 'fez',
   'maison-mere': 'jaune',
-  'maison-frere': 'garcon',
-  'maison-oncle': 'vieil-homme',
+  'maison-frere': 'idrissa',
+  'maison-oncle': 'bailo',
   'maison-soeur': 'bleue',
   'maison-grand-mere': 'violette',
   'ecole-triche': 'turban',
   'ecole-priere': 'kufi',
   'ecole-moquerie': 'scout',
-  'ecole-savoir': 'professeure',
+  'ecole-savoir': 'prof-aicha',
   'travail-patron': 'costume',
-  'travail-cadeau': 'fermier',
+  'travail-cadeau': 'commercant',
   'travail-paie': 'docteur',
   'travail-pointage': 'livreur',
 };
