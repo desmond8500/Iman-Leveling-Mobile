@@ -24,6 +24,7 @@ import {
   VEHICLES,
   WALKERS,
 } from './ambience';
+import type { FittingScene } from '@/game/core/createGame';
 import type { BuildingLook, CityCallbacks, CityCrowdMember, CityViewState } from './types';
 
 /**
@@ -91,7 +92,7 @@ const frac = (x: number) => x - Math.floor(x);
 /** Oscillation douce 0 → 1 → 0 sur une période (secondes). */
 const wave = (t: number, period: number, delay = 0) => (1 - Math.cos(((t - delay) / period) * Math.PI * 2)) / 2;
 
-export class CityScene extends Phaser.Scene {
+export class CityScene extends Phaser.Scene implements FittingScene {
   private state: CityViewState;
   private readonly cb: CityCallbacks;
   private built = false;
@@ -189,7 +190,7 @@ export class CityScene extends Phaser.Scene {
   }
 
   /** Nouvelle taille de l'écran (pixels du canevas). */
-  fit(width: number, height: number) {
+  fit(width: number, height: number, _ratio = 1) {
     const cam = this.cameras.main;
     cam.setSize(width, height);
     // La ville remplit l'écran : sur téléphone, toute la hauteur et on fait défiler la largeur.
