@@ -8,9 +8,7 @@
         <!-- Même menu pour le clavier et les lecteurs d'écran ; visible si le jeu ne peut pas s'afficher -->
         <nav class="menu" :class="{ 'sr-only': !failed }" aria-label="Menu du parcours">
           <h1>Iman Leveling</h1>
-          <p>{{ avatar.chosen ? avatar.displayName : 'Iman Leveling' }} · Niv. {{ level.level }} · {{ fmt(progress.totalHasanat) }} Hasanat · {{ clearedPlaces }}/{{ store.places.length }} lieux</p>
           <router-link class="btn primary" :to="startTo">{{ startLabel }}</router-link>
-          <router-link class="btn" :to="characterTo">Ton personnage</router-link>
           <router-link class="btn" to="/tabs/rpg/settings">Paramètres</router-link>
           <router-link class="btn" to="/tabs/more">Quitter</router-link>
         </nav>
@@ -29,13 +27,10 @@ import type { HomeAction, HomeViewState } from '@/game/home/types';
 import { playSfx } from '@/services/sfx';
 import { useAvatarStore } from '@/stores/avatar';
 import { useGameSettingsStore } from '@/stores/gameSettings';
-import { useProgressStore } from '@/stores/progress';
 import { useRpgStore } from '@/stores/rpg';
-import { isPlaceCleared } from '@/utils/rpg';
 
 /** Page d'accueil du parcours : écran titre du jeu (Phaser), version paysage et portrait. */
 const avatar = useAvatarStore();
-const progress = useProgressStore();
 const store = useRpgStore();
 const gameSettings = useGameSettingsStore();
 const router = useRouter();
@@ -44,25 +39,10 @@ const canvasRef = ref<InstanceType<typeof HomeCanvas> | null>(null);
 const failed = ref(false);
 const insets = ref(safeArea());
 
-const level = computed(() => progress.levelInfo);
-const xpPct = computed(() => (level.value.hasanatForNext ? Math.min(100, (level.value.hasanatIntoLevel / level.value.hasanatForNext) * 100) : 0));
-const clearedPlaces = computed(() => store.places.filter((p) => isPlaceCleared(p, store.progress)).length);
-const startLabel = computed(() => (avatar.chosen && store.totals.done > 0 ? 'Continuer' : 'Commencer'));
 const startTo = computed(() => (avatar.chosen ? '/tabs/rpg/monde' : '/tabs/rpg/character'));
-const characterTo = computed(() => (avatar.chosen ? '/tabs/rpg/character?edit=1' : '/tabs/rpg/character'));
-
-const nf = new Intl.NumberFormat('fr-FR');
-const fmt = (n: number) => nf.format(Math.floor(n));
+const startLabel = computed(() => (avatar.chosen && store.totals.done > 0 ? 'Continuer' : 'Commencer'));
 
 const viewState = computed<HomeViewState>(() => ({
-  name: avatar.chosen ? avatar.displayName : 'Iman Leveling',
-  level: level.value.level,
-  xpText: `${fmt(level.value.hasanatIntoLevel)} / ${fmt(level.value.hasanatForNext)}`,
-  xpPct: xpPct.value,
-  hasanat: fmt(progress.totalHasanat),
-  places: `${clearedPlaces.value}/${store.places.length}`,
-  startLabel: startLabel.value,
-  avatarId: avatar.id,
   still: gameSettings.reducedMotion,
   insets: insets.value,
 }));
@@ -70,7 +50,6 @@ const viewState = computed<HomeViewState>(() => ({
 function onAction(a: HomeAction) {
   playSfx(a === 'start' ? 'select' : 'tap');
   if (a === 'start') void router.push(startTo.value);
-  else if (a === 'character') void router.push(characterTo.value);
   else if (a === 'settings') void router.push('/tabs/rpg/settings');
   else void router.push('/tabs/more');
 }
