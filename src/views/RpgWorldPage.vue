@@ -3,49 +3,14 @@
     <ion-content class="world-content game-screen" :fullscreen="true" :scroll-y="false">
       <div class="world">
         <div class="frame">
-          <div ref="viewport" class="viewport">
-            <div ref="stageEl" class="stage">
-              <img class="map" :src="worldArt('monde')" alt="" decoding="async" />
-              <!-- Lumière de l'heure, comme dans la ville -->
-              <div class="tint" :style="{ background: city.tint.color, opacity: city.tint.opacity }" aria-hidden="true" />
-
-              <button
-                v-for="p in WORLD_PLACES"
-                :key="p.id"
-                type="button"
-                class="area"
-                :class="{ open: isOpen(p), picked: picked === p.id }"
-                :style="box(p.area)"
-                :aria-label="isOpen(p) ? `${p.name} : ${p.sub}` : `${p.name} : bientôt`"
-                @click="go(p)"
-              />
-
-              <!-- Toi, au cœur de la Ville Lumière -->
-              <div class="me" :style="at(WORLD_ME)" aria-hidden="true">
-                <span class="me-face"><CharacterSprite :id="avatar.id" portrait :size="52" /></span>
-                <span class="me-tip" />
-              </div>
-
-              <button
-                v-for="p in WORLD_PLACES"
-                :key="`tag-${p.id}`"
-                type="button"
-                class="tag"
-                :class="{ open: isOpen(p), main: p.id === 'ville', right: p.tag.right }"
-                :style="at(p.tag)"
-                tabindex="-1"
-                aria-hidden="true"
-                @click="go(p)"
-              >
-                <img class="pin" :src="worldArt(`pin-${p.pin}`)" alt="" />
-                <span class="tag-text">
-                  <strong>{{ p.name }}</strong>
-                  <small v-if="isOpen(p)">{{ p.sub }}</small>
-                </span>
-                <span v-if="!isOpen(p)" class="lock">🔒</span>
-              </button>
-            </div>
-          </div>
+          <!-- La carte, dessinée par Phaser : glisser pour la parcourir, toucher un lieu pour y aller -->
+          <WorldCanvas ref="canvasRef" class="viewport" :state="viewState" @place="onPlace" />
+          <!-- Mêmes lieux pour le clavier et les lecteurs d'écran -->
+          <nav class="sr-only" aria-label="Lieux du monde">
+            <button v-for="p in WORLD_PLACES" :key="p.id" type="button" @click="onPlace(p.id)">
+              {{ p.name }} : {{ isOpen(p) ? p.sub : 'bientôt' }}
+            </button>
+          </nav>
 
           <GameTopBar class="hud-top" />
           <h1 class="title"><span>Le Monde d’IMAN LEVELING</span></h1>
@@ -77,13 +42,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { IonContent, IonPage } from '@ionic/vue';
-import CharacterSprite from '@/components/CharacterSprite.vue';
+import { IonContent, IonPage, onIonViewDidEnter, onIonViewWillLeave } from '@ionic/vue';
+import WorldCanvas from '@/components/game/WorldCanvas.vue';
+import { spriteSet } from '@/data/characters';
+import type { WorldViewState } from '@/game/world/types';
+import { useRpgStore } from '@/stores/rpg';
 import GameTopBar from '@/components/game/GameTopBar.vue';
 import LibraryPanel from '@/components/game/LibraryPanel.vue';
-import { WORLD_H, WORLD_ME, WORLD_PLACES, WORLD_W, worldArt, type WorldPlace } from '@/data/world';
+import { WORLD_PLACES, worldArt, type WorldPlace } from '@/data/world';
 import { playSfx } from '@/services/sfx';
 import { useAvatarStore } from '@/stores/avatar';
 import { useGameSettingsStore } from '@/stores/gameSettings';
@@ -94,8 +62,8 @@ const avatar = useAvatarStore();
 const game = useGameSettingsStore();
 const router = useRouter();
 
-const viewport = ref<HTMLElement | null>(null);
-const stageEl = ref<HTMLElement | null>(null);
+const store = useRpgStore();
+const canvasRef = ref<InstanceType<typeof WorldCanvas> | null>(null);
 const libraryOpen = ref(false);
 const picked = ref('');
 const hint = ref('');
@@ -109,10 +77,32 @@ onBeforeUnmount(() => {
 });
 const city = computed(() => cityState(game.data.realtimeWorld ? hourOf(now.value) : 11));
 
-const pct = (v: number, of: number) => `${(v / of) * 100}%`;
-const box = (a: WorldPlace['area']) => ({ left: pct(a.x, WORLD_W), top: pct(a.y, WORLD_H), width: pct(a.w, WORLD_W), height: pct(a.h, WORLD_H) });
-const at = (p: { x: number; y: number }) => ({ left: pct(p.x, WORLD_W), top: pct(p.y, WORLD_H) });
 const isOpen = (p: WorldPlace) => Boolean(p.to || p.panel);
+
+/** Lieu du monde de chaque étape du parcours ; tout commence à la maison. */
+const WORLD_OF_PLACE: Record<string, string> = { maison: 'maison', ecole: 'universite', travail: 'marche' };
+const quest = computed(() => {
+  if (store.totals.done === 0 || !store.current) return 'maison';
+  if (store.finished) return 'ville';
+  return WORLD_OF_PLACE[store.current.id] ?? 'ville';
+});
+
+const viewState = computed<WorldViewState>(() => ({
+  open: WORLD_PLACES.filter(isOpen).map((p) => p.id),
+  quest: quest.value,
+  picked: picked.value,
+  portrait: spriteSet(avatar.id).portrait,
+  tint: { color: city.value.tint.color, opacity: city.value.tint.opacity },
+  still: game.reducedMotion,
+}));
+
+function onPlace(id: string) {
+  const p = WORLD_PLACES.find((x) => x.id === id);
+  if (p) go(p);
+}
+
+onIonViewWillLeave(() => canvasRef.value?.pause());
+onIonViewDidEnter(() => canvasRef.value?.enter());
 
 function go(p: WorldPlace) {
   picked.value = p.id;
@@ -130,13 +120,9 @@ function go(p: WorldPlace) {
   }
 }
 
-/** Sur téléphone, la carte défile ; on commence centré sur la Ville Lumière. */
 onMounted(async () => {
   if (!avatar.loaded) await avatar.load();
-  await nextTick();
-  const vp = viewport.value;
-  const st = stageEl.value;
-  if (vp && st && vp.scrollWidth > vp.clientWidth) vp.scrollLeft = (WORLD_ME.x / WORLD_W) * st.clientWidth - vp.clientWidth / 2;
+  if (!store.loaded) await store.load();
 });
 </script>
 
@@ -157,146 +143,32 @@ onMounted(async () => {
 .viewport {
   position: absolute;
   inset: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
 }
-.viewport::-webkit-scrollbar {
-  display: none;
-}
-.stage {
-  position: relative;
-  height: 100%;
-  aspect-ratio: 1672 / 941;
-}
-.map,
-.tint {
+.sr-only {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.map {
-  display: block;
-  user-select: none;
-  -webkit-user-drag: none;
-}
-.tint {
-  mix-blend-mode: multiply;
-  pointer-events: none;
-  transition: opacity 1.5s ease;
-}
-
-.area {
-  position: absolute;
-  padding: 0;
-  border: 0;
-  border-radius: 24px;
-  background: transparent;
-  cursor: pointer;
-}
-.area:hover,
-.area:focus-visible,
-.area.picked {
-  outline: 3px dashed #ffd84a;
-  outline-offset: -3px;
-  background: rgba(255, 230, 110, 0.12);
-}
-
-/* Étiquettes : épingle + nom, comme sur la maquette */
-.tag {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 12px 3px 3px;
-  border: 3px solid #e9c55a;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #1f7a48, #12573a);
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
-  color: #ffffff;
-  font: inherit;
-  text-align: left;
-  transform: translateY(-50%);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.tag.right {
-  flex-direction: row-reverse;
-  padding: 3px 3px 3px 12px;
-  text-align: right;
-  transform: translate(-100%, -50%);
-}
-.tag.right .tag-text {
-  align-items: flex-end;
-}
-.tag:not(.open) {
-  filter: saturate(0.55) brightness(0.92);
-}
-.tag.main {
-  padding: 5px 18px 5px 5px;
-  border-width: 4px;
-}
-.pin {
-  width: 34px;
-  height: 34px;
-  object-fit: contain;
-}
-.tag.main .pin {
-  width: 44px;
-  height: 44px;
-}
-.tag-text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.1;
-}
-.tag-text strong {
-  font-size: 12px;
-}
-.tag.main .tag-text strong {
-  font-size: 18px;
-}
-.tag-text small {
-  color: #d9f2c6;
-  font-size: 10px;
-  font-weight: 700;
-}
-.lock {
-  font-size: 12px;
-}
-
-/* Le joueur sur la carte */
-.me {
-  position: absolute;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  transform: translate(-50%, -100%);
-  pointer-events: none;
-  animation: bob 1.6s ease-in-out infinite;
-}
-.me-face {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border: 3px solid #ffd84a;
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 35%, #e9fbff, #a6dcef);
+  width: 1px;
+  height: 1px;
   overflow: hidden;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
-.me-tip {
-  width: 0;
-  height: 0;
-  border-left: 8px solid transparent;
-  border-right: 8px solid transparent;
-  border-top: 10px solid #ffd84a;
+.sr-only:focus-within {
+  top: 70px;
+  left: 8px;
+  right: 8px;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: auto;
+  height: auto;
+  padding: 8px;
+  overflow: visible;
+  clip-path: none;
+  border-radius: 12px;
+  background: rgba(11, 42, 34, 0.92);
+  white-space: normal;
 }
-
-/* HUD */
 .hud-top {
   position: absolute;
   top: calc(env(safe-area-inset-top) + 8px);
