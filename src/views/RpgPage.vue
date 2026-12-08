@@ -3,148 +3,22 @@
     <ion-content class="hub-content game-screen" :fullscreen="true" :scroll-y="false">
       <div class="hub">
         <div class="frame" :class="{ talking: !!talkNode }">
-          <!-- La ville : défile horizontalement sur téléphone, tient entière sur grand écran -->
-          <div ref="viewport" class="viewport">
-            <div ref="stageEl" class="stage">
-              <!-- Fond du moment de la journée ; l'ancien reste dessous le temps du fondu -->
-              <img v-if="prevBackground" :key="`prev-${prevBackground}`" class="city" :src="hubBackground(prevBackground)" alt="" />
-              <img :key="background" class="city fade-in" :src="hubBackground(background)" alt="" decoding="async" />
-              <svg class="layer" :viewBox="`0 0 ${HUB_W} ${HUB_H}`" role="group" aria-label="Ville du parcours">
-                <defs>
-                  <filter id="soft" x="-10%" y="-10%" width="120%" height="120%">
-                    <feGaussianBlur stdDeviation="14" />
-                  </filter>
-                </defs>
-                <g v-for="b in HUB_BUILDINGS" :key="b.id" class="building" :class="[stateOf(b), { selected: selectedId === b.id }]">
-                  <rect
-                    :x="b.hit.x"
-                    :y="b.hit.y"
-                    :width="b.hit.w"
-                    :height="b.hit.h"
-                    rx="24"
-                    class="hit"
-                    role="button"
-                    tabindex="0"
-                    :aria-label="`${b.label} : ${stateLabel(b)}`"
-                    @click="select(b.id)"
-                    @keydown.enter.prevent="select(b.id)"
-                    @keydown.space.prevent="select(b.id)"
-                  />
-                </g>
-
-                <!-- Arbres et drapeaux qui ondulent dans le vent -->
-                <CityAmbience layer="back" :background="hubBackground(background)" :night="background === 'nuit'" :lit="lit" :park="city.buildings.parc?.crowd" />
-
-                <!-- Les passants : leur nombre suit l'heure (mosquée aux prières, parc le soir, rien la nuit) -->
-                <g class="crowd" aria-hidden="true">
-                  <g v-for="c in crowd" :key="c.key">
-                    <ellipse v-if="!c.ownShadow" :cx="c.at.x" :cy="c.at.y" rx="24" ry="7" class="shadow" />
-                    <CharacterSprite
-                      :id="c.sprite"
-                      anim="turned"
-                      :facing="c.facing"
-                      :phase="c.phase"
-                      :px="CROWD_PX"
-                      :x="c.at.x - 8 * CROWD_PX"
-                      :y="c.at.y - 24.5 * CROWD_PX"
-                    />
-                  </g>
-                </g>
-
-                <!-- L'imam devant la mosquée -->
-                <g
-                  class="imam"
-                  role="button"
-                  tabindex="0"
-                  :aria-label="`Parler à ${IMAM.name}`"
-                  @click="talkToImam"
-                  @keydown.enter.prevent="talkToImam"
-                  @keydown.space.prevent="talkToImam"
-                >
-                  <rect :x="HUB_IMAM.x - 40" :y="HUB_IMAM.y - 125" width="80" height="132" class="hit" rx="18" />
-                  <ellipse :cx="HUB_IMAM.x" :cy="HUB_IMAM.y" rx="24" ry="7" class="shadow" />
-                  <CharacterSprite
-                    :id="IMAM.id"
-                    anim="turned"
-                    :facing="pos.x < HUB_IMAM.x ? -1 : 1"
-                    :px="IMAM_PX"
-                    :x="HUB_IMAM.x - 8 * IMAM_PX"
-                    :y="HUB_IMAM.y - 24.5 * IMAM_PX"
-                  />
-                  <g :transform="`translate(${HUB_IMAM.x + 30} ${HUB_IMAM.y - 132})`" class="badge" aria-hidden="true">
-                    <g class="bob">
-                      <image :href="uiArt('bulle-exclamation')" x="-24" y="-24" width="48" height="47" />
-                    </g>
-                  </g>
-                </g>
-
-                <!-- Le joueur -->
-                <g class="player" aria-hidden="true">
-                  <ellipse :cx="pos.x" :cy="pos.y" rx="28" ry="9" class="shadow" />
-                  <CharacterSprite :id="avatar.id" :anim="walking ? 'walk' : 'idle'" :facing="facing" :heading="heading" :px="PX" :x="pos.x - 8 * PX" :y="pos.y - 24.5 * PX" />
-                </g>
-
-                <!-- La nuit, les bâtiments fermés ont leurs fenêtres éteintes -->
-                <g v-if="dark" class="shades" aria-hidden="true">
-                  <template v-for="b in HUB_BUILDINGS" :key="`shade-${b.id}`">
-                    <rect v-if="b.shade && closed(b)" :x="b.shade.x" :y="b.shade.y" :width="b.shade.w" :height="b.shade.h" rx="30" class="shade" filter="url(#soft)" />
-                  </template>
-                </g>
-
-                <!-- Étoiles, lune, lampadaires et fontaine -->
-                <CityAmbience layer="front" :background="hubBackground(background)" :night="background === 'nuit'" :lit="lit" />
-
-                <g v-for="b in HUB_BUILDINGS" :key="`badge-${b.id}`" class="sign-wrap">
-                  <image :href="hubSign(b.id)" :x="b.sign.x - 95" :y="b.sign.y - 28" width="190" height="56" class="sign" />
-                  <g v-if="closed(b)" :transform="`translate(${b.sign.x + 128} ${b.sign.y - 22})`" class="badge" aria-hidden="true">
-                    <rect x="-44" y="-17" width="88" height="34" rx="17" class="b-closed" />
-                    <text y="5" class="b-text closed-text">Fermé</text>
-                  </g>
-                  <g v-else :transform="`translate(${b.sign.x + 128} ${b.sign.y - 22})`" class="badge" aria-hidden="true">
-                    <template v-if="stateOf(b) === 'open'">
-                      <circle r="22" class="b-open" />
-                      <text y="9" class="b-text">!</text>
-                    </template>
-                    <template v-else-if="stateOf(b) === 'cleared'">
-                      <circle r="19" class="b-done" />
-                      <text y="6" class="b-text small">✓</text>
-                    </template>
-                    <template v-else-if="stateOf(b) === 'locked'">
-                      <circle r="19" class="b-lock" />
-                      <text y="6" class="b-text small">🔒</text>
-                    </template>
-                  </g>
-                </g>
-
-                <!-- La maison familiale, au bout du parc : un tableau sur pied qui y mène -->
-                <g
-                  class="house-pin"
-                  role="button"
-                  tabindex="0"
-                  aria-label="La maison familiale"
-                  @click="goHome"
-                  @keydown.enter.prevent="goHome"
-                >
-                  <defs>
-                    <clipPath id="house-clip"><rect :x="HOUSE_PIN.x - 92" :y="HOUSE_PIN.y - 176" width="184" height="124" rx="14" /></clipPath>
-                  </defs>
-                  <rect :x="HOUSE_PIN.x - 6" :y="HOUSE_PIN.y - 56" width="12" height="56" rx="4" class="hp-post" />
-                  <rect :x="HOUSE_PIN.x - 98" :y="HOUSE_PIN.y - 182" width="196" height="136" rx="18" class="hp-frame" />
-                  <image
-                    :href="houseBackground(background)"
-                    :x="HOUSE_PIN.x - 92"
-                    :y="HOUSE_PIN.y - 176"
-                    width="184"
-                    height="124"
-                    preserveAspectRatio="xMidYMid slice"
-                    clip-path="url(#house-clip)"
-                  />
-                  <rect :x="HOUSE_PIN.x - 62" :y="HOUSE_PIN.y - 70" width="124" height="34" rx="17" class="hp-label" />
-                  <text :x="HOUSE_PIN.x" :y="HOUSE_PIN.y - 46" class="hp-text">Maison</text>
-                </g>
-              </svg>
-            </div>
-          </div>
+          <!-- La ville, dessinée par Phaser : glisser pour la parcourir, toucher un lieu pour y aller -->
+          <CityCanvas
+            ref="cityRef"
+            class="viewport"
+            :state="cityState"
+            :start="startPos"
+            @building="select"
+            @imam="talkToImam"
+            @house="goHome"
+          />
+          <!-- Mêmes lieux pour le clavier et les lecteurs d'écran (le canevas n'est pas lisible) -->
+          <nav class="sr-only" aria-label="Lieux de la ville du parcours">
+            <button v-for="b in HUB_BUILDINGS" :key="b.id" type="button" @click="select(b.id)">{{ b.label }} : {{ stateLabel(b) }}</button>
+            <button type="button" @click="talkToImam">Parler à {{ IMAM.name }}</button>
+            <button type="button" @click="goHome">La maison familiale</button>
+          </nav>
 
           <GameTopBar class="hud-top" />
 
@@ -284,36 +158,32 @@ let lastPos: HubPoint | null = null;
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { IonContent, IonIcon, IonPage } from '@ionic/vue';
+import { IonContent, IonIcon, IonPage, onIonViewDidEnter, onIonViewWillLeave } from '@ionic/vue';
 import { chevronForward, close as closeIcon, enterOutline, footsteps, star } from 'ionicons/icons';
 import CharacterSprite from '@/components/CharacterSprite.vue';
-import CityAmbience from '@/components/game/CityAmbience.vue';
+import CityCanvas from '@/components/game/CityCanvas.vue';
+import type { BuildingLook, CityViewState } from '@/game/city/types';
 import GameDialogue from '@/components/game/GameDialogue.vue';
 import type { DialogueChoice } from '@/utils/dialogue';
 import GameTopBar from '@/components/game/GameTopBar.vue';
 import LibraryPanel from '@/components/game/LibraryPanel.vue';
-import { useWalker } from '@/composables/useWalker';
 import {
   buildingOfPlace,
   HUB_BUILDINGS,
   HUB_CROWDS,
   HUB_FOCUS,
-  HUB_H,
-  HUB_IMAM,
   HUB_PLAZA,
-  HUB_W,
   hubArt,
-  hubBackground,
   hubPath,
-  hubSign,
   sceneOf,
-  type HubBackground,
+  type HubPoint,
   type HubBuilding,
 } from '@/data/hub';
 import { houseBackground } from '@/data/maison';
 import { IMAM } from '@/data/npcs';
 import { playSfx } from '@/services/sfx';
 import { useAvatarStore } from '@/stores/avatar';
+import { useGameSettingsStore } from '@/stores/gameSettings';
 import { formatHour, type Crowd } from '@/utils/cityTime';
 import { useCityClock } from '@/composables/useCityClock';
 import { uiArt } from '@/data/ui';
@@ -325,9 +195,6 @@ import { placeClearedCount, type PlaceStatus } from '@/utils/rpg';
 type Panel = 'building' | 'quests' | 'library';
 type TalkNode = 'root' | 'learn' | 'mission' | 'bye';
 type BuildingState = PlaceStatus | 'link';
-const PX = 4.5;
-const IMAM_PX = 4.6;
-const CROWD_PX = 4.2;
 /** PNJ de la planche de la ville : leur ombre est déjà dessinée. */
 const OWN_SHADOW = new Set(['passant-costume', 'passante-rose', 'garcon-bleu', 'passante-verte', 'vendeur']);
 /** Vitesse de marche dans la ville, en pixels de l'image par seconde. */
@@ -337,25 +204,35 @@ const STATUS_TEXT: Record<PlaceStatus, string> = { open: 'En cours', cleared: 'T
 const store = useRpgStore();
 const avatar = useAvatarStore();
 const progress = useProgressStore();
+const gameSettings = useGameSettingsStore();
 const router = useRouter();
 const route = useRoute();
 
-const viewport = ref<HTMLElement | null>(null);
-const stageEl = ref<HTMLElement | null>(null);
+const cityRef = ref<InstanceType<typeof CityCanvas> | null>(null);
 const panel = ref<Panel | null>(null);
 const selectedId = ref('');
 const shelf = ref('coran');
 const talkNode = ref<TalkNode | null>(null);
 
-const { pos, walking, facing, heading, walk, place: teleport } = useWalker(lastPos ?? HUB_PLAZA);
+// --- Le joueur (dessiné et déplacé par la scène Phaser) ---
+const startPos: HubPoint = { ...(lastPos ?? HUB_PLAZA) };
+const walking = ref(false);
+/** Position actuelle du joueur dans la ville. */
+const here = (): HubPoint => cityRef.value?.pos() ?? lastPos ?? HUB_PLAZA;
+async function walk(points: HubPoint[], speed: number) {
+  walking.value = true;
+  try {
+    await (cityRef.value?.walk(points, speed) ?? Promise.resolve());
+  } finally {
+    walking.value = false;
+  }
+}
+function teleport(p: HubPoint) {
+  cityRef.value?.place(p);
+}
 
 // --- L'heure de la ville ---
-/** Pied du tableau de la maison, au bord gauche du parc. */
-const HOUSE_PIN = { x: 1090, y: 785 };
 const { city, background, clockText } = useCityClock();
-/** Fond précédent, gardé sous le nouveau pendant le fondu. */
-const prevBackground = ref<HubBackground | null>(null);
-watch(background, (_now, before) => (prevBackground.value = before));
 const dark = computed(() => city.value.period === 'night' || city.value.period === 'evening');
 /** Lampadaires allumés : au crépuscule et la nuit. */
 const lit = computed(() => background.value === 'nuit' || background.value === 'crepuscule');
@@ -522,9 +399,8 @@ async function talkToImam() {
   if (walking.value || talkNode.value) return;
   panel.value = null;
   const door = HUB_BUILDINGS.find((b) => b.talk === 'imam')?.door ?? HUB_PLAZA;
-  await walk(hubPath(pos.value, door), SPEED);
+  await walk(hubPath(here(), door), SPEED);
   lastPos = { ...door };
-  facing.value = 1;
   talkNode.value = 'root';
 }
 
@@ -533,7 +409,7 @@ async function visit(b: HubBuilding) {
   if (b.talk) return talkToImam();
   if (walking.value) return;
   panel.value = null;
-  await walk(hubPath(pos.value, b.door), SPEED);
+  await walk(hubPath(here(), b.door), SPEED);
   lastPos = { ...b.door };
   if (b.panel === 'library') openLibrary('coran');
   else if (b.to) void router.push(b.to);
@@ -569,7 +445,7 @@ function toggle(p: Panel) {
 /** Le joueur marche jusqu'à l'entrée, puis on entre dans le lieu ou la page. */
 async function enter(b: HubBuilding) {
   if (walking.value) return;
-  await walk(hubPath(pos.value, b.door), SPEED);
+  await walk(hubPath(here(), b.door), SPEED);
   lastPos = { ...b.door };
   if (b.place === 'maison') void router.push('/tabs/rpg/maison/plan');
   else if (b.place) void router.push(`/tabs/rpg/place/${b.place}`);
@@ -583,17 +459,29 @@ async function goHome() {
   else void router.push('/tabs/rpg/maison/plan');
 }
 
-/** Sur téléphone, la ville défile pour garder un point (le joueur ou un bâtiment) au centre. */
+/** Sur téléphone, la ville défile pour garder un point (un bâtiment) au centre. */
 function follow(p: HubPoint, smooth = false) {
-  const vp = viewport.value;
-  const st = stageEl.value;
-  if (!vp || !st || vp.scrollWidth <= vp.clientWidth) return;
-  const left = (p.x / HUB_W) * st.clientWidth - vp.clientWidth / 2;
-  vp.scrollTo({ left: Math.max(0, left), behavior: smooth ? 'smooth' : 'auto' });
+  cityRef.value?.focus(p, smooth);
 }
-watch(pos, (p) => {
-  if (walking.value) follow(p);
-});
+
+/** État de la ville transmis à la scène Phaser. */
+const cityState = computed<CityViewState>(() => ({
+  background: background.value,
+  night: background.value === 'nuit',
+  lit: lit.value,
+  dark: dark.value,
+  park: city.value.buildings.parc?.crowd ?? 'empty',
+  buildings: Object.fromEntries(HUB_BUILDINGS.map((b): [string, BuildingLook] => [b.id, closed(b) ? 'closed' : stateOf(b)])),
+  selectedId: panel.value === 'building' ? selectedId.value : '',
+  crowd: crowd.value,
+  avatarId: avatar.id,
+  still: gameSettings.reducedMotion,
+  walkFactor: gameSettings.walkFactor,
+}));
+
+// Le jeu s'arrête quand on quitte l'écran (batterie), et reprend au retour.
+onIonViewWillLeave(() => cityRef.value?.pause());
+onIonViewDidEnter(() => cityRef.value?.resume());
 
 /** Depuis la carte du monde : « ?b=universite » choisit un bâtiment, « ?panel=quetes » ouvre les quêtes. */
 function openFromQuery() {
@@ -622,7 +510,6 @@ onMounted(async () => {
   }
   if (!store.loaded) await store.load();
   await nextTick();
-  follow(pos.value);
   openFromQuery();
 });
 </script>
@@ -644,81 +531,32 @@ onMounted(async () => {
 .viewport {
   position: absolute;
   inset: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
 }
-.viewport::-webkit-scrollbar {
-  display: none;
-}
-.stage {
-  position: relative;
-  height: 100%;
-  aspect-ratio: 1672 / 941;
-}
-.city,
-.layer {
+/* Visible seulement pour le clavier et les lecteurs d'écran */
+.sr-only {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
-.city {
-  display: block;
-  object-fit: fill;
-  user-select: none;
-  -webkit-user-drag: none;
-}
-
-/* Bâtiments : zones invisibles, liseré doré au survol et sur le bâtiment choisi */
-.hit {
-  fill: transparent;
-  stroke: transparent;
-  stroke-width: 5;
-  cursor: pointer;
-  outline: none;
-  transition: fill 0.2s;
-}
-.building:hover .hit,
-.hit:focus-visible,
-.building.selected .hit {
-  fill: rgba(255, 230, 110, 0.14);
-  stroke: #ffd84a;
-  stroke-dasharray: 18 10;
-}
-.badge {
-  pointer-events: none;
-}
-.b-open {
-  fill: #f6b81e;
-  stroke: #ffffff;
-  stroke-width: 4;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: beat 1.2s ease-in-out infinite;
-}
-.b-done {
-  fill: #2f9a4a;
-  stroke: #ffffff;
-  stroke-width: 4;
-}
-.b-lock {
-  fill: #6b7a80;
-  stroke: #ffffff;
-  stroke-width: 4;
-}
-.b-text {
-  fill: #ffffff;
-  font-size: 28px;
-  font-weight: 900;
-  text-anchor: middle;
-}
-.b-text.small {
-  font-size: 20px;
-}
-.shadow {
-  fill: rgba(0, 0, 0, 0.28);
+.sr-only:focus-within {
+  top: calc(env(safe-area-inset-top) + 8px);
+  left: 8px;
+  right: 8px;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: auto;
+  height: auto;
+  padding: 8px;
+  overflow: visible;
+  clip-path: none;
+  border-radius: 12px;
+  background: rgba(11, 42, 34, 0.9);
+  white-space: normal;
 }
 
 /* HUD (téléphone) */
@@ -1086,42 +924,6 @@ onMounted(async () => {
 
 
 
-/* Moments de la journée : fondu entre deux fonds, façades éteintes des bâtiments fermés */
-.crowd,
-.shades,
-.sign {
-  pointer-events: none;
-}
-.house-pin {
-  cursor: pointer;
-  filter: drop-shadow(0 6px 4px rgba(0, 0, 0, 0.35));
-}
-.hp-post {
-  fill: #6b4a2a;
-  stroke: #3b2814;
-  stroke-width: 3;
-}
-.hp-frame {
-  fill: #f7ecc8;
-  stroke: #5b4521;
-  stroke-width: 4;
-}
-.hp-label {
-  fill: #1a5156;
-  stroke: #e9f3ef;
-  stroke-width: 3;
-}
-.hp-text {
-  fill: #ffffff;
-  font-size: 22px;
-  font-weight: 900;
-  text-anchor: middle;
-}
-.house-pin:active {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  transform: scale(0.96);
-}
 .sheet-pic {
   display: block;
   width: 100%;
@@ -1131,60 +933,11 @@ onMounted(async () => {
   border-radius: 12px;
   object-fit: cover;
 }
-.city.fade-in {
-  animation: bg-in 1.5s ease both;
-}
-.shade {
-  fill: #0b1438;
-  opacity: 0.6;
-  mix-blend-mode: multiply;
-}
-@keyframes bg-in {
-  from {
-    opacity: 0;
-  }
-}
-.b-closed {
-  fill: #3a4660;
-  stroke: #ffffff;
-  stroke-width: 3;
-}
-.b-text.closed-text {
-  font-size: 19px;
-}
 .clock {
   margin-top: 3px;
   color: #8a7546;
   font-size: 11px;
   font-weight: 800;
-}
-
-/* L'imam : bulle « ! » au-dessus de lui */
-.imam {
-  cursor: pointer;
-  outline: none;
-}
-.imam .hit {
-  fill: transparent;
-}
-.imam:focus-visible .hit,
-.imam:hover .hit {
-  stroke: #ffd84a;
-  stroke-width: 4;
-  stroke-dasharray: 12 8;
-}
-.speech-mark {
-  fill: #ffffff;
-  stroke: #e0a714;
-  stroke-width: 3;
-  stroke-linejoin: round;
-}
-.b-text.dark {
-  fill: #e0a000;
-  font-size: 24px;
-}
-.imam .bob {
-  animation: float 1.6s ease-in-out infinite;
 }
 
 /* Fenêtres posées sur la ville : carte du monde, bibliothèque */
@@ -1219,11 +972,6 @@ onMounted(async () => {
   display: none;
 }
 
-@keyframes float {
-  50% {
-    transform: translateY(-4px);
-  }
-}
 
 /* Grand écran en paysage : la ville entière, HUD posé dessus comme sur la maquette */
 @media (min-width: 768px) and (orientation: landscape) {
@@ -1240,12 +988,6 @@ onMounted(async () => {
     container-type: inline-size;
     border-radius: 14px;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-  }
-  .viewport {
-    overflow: hidden;
-  }
-  .stage {
-    width: 100%;
   }
   .hud-top {
     top: 1.6%;
@@ -1337,11 +1079,6 @@ onMounted(async () => {
   }
 }
 
-@keyframes beat {
-  50% {
-    transform: scale(1.18);
-  }
-}
 @keyframes rise {
   from {
     transform: translateY(16px);
@@ -1349,8 +1086,6 @@ onMounted(async () => {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .b-open,
-  .imam .bob,
   .sheet {
     animation: none;
   }
