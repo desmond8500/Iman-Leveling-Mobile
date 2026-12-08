@@ -43,14 +43,26 @@ export function createGame(parent: HTMLElement, scene: FittingScene): GameHandle
 
   let last = `${first.w}x${first.h}`;
   const resize = () => {
+    // Avant le démarrage de Phaser, on attend (voir l'écoute de READY plus bas)
+    if (!game.isBooted || !game.canvas) return;
     const s = size();
     const sig = `${s.w}x${s.h}`;
     if (sig === last) return;
     last = sig;
     game.scale.setZoom(1 / s.r);
     game.scale.resize(s.w, s.h);
+    // Phaser ne réécrit pas la taille CSS du canevas quand le zoom vaut 1 (écran de densité 1) :
+    // sans ceci, un canevas créé pendant que la page mesurait 0 px restait à 1 px de haut.
+    game.canvas.style.width = `${s.w / s.r}px`;
+    game.canvas.style.height = `${s.h / s.r}px`;
     if (scene.sys?.isActive()) scene.fit(s.w, s.h, s.r);
   };
+
+  // Le conteneur a pu changer de taille pendant le démarrage : on s'y ajuste dès que le jeu est prêt.
+  game.events.once(Phaser.Core.Events.READY, () => {
+    last = '';
+    resize();
+  });
 
   return {
     game,
