@@ -176,7 +176,6 @@ import {
   hubArt,
   hubPath,
   sceneOf,
-  type HubPoint,
   type HubBuilding,
 } from '@/data/hub';
 import { houseBackground } from '@/data/maison';
