@@ -20,7 +20,7 @@ const key = (name: string) => `home:${name}`;
 
 /** Taille des images de la planche (pixels). */
 const CITY = { w: 1670, h: 588 };
-const LOGO = { w: 195, h: 158 };
+const LOGO = { w: 800, h: 545 };
 /** Point de la ville gardé au centre en portrait (la mosquée). */
 const MOSQUE_X = 1300;
 /** Bassin de la fontaine dans l'image de la ville. */
@@ -437,7 +437,7 @@ export class HomeScene extends Phaser.Scene implements FittingScene {
     const cityX = clamp(W / 2 - MOSQUE_X * k, W - CITY.w * k, 0);
     const cityY = seam - CITY.h * k;
     const headerBottom = Math.max(card.y + card.h, places.y + places.h);
-    let lw = Math.min(W * 0.74, 310 * u);
+    let lw = Math.min(W * 0.88, 340 * u);
     let lh = (lw * LOGO.h) / LOGO.w;
     const room = seam - 60 * u - (headerBottom + 8 * u);
     if (lh > room) {
