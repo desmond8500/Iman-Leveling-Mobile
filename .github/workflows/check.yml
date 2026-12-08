@@ -1,0 +1,29 @@
+# Vérification rapide à chaque modification poussée sur main : tests et compilation de l'app web.
+# Aucune APK n'est fabriquée ici (voir apk.yml, lancé à la demande).
+name: Vérification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Dépendances
+        run: npm ci --no-audit --no-fund
+
+      - name: Tests
+        run: npm test
+
+      - name: Compilation de l'app web
+        run: npm run build

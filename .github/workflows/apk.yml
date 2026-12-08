@@ -1,10 +1,8 @@
-# Fabrique une APK Android versionnée à chaque modification poussée sur main,
-# puis la publie dans les Releases du dépôt (une release par build).
+# Fabrique une APK Android versionnée À LA DEMANDE (onglet Actions > APK Android > Run workflow,
+# ou `gh workflow run apk.yml`), puis la publie dans les Releases du dépôt (une release par build).
 name: APK Android
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
