@@ -21,7 +21,7 @@ export interface GameHandle {
  * Crée un jeu Phaser d'une seule scène dans `parent`. Le canevas est rendu à la densité de
  * l'écran (net sur téléphone) puis affiché à la taille du conteneur.
  */
-export function createGame(parent: HTMLElement, scene: FittingScene): GameHandle {
+export function createGame(parent: HTMLElement, scene: FittingScene, options: { gamepad?: boolean } = {}): GameHandle {
   const size = () => {
     const r = pixelRatio();
     return { w: Math.max(1, Math.round(parent.clientWidth * r)), h: Math.max(1, Math.round(parent.clientHeight * r)), r };
@@ -36,6 +36,7 @@ export function createGame(parent: HTMLElement, scene: FittingScene): GameHandle
     banner: false,
     audio: { noAudio: true },
     disableContextMenu: true,
+    input: { gamepad: !!options.gamepad },
     scale: { mode: Phaser.Scale.NONE, zoom: 1 / first.r },
     render: { antialias: true, powerPreference: 'low-power' },
     scene: [scene],
