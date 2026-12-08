@@ -53,11 +53,8 @@
         <GameTopBar class="hud-top" />
 
         <nav class="nav">
-          <router-link to="/tabs/rpg" class="nav-btn" aria-label="Retour à la Ville Lumière">
-            <ion-icon :icon="mapOutline" aria-hidden="true" /><span>Ville</span>
-          </router-link>
-          <router-link to="/tabs/rpg/maison" class="nav-btn" aria-label="Devant la maison">
-            <ion-icon :icon="homeOutline" aria-hidden="true" /><span>Dehors</span>
+          <router-link to="/tabs/rpg/monde" class="nav-btn" aria-label="Sortir sur la carte du monde">
+            <ion-icon :icon="mapOutline" aria-hidden="true" /><span>Monde</span>
           </router-link>
         </nav>
 
@@ -81,7 +78,7 @@
             </button>
           </template>
           <p v-else class="text">{{ room.text }}</p>
-          <button v-if="room.id === 'entree'" type="button" class="go" @click="router.push('/tabs/rpg/maison')">
+          <button v-if="room.id === 'entree'" type="button" class="go" @click="router.push('/tabs/rpg/monde')">
             <ion-icon :icon="exitOutline" aria-hidden="true" /><span>Sortir</span>
           </button>
         </section>
@@ -94,7 +91,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { IonContent, IonIcon, IonPage } from '@ionic/vue';
-import { chatbubbles, close as closeIcon, exitOutline, homeOutline, mapOutline, refresh } from 'ionicons/icons';
+import { chatbubbles, close as closeIcon, exitOutline, mapOutline, refresh } from 'ionicons/icons';
 import CharacterSprite from '@/components/CharacterSprite.vue';
 import GameTopBar from '@/components/game/GameTopBar.vue';
 import { useCityClock } from '@/composables/useCityClock';

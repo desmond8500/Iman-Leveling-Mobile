@@ -13,7 +13,6 @@ import RpgPlacePage from '@/views/RpgPlacePage.vue';
 import RpgStartPage from '@/views/RpgStartPage.vue';
 import RpgSettingsPage from '@/views/RpgSettingsPage.vue';
 import RpgWorldPage from '@/views/RpgWorldPage.vue';
-import RpgHousePage from '@/views/RpgHousePage.vue';
 import RpgHousePlanPage from '@/views/RpgHousePlanPage.vue';
 import RpgQuestionPage from '@/views/RpgQuestionPage.vue';
 import HeritagePage from '@/views/HeritagePage.vue';
@@ -55,7 +54,8 @@ const routes: Array<RouteRecordRaw> = [
       { path: 'rpg/character', name: 'rpg-character', component: RpgCharacterPage },
       { path: 'rpg/settings', name: 'rpg-settings', component: RpgSettingsPage },
       { path: 'rpg/monde', name: 'rpg-world', component: RpgWorldPage },
-      { path: 'rpg/maison', name: 'rpg-house', component: RpgHousePage },
+      // L'ancien écran « devant la maison » n'existe plus : on entre directement dans la maison.
+      { path: 'rpg/maison', redirect: '/tabs/rpg/maison/plan' },
       { path: 'rpg/maison/plan', name: 'rpg-house-plan', component: RpgHousePlanPage },
       { path: 'rpg/place/:id', name: 'rpg-place', component: RpgPlacePage, props: true },
       { path: 'rpg/q/:id', name: 'rpg-question', component: RpgQuestionPage, props: true },
