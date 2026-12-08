@@ -27,3 +27,10 @@ jobs:
 
       - name: Compilation de l'app web
         run: npm run build
+
+      - name: Garder l'app web compilée (pour l'essayer)
+        uses: actions/upload-artifact@v5
+        with:
+          name: web-dist
+          path: dist
+          retention-days: 3

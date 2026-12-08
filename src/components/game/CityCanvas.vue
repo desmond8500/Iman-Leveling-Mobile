@@ -99,8 +99,10 @@ defineExpose({ walk, place, focus, pos, pause, resume });
 </script>
 
 <style scoped>
+/* Le canevas remplit toujours son conteneur (sinon il peut se retrouver sans hauteur) */
 .city-canvas {
-  position: relative;
+  position: absolute;
+  inset: 0;
   overflow: hidden;
   touch-action: none;
   user-select: none;

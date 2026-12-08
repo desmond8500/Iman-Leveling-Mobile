@@ -66,8 +66,10 @@ defineExpose({
 </script>
 
 <style scoped>
+/* Le canevas remplit toujours son conteneur (sinon il peut se retrouver sans hauteur) */
 .world-canvas {
-  position: relative;
+  position: absolute;
+  inset: 0;
   overflow: hidden;
   touch-action: none;
   user-select: none;
