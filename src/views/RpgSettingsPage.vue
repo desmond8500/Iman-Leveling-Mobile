@@ -109,6 +109,17 @@
                   </div>
                 </template>
 
+                <template v-if="tab === 'general' || tab === 'display'">
+                  <div class="row">
+                    <ion-icon :icon="layersOutline" class="row-icon" aria-hidden="true" />
+                    <span class="row-label">
+                      Maquettes du parcours
+                      <small>Statut de chaque écran, images de référence, calque de comparaison</small>
+                    </span>
+                    <router-link class="pill" to="/tabs/rpg/maquettes">Ouvrir</router-link>
+                  </div>
+                </template>
+
                 <template v-if="tab === 'display'">
                   <label class="row">
                     <ion-icon :icon="timeOutline" class="row-icon" aria-hidden="true" />
@@ -274,6 +285,7 @@ import {
   helpCircleOutline,
   imageOutline,
   informationCircle,
+  layersOutline,
   notificationsOutline,
   person,
   personOutline,
