@@ -5,6 +5,7 @@ import { IonicVue } from '@ionic/vue';
 import { registerSW } from 'virtual:pwa-register';
 import App from './App.vue';
 import router from './router';
+import { installArtOverrides } from './services/artOverrides';
 
 /* Core CSS Ionic */
 import '@ionic/vue/css/core.css';
@@ -24,7 +25,8 @@ import './theme/gba.css';
 
 const app = createApp(App).use(IonicVue).use(createPinia()).use(router);
 
-router.isReady().then(() => {
+// Les images du jeu remplacées sur l'appareil (page « Images du jeu ») sont branchées avant l'affichage.
+Promise.all([router.isReady(), installArtOverrides()]).then(() => {
   app.mount('#app');
 });
 

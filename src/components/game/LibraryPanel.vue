@@ -24,7 +24,7 @@
       </nav>
 
       <article class="card" role="tabpanel" :aria-label="shelf.title">
-        <div class="art" :class="shelf.id" :style="{ backgroundImage: `url(${uiArt(`cadre-${FRAMES[shelf.id] ?? 'vert'}`)})` }" aria-hidden="true">
+        <div class="art" :class="shelf.id" :style="{ backgroundImage: `url(${resolveArt(uiArt(`cadre-${FRAMES[shelf.id] ?? 'vert'}`))})` }" aria-hidden="true">
           <img v-if="shelf.id === 'coran'" :src="quranArt" alt="" />
           <ion-icon v-else :icon="ICONS[shelf.icon]" />
         </div>
@@ -56,6 +56,7 @@ import { IonIcon } from '@ionic/vue';
 import { book, chatbubbles, heart, library as libraryIcon, person, star, business } from 'ionicons/icons';
 import { LIBRARY_SHELVES, type LibraryShelf } from '@/data/library';
 import { uiArt } from '@/data/ui';
+import { resolveArt } from '@/services/artOverrides';
 import { playSfx } from '@/services/sfx';
 import { useRpgStore } from '@/stores/rpg';
 import quranArt from '@/assets/library-quran.webp';

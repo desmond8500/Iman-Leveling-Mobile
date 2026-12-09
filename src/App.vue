@@ -2,7 +2,6 @@
   <ion-app>
     <ion-router-outlet />
     <SplashScreen />
-    <MaquetteOverlay />
   </ion-app>
 </template>
 
@@ -11,7 +10,6 @@ import { useGameSettingsStore } from '@/stores/gameSettings';
 import { onMounted, onUnmounted, watch } from 'vue';
 import { IonApp, IonRouterOutlet } from '@ionic/vue';
 import SplashScreen from '@/components/SplashScreen.vue';
-import MaquetteOverlay from '@/components/game/MaquetteOverlay.vue';
 import { useProgressStore } from '@/stores/progress';
 import { useReadingStore } from '@/stores/reading';
 import { useSettingsStore } from '@/stores/settings';
