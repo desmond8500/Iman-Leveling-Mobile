@@ -187,6 +187,140 @@ export const CITADELLE: CitadelleCategory[] = [
   // Invocations des prophètes : texte coranique (édition « quran-simple » d'alquran.cloud), seulement
   // la partie invocation du verset. Traductions du sens.
   {
+    id: 'naissance',
+    title: 'Grossesse, naissance et baptême (aqiqa)',
+    duas: [
+      {
+        id: 'enfant-zakariya',
+        title: 'Pour avoir une descendance pieuse (Zakariya)',
+        arabic: 'رَبِّ هَبْ لِي مِن لَّدُنكَ ذُرِّيَّةً طَيِّبَةً ۖ إِنَّكَ سَمِيعُ الدُّعَاءِ',
+        phonetic: "Rabbi hab li min ladunka dhurriyyatan tayyibah, innaka sami'ud-du'a'.",
+        french: "Seigneur, accorde-moi de Ta part une descendance bonne. Tu es Celui qui entend bien la prière. (traduction du sens)",
+        source: 'Coran 3:38',
+      },
+      {
+        id: 'enfant-ibrahim',
+        title: 'Pour avoir un enfant vertueux (Ibrahim)',
+        arabic: 'رَبِّ هَبْ لِي مِنَ الصَّالِحِينَ',
+        phonetic: 'Rabbi hab li minas-salihin.',
+        french: "Seigneur, fais-moi don d'un enfant d'entre les vertueux. (traduction du sens)",
+        source: 'Coran 37:100',
+      },
+      {
+        id: 'enfant-qurrata-ayun',
+        title: 'Pour que conjoint et enfants soient une joie',
+        arabic: 'رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ وَاجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا',
+        phonetic: "Rabbana hab lana min azwajina wa dhurriyyatina qurrata a'yun, waj'alna lil-muttaqina imama.",
+        french:
+          "Notre Seigneur, donne-nous, en nos épouses et nos descendants, la joie des yeux, et fais de nous un guide pour les pieux. (traduction du sens)",
+        source: 'Coran 25:74',
+      },
+      {
+        id: 'enfant-epoux',
+        title: 'Pour protéger un futur enfant (entre époux)',
+        arabic: 'بِسْمِ اللَّهِ، اللَّهُمَّ جَنِّبْنَا الشَّيْطَانَ، وَجَنِّبِ الشَّيْطَانَ مَا رَزَقْتَنَا',
+        phonetic: "Bismillah, Allahumma jannibnash-shaytan, wa jannibish-shaytana ma razaqtana.",
+        french:
+          "Au nom d'Allah. Ô Allah, éloigne de nous le diable, et éloigne le diable de ce que Tu nous accordes (comme enfant).",
+        source: 'Al-Boukhari 141, Mouslim 1434 (à dire avant le rapport conjugal)',
+        reward: { text: "Si un enfant leur est destiné, le diable ne lui nuira jamais.", source: 'al-Bukhari 141, Muslim 1434' },
+      },
+      {
+        id: 'grossesse-imran',
+        title: "Femme enceinte : confier l'enfant à Allah (l'épouse d'Imran)",
+        arabic: 'رَبِّ إِنِّي نَذَرْتُ لَكَ مَا فِي بَطْنِي مُحَرَّرًا فَتَقَبَّلْ مِنِّي ۖ إِنَّكَ أَنتَ السَّمِيعُ الْعَلِيمُ',
+        phonetic: "Rabbi inni nadhartu laka ma fi batni muharraran, fataqabbal minni, innaka antas-Sami'ul-'Alim.",
+        french:
+          "Seigneur, je T'ai voué ce qui est dans mon ventre, consacré à Ton service. Accepte-le de ma part : c'est Toi l'Audient, l'Omniscient. (traduction du sens)",
+        source: "Coran 3:35 (invocation de la mère de Maryam pendant sa grossesse)",
+      },
+      {
+        id: 'grossesse-enfant-sain',
+        title: 'Femme enceinte : demander un enfant sain',
+        arabic: 'لَئِنْ آتَيْتَنَا صَالِحًا لَّنَكُونَنَّ مِنَ الشَّاكِرِينَ',
+        phonetic: "La'in ataytana salihan lanakunanna minash-shakirin.",
+        french: "Si Tu nous donnes un enfant sain et bon, nous serons certes parmi les reconnaissants. (traduction du sens)",
+        source: 'Coran 7:189 (le couple invoque quand la grossesse devient lourde)',
+      },
+      {
+        id: 'accouchement-facilite',
+        title: "Pour un accouchement facile",
+        arabic: 'اللَّهُمَّ لَا سَهْلَ إِلَّا مَا جَعَلْتَهُ سَهْلًا، وَأَنْتَ تَجْعَلُ الْحَزْنَ إِذَا شِئْتَ سَهْلًا',
+        phonetic: "Allahumma la sahla illa ma ja'altahu sahla, wa anta taj'alul-hazna idha shi'ta sahla.",
+        french: "Ô Allah, rien n'est facile sauf ce que Tu rends facile, et Tu rends facile la difficulté quand Tu le veux.",
+        source: 'Ibn Hibban 974 (invocation pour toute difficulté)',
+      },
+      {
+        id: 'accouchement-detresse',
+        title: "Pendant le travail : dans l'angoisse",
+        arabic:
+          'اللَّهُمَّ رَحْمَتَكَ أَرْجُو، فَلَا تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ، وَأَصْلِحْ لِي شَأْنِي كُلَّهُ، لَا إِلَٰهَ إِلَّا أَنْتَ',
+        phonetic: "Allahumma rahmataka arju, fala takilni ila nafsi tarfata 'ayn, wa aslih li sha'ni kullah, la ilaha illa ant.",
+        french:
+          "Ô Allah, c'est Ta miséricorde que j'espère : ne m'abandonne pas à moi-même, ne serait-ce qu'un clin d'œil, et arrange toutes mes affaires. Il n'y a de divinité que Toi.",
+        source: "Abou Daoud 5090 (invocation de celui qui est dans l'angoisse)",
+      },
+      {
+        id: 'naissance-adhan',
+        title: "À la naissance : l'appel à la prière dans l'oreille",
+        arabic:
+          'اللَّهُ أَكْبَرُ اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ اللَّهُ أَكْبَرُ، أَشْهَدُ أَنْ لَا إِلَٰهَ إِلَّا اللَّهُ، أَشْهَدُ أَنْ لَا إِلَٰهَ إِلَّا اللَّهُ، أَشْهَدُ أَنَّ مُحَمَّدًا رَسُولُ اللَّهِ، أَشْهَدُ أَنَّ مُحَمَّدًا رَسُولُ اللَّهِ، حَيَّ عَلَى الصَّلَاةِ، حَيَّ عَلَى الصَّلَاةِ، حَيَّ عَلَى الْفَلَاحِ، حَيَّ عَلَى الْفَلَاحِ، اللَّهُ أَكْبَرُ اللَّهُ أَكْبَرُ، لَا إِلَٰهَ إِلَّا اللَّهُ',
+        phonetic:
+          "Allahu akbar, Allahu akbar (x2). Ash-hadu an la ilaha illallah (x2). Ash-hadu anna Muhammadan rasulullah (x2). Hayya 'alas-salah (x2). Hayya 'alal-falah (x2). Allahu akbar, Allahu akbar. La ilaha illallah.",
+        french:
+          "Allah est le plus grand. J'atteste qu'il n'y a de divinité qu'Allah. J'atteste que Muhammad est le Messager d'Allah. Venez à la prière. Venez à la réussite. Allah est le plus grand. Il n'y a de divinité qu'Allah. (Dit doucement dans l'oreille droite du nouveau-né.)",
+        source:
+          "Abou Daoud 5105, At-Tirmidhi 1514 (le Prophète ﷺ le fit pour al-Hassan) ; chaîne jugée faible par plusieurs savants, pratique répandue",
+      },
+      {
+        id: 'naissance-protection',
+        title: 'Protéger le nouveau-né',
+        arabic: 'أُعِيذُكَ بِكَلِمَاتِ اللَّهِ التَّامَّةِ، مِنْ كُلِّ شَيْطَانٍ وَهَامَّةٍ، وَمِنْ كُلِّ عَيْنٍ لَامَّةٍ',
+        phonetic: "U'idhuka bikalimatillahit-tammah, min kulli shaytanin wa hammah, wa min kulli 'aynin lammah.",
+        french:
+          "Je te place sous la protection des paroles parfaites d'Allah contre tout diable, toute bête nuisible et tout mauvais œil. (Pour une fille : « U'idhuki ».)",
+        source: 'Al-Boukhari 3371 (le Prophète ﷺ protégeait ainsi al-Hassan et al-Houssayn)',
+      },
+      {
+        id: 'naissance-imran-protection',
+        title: "Placer l'enfant sous la protection d'Allah",
+        arabic: 'وَإِنِّي أُعِيذُهَا بِكَ وَذُرِّيَّتَهَا مِنَ الشَّيْطَانِ الرَّجِيمِ',
+        phonetic: "Wa inni u'idhuha bika wa dhurriyyataha minash-shaytanir-rajim.",
+        french:
+          "Je la place, elle et sa descendance, sous Ta protection contre le diable banni. (Paroles de la mère de Maryam à sa naissance ; traduction du sens.)",
+        source: 'Coran 3:36',
+      },
+      {
+        id: 'naissance-felicitations',
+        title: 'Féliciter les parents',
+        arabic: 'بَارَكَ اللَّهُ لَكَ فِي الْمَوْهُوبِ لَكَ، وَشَكَرْتَ الْوَاهِبَ، وَبَلَغَ أَشُدَّهُ، وَرُزِقْتَ بِرَّهُ',
+        phonetic: "Barakallahu laka fil-mawhubi lak, wa shakartal-wahib, wa balagha ashuddah, wa ruziqta birrah.",
+        french:
+          "Qu'Allah te bénisse dans l'enfant qui t'a été donné. Puisses-tu remercier Celui qui l'a donné, qu'il atteigne la maturité et que tu reçoives sa bonté envers toi.",
+        source: "Parole d'al-Hassan al-Basri, citée dans la Citadelle du musulman (ce n'est pas un hadith)",
+      },
+      {
+        id: 'naissance-felicitations-reponse',
+        title: 'Réponse des parents aux félicitations',
+        arabic: 'بَارَكَ اللَّهُ لَكَ وَبَارَكَ عَلَيْكَ، وَجَزَاكَ اللَّهُ خَيْرًا، وَرَزَقَكَ اللَّهُ مِثْلَهُ، وَأَجْزَلَ ثَوَابَكَ',
+        phonetic: "Barakallahu laka wa baraka 'alayk, wa jazakallahu khayra, wa razaqakallahu mithlah, wa ajzala thawabak.",
+        french:
+          "Qu'Allah te bénisse et répande Sa bénédiction sur toi, qu'Il te récompense en bien, qu'Il t'accorde la même chose et multiplie ta récompense.",
+        source: "An-Nawawi, Al-Adhkar ; citée dans la Citadelle du musulman",
+      },
+      {
+        id: 'aqiqa-sacrifice',
+        title: "Baptême : au sacrifice de l'aqiqa (7e jour)",
+        arabic: 'بِسْمِ اللَّهِ وَاللَّهُ أَكْبَرُ، اللَّهُمَّ مِنْكَ وَلَكَ، هَذِهِ عَقِيقَةُ فُلَانٍ',
+        phonetic: "Bismillahi wallahu akbar, Allahumma minka wa lak, hadhihi 'aqiqatu (prénom de l'enfant).",
+        french:
+          "Au nom d'Allah, et Allah est le plus grand. Ô Allah, (ce sacrifice) vient de Toi et est pour Toi. Ceci est l'aqiqa de (prénom de l'enfant).",
+        source:
+          "Al-Bayhaqi, As-Sunan al-Koubra, d'après Aïcha ; le 7e jour, on sacrifie, on donne le prénom et on rase la tête : Abou Daoud 2838, At-Tirmidhi 1522",
+      },
+    ],
+  },
+  {
     id: 'prophete-moussa',
     title: 'Invocations du prophète Moussa (Moïse)',
     duas: [

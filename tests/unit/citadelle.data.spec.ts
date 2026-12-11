@@ -101,3 +101,29 @@ describe('invocations des prophètes', () => {
     expect(ids('الظالمين')).toContain('younous-detresse');
   });
 });
+
+describe('grossesse, naissance et baptême', () => {
+  const cat = CITADELLE.find((c) => c.id === 'naissance')!;
+  const dua = (id: string) => cat.duas.find((d) => d.id === id)!;
+
+  it('a sa catégorie avec les étapes principales', () => {
+    expect(cat.title).toContain('aqiqa');
+    for (const id of ['enfant-zakariya', 'grossesse-imran', 'accouchement-facilite', 'naissance-adhan', 'naissance-protection', 'naissance-felicitations', 'aqiqa-sacrifice']) {
+      expect(dua(id)).toBeTruthy();
+    }
+  });
+  it('textes et sources attendus', () => {
+    expect(dua('enfant-zakariya').source).toContain('3:38');
+    expect(dua('grossesse-imran').arabic).toContain('مَا فِي بَطْنِي');
+    expect(dua('naissance-protection').source).toContain('3371');
+    expect(dua('naissance-adhan').source).toContain('faible');
+    expect(dua('enfant-epoux').reward?.source).toContain('141');
+  });
+  it('se trouvent par la recherche', () => {
+    const ids = (q: string) => searchCitadelle(q).flatMap((c) => c.duas.map((d) => d.id));
+    expect(ids('accouchement')).toContain('accouchement-facilite');
+    expect(ids('aqiqa')).toContain('aqiqa-sacrifice');
+    expect(ids('enceinte')).toContain('grossesse-imran');
+    expect(ids('bapteme')).toContain('aqiqa-sacrifice');
+  });
+});
