@@ -27,41 +27,52 @@
           <b v-if="store.known.length && !store.dailyDone">Jouer</b>
         </button>
 
-        <header class="world">
-          <small>Monde 1</small>
-          <h2>{{ WORLDS[0].title }}</h2>
-          <p>{{ WORLDS[0].text }}</p>
-        </header>
+        <section class="land" :style="{ '--g1': theme.ground[0], '--g2': theme.ground[1] }">
+          <WorldBanner :world="1" class="pano" />
+          <header class="world">
+            <small>Monde 1</small>
+            <h2>{{ WORLDS[0].title }}</h2>
+            <p>{{ WORLDS[0].text }}</p>
+          </header>
 
-        <ol class="path">
-          <li v-for="(l, i) in LESSONS" :key="l.id" :style="{ '--x': OFFSETS[i % OFFSETS.length] }">
-            <button
-              type="button"
-              class="node"
-              :class="{ done: stars(l.id), current: l.id === store.current?.id, locked: !open(l.id), boss: l.boss }"
-              :disabled="!open(l.id)"
-              :aria-label="`${l.title}${stars(l.id) ? `, ${stars(l.id)} étoiles sur 3` : open(l.id) ? ', à jouer' : ', verrouillé'}`"
-              @click="go(l.id)"
-            >
-              <ion-icon v-if="!open(l.id)" :icon="lockClosed" aria-hidden="true" />
-              <ion-icon v-else-if="l.boss" :icon="trophy" aria-hidden="true" />
-              <span v-else lang="ar">{{ letterById(l.letters[1])?.char }}</span>
-            </button>
-            <CharacterSprite v-if="l.id === store.current?.id" :id="avatar.id" class="hero" :px="2.6" :facing="i % 4 < 2 ? -1 : 1" />
-            <span class="cap">
-              <span v-if="stars(l.id)" class="stars" aria-hidden="true"><i v-for="n in 3" :key="n" :class="{ on: n <= stars(l.id) }">★</i></span>
-              <strong>{{ l.title }}</strong>
-              <small v-if="!l.boss" lang="ar" dir="rtl">{{ l.letters.map((id) => letterById(id)?.char).join(' ') }}</small>
-              <small v-else>Défi sur les 28 lettres</small>
-            </span>
-          </li>
-        </ol>
+          <div ref="track" class="track">
+            <svg class="scene" aria-hidden="true">
+              <path :d="road" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="34" stroke-linecap="round" />
+              <path :d="road" fill="none" :stroke="theme.road" stroke-opacity=".55" stroke-width="26" stroke-linecap="round" />
+              <path :d="road" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-dasharray="2 14" stroke-linecap="round" />
+              <WorldMotif v-for="(m, i) in decor" :key="i" :kind="m.kind" :transform="`translate(${m.x} ${m.y}) scale(${m.s})`" />
+            </svg>
+            <ol class="path">
+              <li v-for="(l, i) in LESSONS" :key="l.id" :ref="(el) => (rows[i] = el as HTMLElement)" :style="{ '--x': OFFSETS[i % OFFSETS.length] }">
+                <button
+                  type="button"
+                  class="node"
+                  :class="{ done: stars(l.id), current: l.id === store.current?.id, locked: !open(l.id), boss: l.boss }"
+                  :disabled="!open(l.id)"
+                  :aria-label="`${l.title}${stars(l.id) ? `, ${stars(l.id)} étoiles sur 3` : open(l.id) ? ', à jouer' : ', verrouillé'}`"
+                  @click="go(l.id)"
+                >
+                  <ion-icon v-if="!open(l.id)" :icon="lockClosed" aria-hidden="true" />
+                  <ion-icon v-else-if="l.boss" :icon="trophy" aria-hidden="true" />
+                  <span v-else lang="ar">{{ letterById(l.letters[1])?.char }}</span>
+                </button>
+                <CharacterSprite v-if="l.id === store.current?.id" :id="avatar.id" class="hero" :px="2.6" :facing="i % 4 < 2 ? -1 : 1" />
+                <span class="cap">
+                  <span v-if="stars(l.id)" class="stars" aria-hidden="true"><i v-for="n in 3" :key="n" :class="{ on: n <= stars(l.id) }">★</i></span>
+                  <strong>{{ l.title }}</strong>
+                  <small v-if="!l.boss" lang="ar" dir="rtl">{{ l.letters.map((id) => letterById(id)?.char).join(' ') }}</small>
+                  <small v-else>Défi sur les 28 lettres</small>
+                </span>
+              </li>
+            </ol>
+          </div>
+        </section>
 
         <h2 class="next">La suite du voyage</h2>
         <ul class="worlds">
           <li v-for="w in WORLDS.slice(1)" :key="w.n">
-            <span class="wn">{{ w.n }}</span>
-            <span><strong>{{ w.title }}</strong><small>{{ w.text }}</small></span>
+            <WorldBanner :world="w.n" />
+            <span class="wtext"><strong>{{ w.n }}. {{ w.title }}</strong><small>{{ w.text }}</small></span>
             <em>Bientôt</em>
           </li>
         </ul>
@@ -72,10 +83,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonPage, IonTitle, IonToolbar, onIonViewWillEnter } from '@ionic/vue';
 import { checkmarkCircle, flame, flash, lockClosed, trophy } from 'ionicons/icons';
+import WorldBanner from '@/components/arabic/WorldBanner.vue';
+import WorldMotif from '@/components/arabic/WorldMotif.vue';
+import { themeOf } from '@/components/arabic/worlds';
 import CharacterSprite from '@/components/CharacterSprite.vue';
 import { LESSONS, letterById, LETTERS, WORLDS } from '@/data/arabic';
 import { isUnlocked } from '@/game/arabic/progress';
@@ -89,6 +103,53 @@ const OFFSETS = [0, 1, 0, -1];
 const store = useArabicStore();
 const avatar = useAvatarStore();
 const router = useRouter();
+
+const theme = themeOf(1);
+
+// La route et le décor suivent la position réelle des étapes (largeur d'écran, taille du texte).
+const NODE_Y = 36;
+const track = ref<HTMLElement>();
+const rows: HTMLElement[] = [];
+const points = ref<Array<{ x: number; y: number }>>([]);
+const width = ref(0);
+function measure() {
+  const w = track.value?.clientWidth ?? 0;
+  if (!w) return;
+  width.value = w;
+  const step = Math.min(window.innerWidth * 0.2, 96);
+  points.value = rows.filter(Boolean).map((el, i) => ({ x: w / 2 + OFFSETS[i % OFFSETS.length] * step, y: el.offsetTop + NODE_Y }));
+}
+const road = computed(() => {
+  const [first, ...rest] = points.value;
+  if (!first) return '';
+  let prev = first;
+  return `M${width.value / 2} -30L${first.x} ${first.y}${rest
+    .map((p) => {
+      const mid = (prev.y + p.y) / 2;
+      const d = `C${prev.x} ${mid} ${p.x} ${mid} ${p.x} ${p.y}`;
+      prev = p;
+      return d;
+    })
+    .join('')}`;
+});
+/** Un grand objet en face de chaque virage, un petit au bord des étapes centrales. */
+const decor = computed(() =>
+  points.value.map((p, i) => {
+    const side = OFFSETS[i % OFFSETS.length];
+    const w = width.value;
+    return side
+      ? { kind: theme.motifs[0], x: side > 0 ? w * 0.17 : w * 0.83, y: p.y + 46, s: 1.15 }
+      : { kind: theme.motifs[1], x: i % 4 ? w * 0.86 : w * 0.13, y: p.y + 74, s: 0.85 };
+  }),
+);
+let observer: ResizeObserver | undefined;
+onMounted(() => {
+  measure();
+  if (typeof ResizeObserver === 'undefined' || !track.value) return;
+  observer = new ResizeObserver(measure);
+  observer.observe(track.value);
+});
+onBeforeUnmount(() => observer?.disconnect());
 
 const stars = (id: string) => store.data.stars[id] ?? 0;
 const open = (id: string) => isUnlocked(store.data, id);
@@ -221,29 +282,61 @@ onIonViewWillEnter(() => {
   color: #fff;
   font-size: 13px;
 }
+.land {
+  position: relative;
+  margin: 4px -16px 0;
+  background: linear-gradient(var(--g1), var(--g2));
+  color: #fff;
+  overflow: hidden;
+}
+@media (min-width: 600px) {
+  .land {
+    margin: 4px 0 0;
+    border-radius: 24px;
+  }
+}
+.pano {
+  display: block;
+  width: 100%;
+  height: 180px;
+}
 .world {
-  margin-top: 6px;
-  text-align: center;
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  padding: 8px 14px 10px;
+  border-radius: 14px;
+  background: rgba(6, 16, 24, 0.62);
+}
+.track {
+  position: relative;
+  padding: 14px 0 28px;
+}
+.scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
 .world small {
-  color: var(--iman-gold);
+  color: #f2c94c;
   font-weight: 700;
 }
 .world h2 {
-  margin: 2px 0;
-  font-size: 20px;
+  margin: 0;
+  font-size: 19px;
 }
 .world p {
   margin: 0;
   font-size: 13px;
-  color: var(--iman-text-soft);
 }
 .path {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 26px;
-  margin: 8px 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -300,6 +393,9 @@ onIonViewWillEnter(() => {
   pointer-events: none;
 }
 .cap {
+  padding: 4px 12px 5px;
+  border-radius: 14px;
+  background: rgba(6, 16, 24, 0.66);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -307,7 +403,7 @@ onIonViewWillEnter(() => {
 }
 .cap small {
   font-size: 15px;
-  color: var(--iman-text-soft);
+  color: #d5e2de;
 }
 .stars i {
   font-style: normal;
@@ -330,32 +426,37 @@ onIonViewWillEnter(() => {
   list-style: none;
 }
 .worlds li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  border-radius: 14px;
+  position: relative;
+  border-radius: 16px;
   background: var(--iman-card);
+  overflow: hidden;
 }
-.worlds li > span:nth-child(2) {
-  flex: 1;
+.worlds svg {
+  display: block;
+  width: 100%;
+  height: 140px;
+  filter: saturate(0.75) brightness(0.85);
+}
+.wtext {
   display: flex;
   flex-direction: column;
+  padding: 10px 14px 12px;
   font-size: 14px;
 }
-.worlds small,
 .worlds em {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(6, 16, 24, 0.7);
+  color: #fff;
+  font-size: 12px;
+  font-style: normal;
+}
+.worlds small {
   font-size: 12px;
   color: var(--iman-text-soft);
-}
-.wn {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.1);
-  font-weight: 800;
 }
 .note {
   margin: 0;
