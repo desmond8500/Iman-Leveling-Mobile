@@ -6,7 +6,7 @@
     :disabled="disabled"
     @click="$emit('toggle')"
   >
-    <ion-icon class="prayer-icon" :icon="icons[prayer.id]" />
+    <svg class="prayer-icon" viewBox="-13 -13 26 26" aria-hidden="true"><path :d="PRAYER_ICONS[prayer.id]" /></svg>
     <span class="prayer-text">
       <span class="prayer-name">
         {{ prayer.name }}
@@ -25,16 +25,9 @@
 
 <script setup lang="ts">
 import { IonIcon } from '@ionic/vue';
-import {
-  checkmarkCircle,
-  cloudyOutline,
-  ellipseOutline,
-  moonOutline,
-  partlySunnyOutline,
-  starOutline,
-  sunnyOutline,
-} from 'ionicons/icons';
+import { checkmarkCircle, ellipseOutline } from 'ionicons/icons';
 import type { PrayerId } from '@/types';
+import { PRAYER_ICONS } from './prayerIcons';
 
 defineProps<{
   prayer: {
@@ -52,14 +45,6 @@ defineProps<{
   disabled?: boolean;
 }>();
 defineEmits<{ (e: 'toggle'): void }>();
-
-const icons: Record<PrayerId, string> = {
-  fajr: partlySunnyOutline,
-  dhuhr: sunnyOutline,
-  asr: cloudyOutline,
-  maghrib: moonOutline,
-  isha: starOutline,
-};
 </script>
 
 <style scoped>
@@ -90,8 +75,13 @@ const icons: Record<PrayerId, string> = {
 }
 .prayer-icon {
   flex: none;
-  font-size: 26px;
-  color: var(--iman-gold);
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: var(--iman-gold);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .prayer-text {
   flex: 1;

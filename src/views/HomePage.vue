@@ -38,17 +38,19 @@
           Active ta position dans les Paramètres pour afficher les heures de prière.
         </p>
 
-        <div class="section-title">
-          <h2>{{ store.isToday ? 'Prières du jour' : capitalize(formatLong(store.selectedDate)) }}</h2>
-          <span class="count">{{ store.doneCount }} / {{ store.dayPrayers.length }}</span>
-        </div>
-
-        <p class="hijri-date"><router-link :to="`/tabs/months/${hijriMonth}`">{{ hijriText }}</router-link></p>
-
-        <p class="summary">
-          {{ store.selectedStats.hasanat }} Hasanat · {{ store.selectedStats.sunnah }} sunnas ·
-          {{ store.selectedStats.adhkar }} invocations
-        </p>
+        <section class="day-card">
+          <PrayerMosaic :prayers="store.dayPrayers" :day="store.selectedDate" :current="currentPiece?.id" />
+          <div class="day-text">
+            <h2>{{ store.isToday ? 'Prières du jour' : capitalize(formatLong(store.selectedDate)) }}</h2>
+            <router-link class="hijri-date" :to="`/tabs/months/${hijriMonth}`">{{ hijriText }}</router-link>
+            <p v-if="currentPiece">Prochaine pièce : <strong>{{ currentPiece.name }}</strong></p>
+            <p v-else-if="store.doneCount === store.dayPrayers.length"><strong>Mosaïque complète</strong></p>
+            <p class="summary">
+              {{ store.selectedStats.hasanat }} Hasanat · {{ plural(store.selectedStats.sunnah, 'sunna') }} ·
+              {{ plural(store.selectedStats.adhkar, 'invocation') }}
+            </p>
+          </div>
+        </section>
 
         <p v-if="!store.isToday && store.editable" class="readonly-note open">
           <ion-icon :icon="timeOutline" />
@@ -149,6 +151,7 @@ import FastingCard from '@/components/FastingCard.vue';
 import MonthCalendar from '@/components/MonthCalendar.vue';
 import PlayerHeader from '@/components/PlayerHeader.vue';
 import PrayerGroup from '@/components/PrayerGroup.vue';
+import PrayerMosaic from '@/components/PrayerMosaic.vue';
 import WeekStrip from '@/components/WeekStrip.vue';
 import { useProgressStore } from '@/stores/progress';
 import { useSettingsStore } from '@/stores/settings';
@@ -217,7 +220,7 @@ const ongoing = computed(() => {
   const minutes = Math.max(1, Math.round((c.window.end.getTime() - now.value.getTime()) / 60000));
   const h = Math.floor(minutes / 60);
   const name = store.dayPrayers.find((p) => p.id === c.id)?.name ?? c.id;
-  return { name, left: h > 0 ? `${h} h ${String(minutes % 60).padStart(2, '0')}` : `${minutes} min`, urgent: minutes <= 30 };
+  return { id: c.id, name, left: h > 0 ? `${h} h ${String(minutes % 60).padStart(2, '0')}` : `${minutes} min`, urgent: minutes <= 30 };
 });
 
 const next = computed(() => {
@@ -229,6 +232,14 @@ const next = computed(() => {
   const name = store.dayPrayers.find((p) => p.id === n.id)?.name ?? n.id;
   return { name, at: formatTime(n.time), in: h > 0 ? `${h} h ${String(minutes % 60).padStart(2, '0')}` : `${minutes} min` };
 });
+
+/** Prochaine pièce de la mosaïque : la prière en cours, sinon la première non faite. Rien un jour figé. */
+const currentPiece = computed(() => {
+  if (!store.editable) return null;
+  const missing = store.dayPrayers.filter((p) => !p.done);
+  return missing.find((p) => p.id === ongoing.value?.id) ?? missing[0] ?? null;
+});
+const plural = (n: number, word: string) => `${n}\u00a0${word}${n > 1 ? 's' : ''}`;
 
 const fastInfo = computed(() => fastingInfo(parseKey(store.selectedDate)));
 
@@ -307,36 +318,59 @@ async function onToggleSunnah(id: SunnahId) {
   color: #ff9f43;
 }
 .next-prayer.muted {
+  flex-wrap: nowrap;
   color: var(--iman-text-soft);
 }
-.section-title {
+.day-card {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  margin: 24px 4px 4px;
+  align-items: center;
+  gap: 16px;
+  margin: 16px 0 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--iman-gold);
+  border-radius: 20px;
+  background: var(--iman-card);
 }
-.section-title h2 {
+.day-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--iman-text-soft);
+}
+.day-text h2 {
   margin: 0;
-  font-size: 18px;
-}
-.count {
-  color: var(--iman-gold);
+  font-size: 19px;
   font-weight: 700;
+  color: var(--ion-text-color, #fff);
 }
-.hijri-date a {
-  color: inherit;
+.day-text p {
+  margin: 0;
+}
+.day-text strong {
+  color: var(--ion-text-color, #fff);
+}
+.hijri-date {
+  padding: 4px 0;
+  color: var(--iman-gold);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.hijri-date {
-  margin: 0 4px 4px;
-  font-size: 13px;
-  color: var(--iman-gold);
+.next-prayer ion-icon {
+  flex: none;
 }
-.summary {
-  margin: 0 4px 12px;
+.day-text .summary {
   font-size: 13px;
-  color: var(--iman-text-soft);
+}
+@media (max-width: 359px) {
+  .day-card {
+    gap: 10px;
+    padding: 12px 10px;
+  }
 }
 .readonly-note {
   margin: 0 0 12px;
