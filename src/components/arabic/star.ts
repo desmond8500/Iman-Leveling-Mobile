@@ -10,6 +10,6 @@ export function starPoints(cx: number, cy: number, r: number, tips = 8, inner = 
 /** Creux d'une étoile faite de deux polygones croisés (deux carrés pour huit branches). */
 const innerOf = (tips: number) => Math.cos((2 * Math.PI) / tips) / Math.cos(Math.PI / tips);
 
-/** Nombre de branches des pièces : chaque monde a son motif. */
-const TIPS = [8, 10, 6, 12, 9];
+/** Nombre de branches des pièces : chaque monde a son motif (jamais 6 : ce serait une étoile de David). */
+const TIPS = [8, 10, 12, 9, 16];
 export const tipsOf = (world: number) => TIPS[world - 1] ?? 8;

@@ -6,7 +6,7 @@
       <polygon v-if="chosen" class="ring" :points="starPoints(chosen.x, chosen.y, 46, tips)" />
       <g v-for="p in pieces" :key="p.id" :class="['piece', p.state, { drop: p.id === dropped }]">
         <polygon :points="starPoints(p.x, p.y, 38, tips)" />
-        <text v-if="p.glyph" :x="p.x" :y="p.y + 8" text-anchor="middle" lang="ar">{{ p.glyph }}</text>
+        <text v-if="p.glyph" :x="p.x" :y="p.y + 8" :class="{ word: p.wide }" text-anchor="middle" lang="ar">{{ p.glyph }}</text>
         <path v-else :transform="`translate(${p.x} ${p.y})`" d="M-10-11h20v7a10 10 0 0 1-20 0zM0 6v6M-7 13h14" />
       </g>
       <polygon class="core" :points="starPoints(C, C, 66, tips, undefined, Math.PI / tips)" />
@@ -30,6 +30,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { lessonsOf } from '@/data/arabic';
+import { bare } from '@/data/arabicSpelling';
 import { isUnlocked, worldDone } from '@/game/arabic/progress';
 import { cardOf } from '@/game/arabic/quiz';
 import { useArabicStore } from '@/stores/arabic';
@@ -57,6 +58,7 @@ const pieces = computed(() => {
       title: l.title,
       state,
       glyph: l.boss ? '' : cardOf(l.items[l.world === 1 ? 1 : 0])?.glyph,
+      wide: !l.boss && bare(cardOf(l.items[0])?.glyph ?? '').length > 2 && l.world > 1,
       x: C + 131 * Math.sin(a),
       y: C - 131 * Math.cos(a),
       line: { x1: C + 66 * Math.sin(b), y1: C - 66 * Math.cos(b), x2: C + 130 * Math.sin(b), y2: C - 130 * Math.cos(b) },
@@ -105,6 +107,9 @@ svg {
 .piece text {
   font-size: 27px;
   fill: var(--iman-text-soft);
+}
+.piece .word {
+  font-size: 20px;
 }
 .piece path {
   fill: none;

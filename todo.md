@@ -16,7 +16,7 @@
 - [x] ajouter une page
 - [x] utiliser l'api HadeethEnc 
 
-- [ ] Apprendre l'arabe : [x] lettres, [x] orthographe, [ ] mots, [ ] phrases, [ ] grammaire
+- [ ] Apprendre l'arabe : [x] lettres, [x] orthographe, [x] mots, [ ] phrases, [ ] grammaire
 - [x] Page Mois de l'islam (12 mois hégiriens)
 - [x] Page Vidéos : vidéos hors ligne (téléphone, lien direct), YouTube et Shorts en ligne
 

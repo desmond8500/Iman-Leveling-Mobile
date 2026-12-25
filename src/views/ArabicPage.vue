@@ -9,7 +9,6 @@
 
     <ion-content class="iman-content" :fullscreen="true">
       <div class="page">
-        <ZelligeBackground />
         <div class="wrap">
           <p class="status">
             <strong>Niveau {{ store.level.level }}</strong>
@@ -36,7 +35,8 @@
               <strong>{{ piece.title }}</strong>
               <span v-if="piece.boss">70 % de réussite valident toute la mosaïque</span>
               <span v-else-if="piece.world === 1" class="ar" lang="ar" dir="rtl">{{ glyphs }}</span>
-              <span v-else>{{ names }}</span>
+              <span v-else-if="piece.world === 2">{{ names }}</span>
+              <span v-else>{{ piece.items.length }} mots à découvrir</span>
             </div>
             <button v-if="unlocked" type="button" class="cta" @click="go(piece.id)">{{ stars || done ? 'Rejouer' : piece.boss ? 'Tenter' : 'Jouer' }}</button>
             <ion-icon v-else :icon="lockClosedOutline" aria-label="Verrouillée" />
@@ -72,11 +72,11 @@ import { IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonPage, Ion
 import { checkmarkCircle, chevronForward, lockClosedOutline } from 'ionicons/icons';
 import { starPoints, tipsOf } from '@/components/arabic/star';
 import WorldMosaic from '@/components/arabic/WorldMosaic.vue';
-import ZelligeBackground from '@/components/arabic/ZelligeBackground.vue';
 import { itemsOf, lessonsOf, WORLDS } from '@/data/arabic';
 import { isUnlocked, worldDone, worldUnlocked } from '@/game/arabic/progress';
 import { cardOf, DAILY_SIZE } from '@/game/arabic/quiz';
 import { playSfx } from '@/services/sfx';
+import { arabicVoiceAvailable } from '@/services/speech';
 import { useArabicStore } from '@/stores/arabic';
 
 const store = useArabicStore();
@@ -133,7 +133,11 @@ watch(
     chosenPiece.value = null;
   },
 );
-onIonViewWillEnter(() => void store.load());
+onIonViewWillEnter(() => {
+  void store.load();
+  // Vérifiée d'avance, pour que la première leçon démarre sans attendre.
+  void arabicVoiceAvailable();
+});
 </script>
 
 <style scoped>

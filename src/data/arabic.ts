@@ -2,6 +2,8 @@
  * Apprentissage de l'arabe : les lettres, les leçons et le plan des mondes.
  * Contenu à faire relire par un arabophone avant une diffusion large.
  */
+import { themeWords } from './arabicWords';
+
 export interface ArabicLetter {
   id: string;
   char: string;
@@ -89,6 +91,14 @@ export const LESSONS: readonly ArabicLesson[] = [
   { id: 'o5', world: 2, title: 'Attacher les lettres', items: ['join', 'nojoin'] },
   { id: 'o6', world: 2, title: 'Hamza et ta marbouta', items: ['hamza', 'ta-marbuta'] },
   { id: 'boss2', world: 2, title: 'Le défi du scribe', items: [], boss: true },
+  { id: 'm1', world: 3, title: 'Politesse', items: themeWords('politesse') },
+  { id: 'm2', world: 3, title: 'La famille', items: themeWords('famille') },
+  { id: 'm3', world: 3, title: 'La maison', items: themeWords('maison') },
+  { id: 'm4', world: 3, title: 'La nourriture', items: themeWords('nourriture') },
+  { id: 'm5', world: 3, title: 'Les nombres de 1 à 10', items: themeWords('nombres') },
+  { id: 'm6', world: 3, title: 'Les couleurs', items: themeWords('couleurs') },
+  { id: 'm7', world: 3, title: 'La mosquée et la prière', items: themeWords('priere') },
+  { id: 'boss3', world: 3, title: 'Le défi du marchand', items: [], boss: true },
 ];
 
 export const lessonById = (id: string) => LESSONS.find((l) => l.id === id);
@@ -99,7 +109,7 @@ export const itemsOf = (world: number) => lessonsOf(world).flatMap((l) => l.item
 export const WORLDS = [
   { n: 1, short: 'Lettres', title: 'La mosaïque des lettres', text: 'Les 28 lettres : nom, son, formes', unit: 'lettres', open: true },
   { n: 2, short: 'Écriture', title: 'La mosaïque de l’écriture', text: 'Voyelles, attaches, hamza, chadda', unit: 'règles', open: true },
-  { n: 3, short: 'Mots', title: 'La mosaïque des mots', text: 'Famille, maison, nourriture, nombres, prière', unit: 'mots', open: false },
+  { n: 3, short: 'Mots', title: 'La mosaïque des mots', text: 'Politesse, famille, maison, nourriture, nombres, couleurs, prière', unit: 'mots', open: true },
   { n: 4, short: 'Phrases', title: 'La mosaïque des phrases', text: 'Phrases et petits dialogues', unit: 'phrases', open: false },
   { n: 5, short: 'Grammaire', title: 'La mosaïque de la grammaire', text: 'Genre, pluriel, verbes', unit: 'règles', open: false },
 ] as const;

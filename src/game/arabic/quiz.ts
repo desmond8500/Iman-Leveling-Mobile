@@ -1,4 +1,5 @@
 import { itemsOf, LESSONS, LETTERS, letterById, letterForms, type ArabicLesson, type ArabicLetter } from '@/data/arabic';
+import { VOCAB, wordById, type Picture, type VocabWord } from '@/data/arabicWords';
 import { bare, CONSONANTS, ruleById, SPELLING_WORDS, type RuleKind, type SpellingRule, type Word } from '@/data/arabicSpelling';
 
 /** Hasard reproductible : même graine, même suite (quiz du jour stable, tests). */
@@ -25,6 +26,15 @@ export function shuffle<T>(list: readonly T[], rng: () => number): T[] {
 export type LetterKind = 'find' | 'name' | 'form' | 'letterWord';
 export const LETTER_KINDS: readonly LetterKind[] = ['find', 'name', 'form', 'letterWord'];
 
+/** Un mot : son sens, son écriture, son image, son écoute, ou des paires à relier. */
+export type WordKind = 'meaning' | 'translate' | 'picture' | 'listen' | 'pairs';
+
+export interface Pair {
+  id: string;
+  ar: string;
+  fr: string;
+}
+
 export interface Choice {
   id: string;
   text: string;
@@ -33,7 +43,7 @@ export interface Choice {
 }
 
 export interface Question {
-  kind: LetterKind | RuleKind;
+  kind: LetterKind | RuleKind | WordKind;
   /** Lettre ou règle travaillée. */
   item: string;
   /** Rang du type de question, pour en refaire une semblable après une erreur. */
@@ -49,6 +59,11 @@ export interface Question {
   answer: string;
   /** Lettres à poser, pour « construire un mot ». */
   tiles?: string[];
+  /** Image à la place du texte, pour un mot. */
+  picture?: Picture;
+  /** Paires à relier, et ordre d'affichage des sens. */
+  pairs?: Pair[];
+  order?: number[];
   /** Texte lu à voix haute ; `spoiler` : seulement après la réponse. */
   say: string;
   spoiler: boolean;
@@ -67,12 +82,16 @@ export interface Card {
   tip?: string;
   forms?: Array<{ label: string; text: string }>;
   say: string;
-  word: { ar: string; tr: string; fr: string };
+  /** Exemple, pour une lettre ou une règle. */
+  word?: { ar: string; tr: string; fr: string };
+  picture?: Picture;
 }
 
 export function cardOf(id: string): Card | undefined {
   const l = letterById(id);
   if (l) return { kicker: 'Nouvelle lettre', glyph: l.char, name: l.name, text: l.sound, forms: letterForms(l), tip: l.joins ? undefined : 'Cette lettre ne s’attache jamais à la suivante.', say: l.nameAr, word: l.word };
+  const w = wordById(id);
+  if (w) return { kicker: 'Nouveau mot', glyph: w.ar, name: w.fr, text: w.tr, say: w.ar, picture: w.picture };
   const r = ruleById(id);
   return r && { kicker: 'Nouvelle règle', glyph: r.glyph, name: r.name, text: r.text, tip: r.tip, say: r.words[0].ar, word: r.words[0] };
 }
@@ -152,8 +171,44 @@ function ruleQuestion(r: SpellingRule, variant: number, rng: () => number): Ques
   }
 }
 
-/** Question sur une lettre ou une règle ; `variant` choisit le type parmi ceux qu'elle accepte. */
-export function makeQuestion(id: string, variant: number, known: readonly string[], rng: () => number): Question {
+/** Mots du même thème d'abord, puis mots déjà vus, puis le reste. */
+function wordTraps(w: VocabWord, known: readonly string[], rng: () => number, count = 3): VocabWord[] {
+  const rank = (x: VocabWord) => (x.theme === w.theme ? 0 : 2) + (known.includes(x.id) ? 0 : 1);
+  return shuffle(VOCAB.filter((x) => x.id !== w.id), rng)
+    .sort((a, b) => rank(a) - rank(b))
+    .slice(0, count);
+}
+
+function wordQuestion(w: VocabWord, variant: number, known: readonly string[], rng: () => number, voice: boolean): Question {
+  const kinds: WordKind[] = ['meaning', 'translate', ...(w.picture ? (['picture'] as const) : []), ...(voice ? (['listen'] as const) : [])];
+  const kind = variant === PAIRS ? 'pairs' : kinds[variant % kinds.length];
+  const base = { kind, variant, item: w.id, answer: w.id, say: w.ar, correction: { ar: w.ar, text: `${w.tr} · ${w.fr}` } };
+  if (kind === 'pairs') {
+    const pairs = shuffle([w, ...wordTraps(w, known, rng)], rng).map(({ id, ar, fr }) => ({ id, ar, fr }));
+    return { ...base, title: 'Relie chaque mot à son sens', prompt: '', promptArabic: false, choices: [], choicesArabic: false, answer: 'ok', pairs, order: shuffle([0, 1, 2, 3], rng), spoiler: true };
+  }
+  const list = shuffle([w, ...wordTraps(w, known, rng)], rng);
+  const inFrench = list.map((x) => ({ id: x.id, text: x.fr }));
+  const inArabic = list.map((x) => ({ id: x.id, text: x.ar, label: x.tr }));
+  switch (kind) {
+    case 'meaning':
+      return { ...base, title: 'Que veut dire ce mot ?', prompt: w.ar, promptArabic: true, hint: w.tr, choices: inFrench, choicesArabic: false, spoiler: false };
+    case 'translate':
+      return { ...base, title: 'Comment dit-on ?', prompt: w.fr, promptArabic: false, choices: inArabic, choicesArabic: true, spoiler: true };
+    case 'picture':
+      return { ...base, title: 'Quel est ce mot ?', prompt: '', promptArabic: false, picture: w.picture, choices: inArabic, choicesArabic: true, spoiler: true };
+    case 'listen':
+      return { ...base, title: 'Quel mot entends-tu ?', prompt: '', promptArabic: false, choices: inFrench, choicesArabic: false, spoiler: false };
+  }
+}
+
+/** Variante réservée aux paires à relier. */
+export const PAIRS = 100;
+
+/** Question sur une lettre, une règle ou un mot ; `variant` choisit le type parmi ceux qu'elle accepte. */
+export function makeQuestion(id: string, variant: number, known: readonly string[], rng: () => number, voice = false): Question {
+  const word = wordById(id);
+  if (word) return wordQuestion(word, variant, known, rng, voice);
   const letter = letterById(id);
   if (letter) return letterQuestion(letter, variant, known, rng);
   const rule = ruleById(id);
@@ -162,48 +217,57 @@ export function makeQuestion(id: string, variant: number, known: readonly string
 }
 
 /** Fabrique des questions en évitant de reposer deux fois la même dans une partie. */
-function maker(known: readonly string[], rng: () => number) {
+function maker(known: readonly string[], rng: () => number, voice: boolean) {
   const seen = new Set<string>();
   return (id: string, variant: number): Question => {
-    let q = makeQuestion(id, variant, known, rng);
+    let q = makeQuestion(id, variant, known, rng, voice);
     const key = () => `${q.kind}/${q.prompt}/${q.answer}`;
-    for (let i = 1; i < 12 && seen.has(key()); i++) q = makeQuestion(id, variant + Math.floor(i / 4), known, rng);
+    for (let i = 1; i < 12 && seen.has(key()); i++) q = makeQuestion(id, variant + Math.floor(i / 4), known, rng, voice);
     seen.add(key());
     return q;
   };
 }
 
 export const LESSON_SIZE = 10;
+export const WORDS_LESSON_SIZE = 13;
 export const BOSS_SIZE = 14;
 export const DAILY_SIZE = 8;
 
-/** Leçon : les nouveautés deux par deux, suivies de trois questions, puis un mélange jusqu'à dix. */
-export function buildLesson(lesson: ArabicLesson, rng: () => number): Step[] {
+/**
+ * Leçon : les nouveautés deux par deux, suivies de questions, puis un mélange. Une leçon de mots en
+ * présente huit ou dix : deux questions par paire seulement, et des mots à relier pour finir.
+ * `voice` : l'appareil a une voix arabe, on peut donc demander de reconnaître un mot entendu.
+ */
+export function buildLesson(lesson: ArabicLesson, rng: () => number, voice = false): Step[] {
   const ask = (make: ReturnType<typeof maker>, id: string, v: number): Step => ({ type: 'question', question: make(id, v) });
   if (lesson.boss) {
     const items = itemsOf(lesson.world);
-    const make = maker(items, rng);
+    const make = maker(items, rng, voice);
     return shuffle(items, rng).slice(0, BOSS_SIZE).map((id, i) => ask(make, id, i));
   }
   const known = [...LESSONS.slice(0, LESSONS.indexOf(lesson)).flatMap((l) => l.items), ...lesson.items];
-  const make = maker(known, rng);
+  const make = maker(known, rng, voice);
+  const long = lesson.items.length > 4;
   const steps: Step[] = [];
   let asked = 0;
   for (let i = 0; i < lesson.items.length; i += 2) {
     const pair = lesson.items.slice(i, i + 2);
     steps.push(...pair.map((item): Step => ({ type: 'learn', item })));
-    [0, 1, 3].forEach((v, k) => steps.push(ask(make, pair[k % pair.length], v)));
-    asked += 3;
+    const variants = long ? [0, 1] : [0, 1, 3];
+    variants.forEach((v, k) => steps.push(ask(make, pair[k % pair.length], v)));
+    asked += variants.length;
   }
   const mix = shuffle(lesson.items, rng);
-  for (let i = 0; asked < LESSON_SIZE; i++, asked++) steps.push(ask(make, mix[i % mix.length], i + 2));
+  const size = long ? WORDS_LESSON_SIZE - 1 : LESSON_SIZE;
+  for (let i = 0; asked < size; i++, asked++) steps.push(ask(make, mix[i % mix.length], i + 2));
+  if (long) steps.push(ask(make, mix[mix.length - 1], PAIRS));
   return steps;
 }
 
 /** Quiz du jour : ce qui est déjà appris, les points fragiles d'abord. */
-export function buildDaily(known: readonly string[], weakness: (id: string) => number, rng: () => number): Question[] {
+export function buildDaily(known: readonly string[], weakness: (id: string) => number, rng: () => number, voice = false): Question[] {
   if (!known.length) return [];
-  const make = maker(known, rng);
+  const make = maker(known, rng, voice);
   const ranked = known.map((id) => ({ id, w: weakness(id) + rng() })).sort((a, b) => b.w - a.w);
   return Array.from({ length: DAILY_SIZE }, (_, i) => make(ranked[i % ranked.length].id, i + Math.floor(i / 4)));
 }

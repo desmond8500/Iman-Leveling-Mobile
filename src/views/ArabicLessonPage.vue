@@ -2,7 +2,6 @@
   <ion-page>
     <ion-content class="iman-content" :fullscreen="true">
       <div class="page">
-        <ZelligeBackground />
         <div class="game">
           <!-- Résultat -->
           <template v-if="result">
@@ -37,18 +36,19 @@
             <!-- Nouveauté -->
             <div v-if="step.type === 'learn' && card" :key="`l${index}`" class="center appear">
               <p class="kicker">{{ card.kicker }}</p>
-              <button type="button" class="big" :class="{ small: card.glyph.length > 2 && !card.forms }" lang="ar" dir="rtl" :aria-label="voice ? `Écouter : ${card.name}` : card.name" @click="say(card.say)">
+              <button type="button" class="big" :class="{ small: card.glyph.length > 2 && !card.forms, tiny: bareLength(card.glyph) > 5 }" lang="ar" dir="rtl" :aria-label="voice ? `Écouter : ${card.name}` : card.name" @click="say(card.say)">
                 <svg viewBox="0 0 200 200" aria-hidden="true"><polygon :points="starPoints(100, 100, 97, tips)" /></svg>
                 <span>{{ card.glyph }}</span>
                 <ion-icon v-if="voice" :icon="volumeHigh" aria-hidden="true" />
               </button>
+              <WordPicture v-if="card.picture" class="cardpic" :picture="card.picture" :label="card.name" />
               <h1>{{ card.name }}</h1>
               <p class="soft">{{ card.text }}</p>
               <div v-if="card.forms" class="forms" dir="rtl">
                 <span v-for="f in card.forms" :key="f.label"><b lang="ar">{{ f.text }}</b><small>{{ f.label }}</small></span>
               </div>
               <p v-if="card.tip" class="tip" :dir="/[؀-ۿ]/.test(card.tip) ? 'rtl' : undefined">{{ card.tip }}</p>
-              <button type="button" class="word" :disabled="!voice" @click="say(card.word.ar)">
+              <button v-if="card.word" type="button" class="word" :disabled="!voice" @click="say(card.word?.ar ?? '')">
                 <b lang="ar" dir="rtl">{{ card.word.ar }}</b>
                 <span>{{ card.word.tr }} · <strong>{{ card.word.fr }}</strong></span>
               </button>
@@ -61,7 +61,7 @@
                 v-if="question.prompt"
                 type="button"
                 class="prompt"
-                :class="{ ar: question.promptArabic }"
+                :class="{ ar: question.promptArabic, phrase: question.prompt.length > 12 }"
                 :lang="question.promptArabic ? 'ar' : undefined"
                 :dir="question.promptArabic ? 'rtl' : undefined"
                 :disabled="!canListen"
@@ -70,17 +70,20 @@
                 {{ question.prompt }}
                 <ion-icon v-if="canListen" :icon="volumeHigh" aria-label="Écouter" />
               </button>
+              <WordPicture v-if="question.picture" class="bigpic" :picture="question.picture" label="Image à reconnaître" />
+              <button v-if="question.kind === 'listen'" type="button" class="hear" aria-label="Réécouter le mot" @click="say(question.say)"><ion-icon :icon="volumeHigh" aria-hidden="true" /></button>
               <p v-if="question.hint" class="soft">
                 {{ question.hint }}
                 <button v-if="question.tiles && canListen" type="button" class="listen" aria-label="Écouter le mot" @click="say(question.say)"><ion-icon :icon="volumeHigh" aria-hidden="true" /></button>
               </p>
-              <BuildWord v-if="question.tiles" :tiles="question.tiles" :answer="question.answer" :done="!!picked" @answer="pick" />
+              <MatchPairs v-if="question.pairs" :pairs="question.pairs" :order="question.order ?? []" @answer="pick" @say="say" />
+              <BuildWord v-else-if="question.tiles" :tiles="question.tiles" :answer="question.answer" :done="!!picked" @answer="pick" />
               <div v-else class="choices" :class="{ tiles: asStars }">
                 <button
                   v-for="c in question.choices"
                   :key="c.id"
                   type="button"
-                  :class="{ ar: question.choicesArabic, long: question.choicesArabic && c.text.length > 3, good: picked && c.id === question.answer, bad: picked === c.id && c.id !== question.answer }"
+                  :class="{ ar: question.choicesArabic, long: question.choicesArabic && c.text.length > 3, xl: question.choicesArabic && bareLength(c.text) > 7, good: picked && c.id === question.answer, bad: picked === c.id && c.id !== question.answer }"
                   :lang="question.choicesArabic ? 'ar' : undefined"
                   :aria-label="c.label ?? c.text"
                   :disabled="!!picked"
@@ -95,7 +98,8 @@
             <footer class="foot" :class="{ panel: picked }" aria-live="polite">
               <p v-if="picked && question" :class="right ? 'good' : 'bad'">
                 <strong>{{ right ? (combo >= 3 ? `Combo ×${combo} !` : 'Bravo !') : 'Presque !' }}</strong>
-                <span v-if="!right">&nbsp;C’était <b lang="ar">{{ question.correction.ar }}</b> ({{ question.correction.text }}). On y revient tout à l’heure.</span>
+                <span v-if="!right && question.pairs">&nbsp;Encore quelques paires à revoir.</span>
+                <span v-else-if="!right">&nbsp;C’était <b lang="ar">{{ question.correction.ar }}</b> ({{ question.correction.text }}). On y revient tout à l’heure.</span>
               </p>
               <button v-if="step.type === 'learn' || picked" type="button" class="cta" @click="next">{{ step.type === 'learn' ? 'J’ai compris' : 'Continuer' }}</button>
             </footer>
@@ -112,11 +116,13 @@ import { useRouter } from 'vue-router';
 import { alertController, IonContent, IonIcon, IonPage } from '@ionic/vue';
 import { close, volumeHigh } from 'ionicons/icons';
 import BuildWord from '@/components/arabic/BuildWord.vue';
+import MatchPairs from '@/components/arabic/MatchPairs.vue';
 import { starPoints, tipsOf } from '@/components/arabic/star';
 import WorldMosaic from '@/components/arabic/WorldMosaic.vue';
-import ZelligeBackground from '@/components/arabic/ZelligeBackground.vue';
+import WordPicture from '@/components/arabic/WordPicture.vue';
 import Confetti from '@/components/Confetti.vue';
 import { lessonById } from '@/data/arabic';
+import { bare } from '@/data/arabicSpelling';
 import { isUnlocked, weakness, worldDone, type Answer, type Outcome } from '@/game/arabic/progress';
 import { buildDaily, buildLesson, cardOf, makeQuestion, seeded, type Step } from '@/game/arabic/quiz';
 import { buzz, playSfx } from '@/services/sfx';
@@ -171,6 +177,8 @@ const detail = computed(() => {
 // Certaines questions se liraient toutes seules : la voix n'arrive alors qu'après la réponse.
 const canListen = computed(() => voice.value && !!question.value && (!question.value.spoiler || !!picked.value));
 
+const bareLength = (text: string) => bare(text).length;
+
 function say(text: string) {
   if (voice.value && text) void speakArabic(text);
 }
@@ -189,15 +197,21 @@ function pick(c: string) {
   buzz(ok ? 15 : [30, 40, 30]);
   if (!ok) {
     owner.push(mark);
-    steps.value.push({ type: 'question', question: makeQuestion(question.value.item, question.value.variant, store.known, rng) });
+    steps.value.push({ type: 'question', question: makeQuestion(question.value.item, question.value.variant, store.known, rng, voice.value) });
   }
+}
+
+/** Lit la nouveauté, ou le mot à reconnaître à l'oreille. */
+function announce() {
+  if (card.value) say(card.value.say);
+  else if (question.value?.kind === 'listen') say(question.value.say);
 }
 
 async function next() {
   if (index.value < steps.value.length - 1) {
     picked.value = null;
     index.value++;
-    if (step.value.type === 'learn') say(card.value?.say ?? '');
+    announce();
     return;
   }
   result.value = await store.complete(daily ? null : props.id, answers.value);
@@ -226,18 +240,20 @@ async function askLeave() {
 onMounted(async () => {
   await store.load();
   if (daily ? !store.known.length : !lesson || !isUnlocked(store.data, props.id)) return leave();
+  // La recherche d'une voix peut durer : on ne retarde pas la partie, les boutons d'écoute suivront.
+  const checking = arabicVoiceAvailable().then((ok) => (voice.value = ok));
+  await Promise.race([checking, new Promise((resolve) => setTimeout(resolve, 200))]);
   // Même quiz toute la journée ; un nouvel entraînement ou une leçon change à chaque fois.
   rng = seeded(daily && !store.dailyDone ? `jour-${store.today}` : `${props.id}-${Date.now()}`);
   steps.value = daily
-    ? buildDaily(store.known, (id) => weakness(store.data, id), rng).map((q) => ({ type: 'question', question: q }))
-    : buildLesson(lesson!, rng);
+    ? buildDaily(store.known, (id) => weakness(store.data, id), rng, voice.value).map((q) => ({ type: 'question', question: q }))
+    : buildLesson(lesson!, rng, voice.value);
   let count = 0;
   for (const s of steps.value) owner.push(s.type === 'question' ? count++ : -1);
   marks.value = Array.from({ length: count }, () => 'todo');
   wasComplete = !!lesson && worldDone(store.data, lesson.world);
   wasPlaced = wasComplete || !!store.data.stars[props.id];
-  voice.value = await arabicVoiceAvailable();
-  if (index.value === 0 && step.value?.type === 'learn') say(card.value?.say ?? '');
+  announce();
 });
 </script>
 
@@ -327,6 +343,31 @@ h1 {
 }
 .big.small {
   font-size: 58px;
+}
+.big.tiny {
+  font-size: 34px;
+}
+.cardpic {
+  font-size: 40px;
+}
+.bigpic {
+  min-height: 132px;
+  font-size: 92px;
+}
+.hear {
+  width: 116px;
+  height: 116px;
+  border: 2px solid var(--iman-gold);
+  border-radius: 50%;
+  background: var(--iman-card);
+  color: var(--iman-gold);
+  font-size: 48px;
+}
+.prompt.phrase {
+  font-size: 34px;
+}
+.prompt.ar.phrase {
+  font-size: 46px;
 }
 .big svg,
 .tiles svg {
@@ -447,6 +488,9 @@ h1 {
 .choices button.ar {
   font-size: 32px;
   font-weight: 500;
+}
+.choices button.ar.xl {
+  font-size: 24px;
 }
 .choices .good {
   border-color: var(--iman-gold);

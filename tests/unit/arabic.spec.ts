@@ -1,10 +1,17 @@
 import { itemsOf, LESSONS, LETTERS, letterById, letterForms } from '@/data/arabic';
+import { VOCAB } from '@/data/arabicWords';
 import { bare, RULES, SPELLING_WORDS } from '@/data/arabicSpelling';
 import { emptyArabic, finish, currentLesson, isUnlocked, knownItems, levelOf, sanitizeArabic, starsFor, touchStreak, visibleStreak } from '@/game/arabic/progress';
 import { buildDaily, buildLesson, cardOf, DAILY_SIZE, makeQuestion, seeded, type Question } from '@/game/arabic/quiz';
 
 const questions = (steps: ReturnType<typeof buildLesson>) => steps.flatMap((s) => (s.type === 'question' ? [s.question] : []));
 const sound = (q: Question) => {
+  if (q.pairs) {
+    expect(new Set(q.pairs.map((p) => p.ar)).size).toBe(4);
+    expect(new Set(q.pairs.map((p) => p.fr)).size).toBe(4);
+    expect([...(q.order ?? [])].sort()).toEqual([0, 1, 2, 3]);
+    return;
+  }
   if (q.tiles) {
     const rest = [...q.tiles];
     for (const c of q.answer) expect(rest.splice(rest.indexOf(c), 1), `${q.answer} ${q.tiles}`).toEqual([c]);
@@ -38,7 +45,7 @@ describe('contenu', () => {
 describe('orthographe', () => {
   it('chaque règle est enseignée une fois et a sa carte', () => {
     expect(itemsOf(2).slice().sort()).toEqual(RULES.map((r) => r.id).sort());
-    for (const r of RULES) expect(cardOf(r.id)?.word.fr).toBeTruthy();
+    for (const r of RULES) expect(cardOf(r.id)?.word?.fr).toBeTruthy();
   });
   it('les pièges de lecture diffèrent de la bonne réponse et entre eux', () => {
     for (const x of SPELLING_WORDS) expect(new Set([x.tr, ...x.wrong]).size, x.tr).toBe(4);
@@ -56,6 +63,21 @@ describe('orthographe', () => {
   });
 });
 
+describe('mots', () => {
+  it('58 mots uniques, tous enseignés', () => {
+    expect(VOCAB).toHaveLength(58);
+    for (const key of ['id', 'ar', 'tr', 'fr'] as const) expect(new Set(VOCAB.map((w) => w[key])).size).toBe(58);
+    expect(itemsOf(3).slice().sort()).toEqual(VOCAB.map((w) => w.id).sort());
+  });
+  it('écoute seulement avec une voix, image seulement si le mot en a une, paires en fin de leçon', () => {
+    const kinds = (id: string, voice: boolean) => new Set([0, 1, 2, 3, 4, 5].map((v) => makeQuestion(id, v, [], seeded(`${id}${v}`), voice).kind));
+    expect([...kinds('mot-ab', false)].sort()).toEqual(['meaning', 'translate']);
+    expect([...kinds('mot-ma', true)].sort()).toEqual(['listen', 'meaning', 'picture', 'translate']);
+    expect(questions(buildLesson(LESSONS.find((l) => l.id === 'm1')!, seeded('a'))).at(-1)?.kind).toBe('pairs');
+    for (const w of VOCAB) for (const v of [0, 1, 2, 3, 100]) sound(makeQuestion(w.id, v, itemsOf(3), seeded(`${w.id}${v}`), true));
+  });
+});
+
 describe('quiz', () => {
   it('chaque leçon présente ses lettres avant de les demander', () => {
     for (const lesson of LESSONS) {
@@ -67,7 +89,7 @@ describe('quiz', () => {
           else expect(seen.has(st.question.item)).toBe(true);
         }
         questions(steps).forEach(sound);
-        expect(questions(steps)).toHaveLength(lesson.boss ? 14 : 10);
+        expect(questions(steps)).toHaveLength(lesson.boss ? 14 : lesson.world === 3 ? 13 : 10);
       }
     }
   });
