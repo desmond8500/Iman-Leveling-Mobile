@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';
-import { currentLesson, emptyArabic, finish, knownLetters, levelOf, sanitizeArabic, visibleStreak, type Answer, type ArabicProgress } from '@/game/arabic/progress';
+import { currentLesson, emptyArabic, finish, knownItems, levelOf, sanitizeArabic, visibleStreak, type Answer, type ArabicProgress } from '@/game/arabic/progress';
 import { loadJson, saveJson } from '@/services/storage';
 import { toDateKey } from '@/utils/date';
 
@@ -14,7 +14,7 @@ export const useArabicStore = defineStore('arabic', () => {
 
   const level = computed(() => levelOf(data.value.xp));
   const streak = computed(() => visibleStreak(data.value.streak, today.value));
-  const known = computed(() => knownLetters(data.value));
+  const known = computed(() => knownItems(data.value));
   const current = computed(() => currentLesson(data.value));
   const dailyDone = computed(() => data.value.daily?.date === today.value);
 

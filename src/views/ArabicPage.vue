@@ -7,12 +7,12 @@
       </ion-toolbar>
     </ion-header>
 
-    <ion-content class="iman-content" :fullscreen="true">
+    <ion-content ref="content" class="iman-content" :fullscreen="true">
       <div class="wrap">
         <section class="hud" aria-label="Ta progression">
           <span class="lvl"><small>NIV</small>{{ store.level.level }}</span>
           <div class="xp">
-            <span class="row"><strong>{{ store.level.into }} / {{ store.level.next }} XP</strong><span>{{ store.known.length }} / {{ LETTERS.length }} lettres</span></span>
+            <span class="row"><strong>{{ store.level.into }} / {{ store.level.next }} XP</strong><span>{{ learned }} / {{ total }} {{ world.unit }}</span></span>
             <span class="bar"><i :style="{ transform: `scaleX(${store.level.into / store.level.next})` }" /></span>
           </div>
           <span class="streak" :class="{ on: store.streak }" :aria-label="`Série de ${store.streak} jours`"><ion-icon :icon="flame" aria-hidden="true" />{{ store.streak }}</span>
@@ -27,12 +27,18 @@
           <b v-if="store.known.length && !store.dailyDone">Jouer</b>
         </button>
 
+        <nav v-if="open(firstOf(2))" class="tabs" aria-label="Choisir un monde">
+          <button v-for="w in playable" :key="w.n" type="button" :class="{ on: w.n === selected }" :aria-pressed="w.n === selected" @click="choose(w.n)">
+            <ion-icon v-if="worldDone(store.data, w.n)" :icon="checkmarkCircle" aria-label="Terminé" /> Monde {{ w.n }}
+          </button>
+        </nav>
+
         <section class="land" :style="{ '--g1': theme.ground[0], '--g2': theme.ground[1] }">
-          <WorldBanner :world="1" class="pano" />
+          <WorldBanner :key="selected" :world="selected" class="pano" />
           <header class="world">
-            <small>Monde 1</small>
-            <h2>{{ WORLDS[0].title }}</h2>
-            <p>{{ WORLDS[0].text }}</p>
+            <small>Monde {{ selected }}</small>
+            <h2>{{ world.title }}</h2>
+            <p>{{ world.text }}</p>
           </header>
 
           <div ref="track" class="track">
@@ -43,7 +49,7 @@
               <WorldMotif v-for="(m, i) in decor" :key="i" :kind="m.kind" :transform="`translate(${m.x} ${m.y}) scale(${m.s})`" />
             </svg>
             <ol class="path">
-              <li v-for="(l, i) in LESSONS" :key="l.id" :ref="(el) => (rows[i] = el as HTMLElement)" :style="{ '--x': OFFSETS[i % OFFSETS.length] }">
+              <li v-for="(l, i) in lessons" :key="l.id" :ref="(el) => (rows[i] = el as HTMLElement)" :style="{ '--x': OFFSETS[i % OFFSETS.length] }">
                 <button
                   type="button"
                   class="node"
@@ -54,26 +60,26 @@
                 >
                   <ion-icon v-if="!open(l.id)" :icon="lockClosed" aria-hidden="true" />
                   <ion-icon v-else-if="l.boss" :icon="trophy" aria-hidden="true" />
-                  <span v-else lang="ar">{{ letterById(l.letters[1])?.char }}</span>
+                  <span v-else lang="ar" :class="{ rule: l.world > 1 }">{{ glyph(l) }}</span>
                 </button>
                 <CharacterSprite v-if="l.id === store.current?.id" :id="avatar.id" class="hero" :px="2.6" :facing="i % 4 < 2 ? -1 : 1" />
                 <span class="cap">
                   <span v-if="stars(l.id)" class="stars" aria-hidden="true"><i v-for="n in 3" :key="n" :class="{ on: n <= stars(l.id) }">★</i></span>
                   <strong>{{ l.title }}</strong>
-                  <small v-if="!l.boss" lang="ar" dir="rtl">{{ l.letters.map((id) => letterById(id)?.char).join(' ') }}</small>
-                  <small v-else>Défi sur les 28 lettres</small>
+                  <small v-if="l.boss">{{ stars(l.id) || !open(l.id) ? 'Défi sur tout le monde' : 'Tu connais déjà ? Tente le défi' }}</small>
+                  <small v-else-if="l.world === 1" lang="ar" dir="rtl">{{ l.items.map((id) => cardOf(id)?.glyph).join(' ') }}</small>
                 </span>
               </li>
             </ol>
           </div>
         </section>
 
-        <h2 class="next">La suite du voyage</h2>
+        <h2 v-if="upcoming.length" class="next">La suite du voyage</h2>
         <ul class="worlds">
-          <li v-for="w in WORLDS.slice(1)" :key="w.n">
+          <li v-for="w in upcoming" :key="w.n">
             <WorldBanner :world="w.n" />
             <span class="wtext"><strong>{{ w.n }}. {{ w.title }}</strong><small>{{ w.text }}</small></span>
-            <em>Bientôt</em>
+            <em>{{ w.open ? `Après le monde ${w.n - 1}` : 'Bientôt' }}</em>
           </li>
         </ul>
         <p class="note">Les XP d’arabe sont séparés de tes Hasanat.</p>
@@ -83,7 +89,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonPage, IonTitle, IonToolbar, onIonViewWillEnter } from '@ionic/vue';
 import { checkmarkCircle, flame, flash, lockClosed, trophy } from 'ionicons/icons';
@@ -91,9 +97,9 @@ import WorldBanner from '@/components/arabic/WorldBanner.vue';
 import WorldMotif from '@/components/arabic/WorldMotif.vue';
 import { themeOf } from '@/components/arabic/worlds';
 import CharacterSprite from '@/components/CharacterSprite.vue';
-import { LESSONS, letterById, LETTERS, WORLDS } from '@/data/arabic';
-import { isUnlocked } from '@/game/arabic/progress';
-import { DAILY_SIZE } from '@/game/arabic/quiz';
+import { itemsOf, lessonsOf, WORLDS, type ArabicLesson } from '@/data/arabic';
+import { isUnlocked, worldDone, worldUnlocked } from '@/game/arabic/progress';
+import { cardOf, DAILY_SIZE } from '@/game/arabic/quiz';
 import { playSfx } from '@/services/sfx';
 import { useArabicStore } from '@/stores/arabic';
 import { useAvatarStore } from '@/stores/avatar';
@@ -104,7 +110,22 @@ const store = useArabicStore();
 const avatar = useAvatarStore();
 const router = useRouter();
 
-const theme = themeOf(1);
+/** Monde choisi à la main ; sinon celui de la leçon en cours. */
+const chosen = ref<number | null>(null);
+const playable = computed(() => WORLDS.filter((w) => worldUnlocked(store.data, w.n)));
+const upcoming = computed(() => WORLDS.filter((w) => !worldUnlocked(store.data, w.n)));
+const selected = computed(() => chosen.value ?? store.current?.world ?? playable.value.length);
+const world = computed(() => WORLDS[selected.value - 1]);
+const lessons = computed(() => lessonsOf(selected.value));
+const total = computed(() => itemsOf(selected.value).length);
+const learned = computed(() => itemsOf(selected.value).filter((id) => store.known.includes(id)).length);
+const theme = computed(() => themeOf(selected.value));
+const firstOf = (n: number) => lessonsOf(n)[0].id;
+const glyph = (l: ArabicLesson) => cardOf(l.items[l.world === 1 ? 1 : 0])?.glyph;
+function choose(n: number) {
+  playSfx('tap');
+  chosen.value = n;
+}
 
 // La route et le décor suivent la position réelle des étapes (largeur d'écran, taille du texte).
 const NODE_Y = 36;
@@ -117,7 +138,7 @@ function measure() {
   if (!w) return;
   width.value = w;
   const step = Math.min(window.innerWidth * 0.2, 96);
-  points.value = rows.filter(Boolean).map((el, i) => ({ x: w / 2 + OFFSETS[i % OFFSETS.length] * step, y: el.offsetTop + NODE_Y }));
+  points.value = rows.slice(0, lessons.value.length).filter(Boolean).map((el, i) => ({ x: w / 2 + OFFSETS[i % OFFSETS.length] * step, y: el.offsetTop + NODE_Y }));
 }
 const road = computed(() => {
   const [first, ...rest] = points.value;
@@ -138,8 +159,8 @@ const decor = computed(() =>
     const side = OFFSETS[i % OFFSETS.length];
     const w = width.value;
     return side
-      ? { kind: theme.motifs[0], x: side > 0 ? w * 0.17 : w * 0.83, y: p.y + 46, s: 1.15 }
-      : { kind: theme.motifs[1], x: i % 4 ? w * 0.86 : w * 0.13, y: p.y + 74, s: 0.85 };
+      ? { kind: theme.value.motifs[0], x: side > 0 ? w * 0.17 : w * 0.83, y: p.y + 46, s: 1.15 }
+      : { kind: theme.value.motifs[1], x: i % 4 ? w * 0.86 : w * 0.13, y: p.y + 74, s: 0.85 };
   }),
 );
 let observer: ResizeObserver | undefined;
@@ -148,6 +169,12 @@ onMounted(() => {
   if (typeof ResizeObserver === 'undefined' || !track.value) return;
   observer = new ResizeObserver(measure);
   observer.observe(track.value);
+});
+// Changement de monde : on repart du haut, là où commence le nouveau chemin.
+const content = ref<InstanceType<typeof IonContent>>();
+watch(selected, () => {
+  void nextTick(measure);
+  void content.value?.$el?.scrollToTop?.(300);
 });
 onBeforeUnmount(() => observer?.disconnect());
 
@@ -165,6 +192,7 @@ function go(id: string) {
 }
 
 onIonViewWillEnter(() => {
+  chosen.value = null;
   void store.load();
   if (!avatar.loaded) void avatar.load();
 });
@@ -282,6 +310,27 @@ onIonViewWillEnter(() => {
   color: #fff;
   font-size: 13px;
 }
+.tabs {
+  display: flex;
+  gap: 8px;
+}
+.tabs button {
+  flex: 1;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 14px;
+  background: var(--iman-card);
+  color: var(--iman-text-soft);
+  font-size: 15px;
+  font-weight: 700;
+}
+.tabs button.on {
+  background: var(--iman-emerald);
+  color: #06100e;
+}
 .land {
   position: relative;
   margin: 4px -16px 0;
@@ -362,6 +411,11 @@ onIonViewWillEnter(() => {
 }
 .node span {
   line-height: 1;
+}
+/* Un signe seul est petit : on l'agrandit. */
+.node .rule {
+  font-size: 40px;
+  line-height: 1.3;
 }
 .node.done {
   background: var(--iman-emerald);

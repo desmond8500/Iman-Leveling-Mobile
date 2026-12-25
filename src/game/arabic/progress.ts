@@ -1,4 +1,4 @@
-import { LESSONS, LETTERS } from '@/data/arabic';
+import { itemsOf, LESSONS, WORLDS } from '@/data/arabic';
 import { addDays } from '@/utils/date';
 
 /** Règles du parcours d'arabe. Les XP d'arabe sont à part : ils ne donnent pas de Hasanat. */
@@ -12,7 +12,7 @@ export interface ArabicProgress {
   xp: number;
   /** Étoiles (1 à 3) par leçon réussie. */
   stars: Record<string, number>;
-  /** Réponses justes et fausses par lettre. */
+  /** Réponses justes et fausses par lettre ou règle. */
   letters: Record<string, { ok: number; ko: number }>;
   streak: { count: number; best: number; last: string | null; shields: number };
   daily: { date: string; score: number } | null;
@@ -37,14 +37,25 @@ export function starsFor(firstTry: number, total: number): number {
   return rate >= 0.9 ? 3 : rate >= 0.7 ? 2 : 1;
 }
 
-export const isUnlocked = (p: ArabicProgress, lessonId: string) => {
-  const i = LESSONS.findIndex((l) => l.id === lessonId);
-  return i === 0 || (i > 0 && !!p.stars[LESSONS[i - 1].id]);
-};
-export const currentLesson = (p: ArabicProgress) => LESSONS.find((l) => !p.stars[l.id]);
-export const knownLetters = (p: ArabicProgress) => LESSONS.filter((l) => p.stars[l.id]).flatMap((l) => l.letters);
+/** Un défi final se gagne à partir de 2 étoiles (70 %) ; il valide alors tout son monde. */
+export const BOSS_MIN_STARS = 2;
 
-/** Fragilité d'une lettre : les erreurs pèsent, les bonnes réponses rassurent. */
+export const worldDone = (p: ArabicProgress, world: number) => LESSONS.some((l) => l.world === world && l.boss && !!p.stars[l.id]);
+export const worldUnlocked = (p: ArabicProgress, world: number) => !!WORLDS[world - 1]?.open && (world === 1 || worldDone(p, world - 1));
+
+/** Leçon jouable ? Le défi final l'est tout de suite : qui connaît déjà peut passer au monde suivant. */
+export function isUnlocked(p: ArabicProgress, lessonId: string): boolean {
+  const i = LESSONS.findIndex((l) => l.id === lessonId);
+  const lesson = LESSONS[i];
+  if (!lesson || !worldUnlocked(p, lesson.world)) return false;
+  const first = LESSONS[i - 1]?.world !== lesson.world;
+  return first || !!lesson.boss || worldDone(p, lesson.world) || !!p.stars[LESSONS[i - 1].id];
+}
+export const currentLesson = (p: ArabicProgress) => LESSONS.find((l) => !p.stars[l.id] && !worldDone(p, l.world));
+/** Lettres et règles apprises, y compris celles d'un monde validé par son défi. */
+export const knownItems = (p: ArabicProgress) => LESSONS.filter((l) => p.stars[l.id] || worldDone(p, l.world)).flatMap((l) => l.items);
+
+/** Fragilité d'une lettre ou d'une règle : les erreurs pèsent, les bonnes réponses rassurent. */
 export function weakness(p: ArabicProgress, id: string): number {
   const s = p.letters[id] ?? { ok: 0, ko: 0 };
   return (1 + 2 * s.ko) / (1 + s.ok);
@@ -70,7 +81,7 @@ export function visibleStreak(s: ArabicProgress['streak'], today: string): numbe
 }
 
 export interface Answer {
-  letter: string;
+  item: string;
   ok: boolean;
 }
 export interface Outcome {
@@ -86,23 +97,25 @@ export interface Outcome {
 export function finish(p: ArabicProgress, lessonId: string | null, answers: readonly Answer[], today: string): Outcome {
   const total = answers.length;
   const firstTry = answers.filter((a) => a.ok).length;
-  const stars = starsFor(firstTry, total);
   const lesson = LESSONS.find((l) => l.id === lessonId);
+  const earned = starsFor(firstTry, total);
+  /** 0 : défi final non réussi, à retenter. */
+  const stars = lesson?.boss && earned < BOSS_MIN_STARS ? 0 : earned;
   const again = lesson ? !!p.stars[lesson.id] : p.daily?.date === today;
-  let xp = firstTry * REWARDS.correct + (lesson ? (lesson.boss ? REWARDS.boss : REWARDS.lesson) : REWARDS.daily) + (firstTry === total ? REWARDS.perfect : 0);
+  let xp = firstTry * REWARDS.correct + (!stars ? 0 : lesson ? (lesson.boss ? REWARDS.boss : REWARDS.lesson) : REWARDS.daily) + (firstTry === total ? REWARDS.perfect : 0);
   // Refaire une leçon rapporte moitié moins ; refaire le quiz du jour, rien (entraînement libre).
   if (again) xp = lesson ? Math.round(xp * REWARDS.replayFactor) : 0;
 
   const letters = { ...p.letters };
   for (const a of answers) {
-    const s = letters[a.letter] ?? { ok: 0, ko: 0 };
-    letters[a.letter] = a.ok ? { ...s, ok: s.ok + 1 } : { ...s, ko: s.ko + 1 };
+    const s = letters[a.item] ?? { ok: 0, ko: 0 };
+    letters[a.item] = a.ok ? { ...s, ok: s.ok + 1 } : { ...s, ko: s.ko + 1 };
   }
   const progress: ArabicProgress = {
     ...p,
     xp: p.xp + xp,
     letters,
-    stars: lesson ? { ...p.stars, [lesson.id]: Math.max(p.stars[lesson.id] ?? 0, stars) } : p.stars,
+    stars: lesson && stars ? { ...p.stars, [lesson.id]: Math.max(p.stars[lesson.id] ?? 0, stars) } : p.stars,
     streak: touchStreak(p.streak, today),
     daily: lesson || again ? p.daily : { date: today, score: firstTry },
   };
@@ -119,9 +132,9 @@ export function sanitizeArabic(raw: unknown): ArabicProgress {
   const r = raw as Partial<ArabicProgress>;
   out.xp = int(r.xp);
   for (const l of LESSONS) if (int(r.stars?.[l.id], 3)) out.stars[l.id] = int(r.stars?.[l.id], 3);
-  for (const l of LETTERS) {
-    const s = r.letters?.[l.id];
-    if (s) out.letters[l.id] = { ok: int(s.ok), ko: int(s.ko) };
+  for (const id of WORLDS.flatMap((w) => itemsOf(w.n))) {
+    const s = r.letters?.[id];
+    if (s) out.letters[id] = { ok: int(s.ok), ko: int(s.ko) };
   }
   if (r.streak && typeof r.streak.last === 'string' && DATE.test(r.streak.last)) {
     out.streak = { count: int(r.streak.count), best: int(r.streak.best), last: r.streak.last, shields: int(r.streak.shields, MAX_SHIELDS) };

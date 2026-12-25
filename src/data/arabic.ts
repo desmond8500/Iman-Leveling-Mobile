@@ -28,10 +28,10 @@ export const LETTERS: readonly ArabicLetter[] = [
   L('tha', 'ث', 'Tha', 'ثَاء', 'th anglais de « think »', 'barque', 'ثَوْب', 'thawb', 'vêtement'),
   L('jim', 'ج', 'Jim', 'جِيم', 'dj de « djellaba »', 'crochet', 'جَمَل', 'jamal', 'chameau'),
   L('hha', 'ح', 'Ḥa', 'حَاء', 'h soufflé du fond de la gorge', 'crochet', 'حَلِيب', 'ḥalîb', 'lait'),
-  L('kha', 'خ', 'Kha', 'خَاء', 'kh, comme la jota espagnole', 'crochet', 'خُبْز', 'khubz', 'pain'),
+  L('kha', 'خ', 'Kha', 'خَاء', 'kh, comme la jota espagnole', 'crochet', 'خُبْز', 'khoubz', 'pain'),
   L('dal', 'د', 'Dal', 'دَال', 'd de « dune »', 'angle', 'دَار', 'dâr', 'maison'),
   L('dhal', 'ذ', 'Dhal', 'ذَال', 'th anglais de « this »', 'angle', 'ذَهَب', 'dhahab', 'or'),
-  L('ra', 'ر', 'Ra', 'رَاء', 'r roulé, comme en espagnol', 'virgule', 'رَجُل', 'rajul', 'homme'),
+  L('ra', 'ر', 'Ra', 'رَاء', 'r roulé, comme en espagnol', 'virgule', 'رَجُل', 'rajoul', 'homme'),
   L('zay', 'ز', 'Zay', 'زَاي', 'z de « zèbre »', 'virgule', 'زَيْت', 'zayt', 'huile'),
   L('sin', 'س', 'Sin', 'سِين', 's de « soleil »', 'dents', 'سَمَك', 'samak', 'poisson'),
   L('chin', 'ش', 'Chin', 'شِين', 'ch de « chat »', 'dents', 'شَمْس', 'chams', 'soleil'),
@@ -66,30 +66,40 @@ export function letterForms(l: ArabicLetter): Array<{ label: string; text: strin
 
 export interface ArabicLesson {
   id: string;
+  world: number;
   title: string;
-  /** Lettres nouvelles ; vide pour le défi final, qui porte sur tout le monde 1. */
-  letters: string[];
+  /** Lettres ou règles nouvelles ; vide pour le défi final, qui porte sur tout le monde. */
+  items: readonly string[];
   boss?: boolean;
 }
 
 export const LESSONS: readonly ArabicLesson[] = [
-  { id: 'l1', title: 'Le trait et les barques', letters: ['alif', 'ba', 'ta', 'tha'] },
-  { id: 'l2', title: 'Les crochets', letters: ['jim', 'hha', 'kha', 'dal'] },
-  { id: 'l3', title: 'Virgules et dents', letters: ['dhal', 'ra', 'zay', 'sin'] },
-  { id: 'l4', title: 'Les sons épais', letters: ['chin', 'sad', 'dad', 'tta'] },
-  { id: 'l5', title: 'Au fond de la gorge', letters: ['zza', 'ayn', 'ghayn', 'fa'] },
-  { id: 'l6', title: 'Les grandes lettres', letters: ['qaf', 'kaf', 'lam', 'mim'] },
-  { id: 'l7', title: 'Les dernières', letters: ['nun', 'ha', 'waw', 'ya'] },
-  { id: 'boss1', title: 'Le gardien des lettres', letters: [], boss: true },
+  { id: 'l1', world: 1, title: 'Le trait et les barques', items: ['alif', 'ba', 'ta', 'tha'] },
+  { id: 'l2', world: 1, title: 'Les crochets', items: ['jim', 'hha', 'kha', 'dal'] },
+  { id: 'l3', world: 1, title: 'Virgules et dents', items: ['dhal', 'ra', 'zay', 'sin'] },
+  { id: 'l4', world: 1, title: 'Les sons épais', items: ['chin', 'sad', 'dad', 'tta'] },
+  { id: 'l5', world: 1, title: 'Au fond de la gorge', items: ['zza', 'ayn', 'ghayn', 'fa'] },
+  { id: 'l6', world: 1, title: 'Les grandes lettres', items: ['qaf', 'kaf', 'lam', 'mim'] },
+  { id: 'l7', world: 1, title: 'Les dernières', items: ['nun', 'ha', 'waw', 'ya'] },
+  { id: 'boss1', world: 1, title: 'Le gardien des lettres', items: [], boss: true },
+  { id: 'o1', world: 2, title: 'Les voyelles courtes', items: ['fatha', 'kasra', 'damma'] },
+  { id: 'o2', world: 2, title: 'Les voyelles longues', items: ['long-a', 'long-i', 'long-u'] },
+  { id: 'o3', world: 2, title: 'Silence et double', items: ['sukun', 'shadda'] },
+  { id: 'o4', world: 2, title: 'Le tanwin', items: ['tanwin-an', 'tanwin-in', 'tanwin-un'] },
+  { id: 'o5', world: 2, title: 'Attacher les lettres', items: ['join', 'nojoin'] },
+  { id: 'o6', world: 2, title: 'Hamza et ta marbouta', items: ['hamza', 'ta-marbuta'] },
+  { id: 'boss2', world: 2, title: 'Le défi du scribe', items: [], boss: true },
 ];
 
 export const lessonById = (id: string) => LESSONS.find((l) => l.id === id);
+export const lessonsOf = (world: number) => LESSONS.filter((l) => l.world === world);
+export const itemsOf = (world: number) => lessonsOf(world).flatMap((l) => l.items);
 
-/** Les cinq mondes ; seul le premier est jouable pour l'instant. */
+/** Les cinq mondes ; `open` : déjà jouable dans cette version. */
 export const WORLDS = [
-  { n: 1, title: 'La vallée des lettres', text: 'Les 28 lettres : nom, son, formes', open: true },
-  { n: 2, title: 'L’atelier du scribe', text: 'Orthographe : voyelles, attaches, hamza, chadda', open: false },
-  { n: 3, title: 'Le souk des mots', text: 'Maison, famille, nourriture, nombres, prière', open: false },
-  { n: 4, title: 'La caravane', text: 'Phrases et petits dialogues', open: false },
-  { n: 5, title: 'La maison de la sagesse', text: 'Grammaire : genre, pluriel, verbes', open: false },
+  { n: 1, title: 'La vallée des lettres', text: 'Les 28 lettres : nom, son, formes', unit: 'lettres', open: true },
+  { n: 2, title: 'L’atelier du scribe', text: 'Orthographe : voyelles, attaches, hamza, chadda', unit: 'règles', open: true },
+  { n: 3, title: 'Le souk des mots', text: 'Maison, famille, nourriture, nombres, prière', unit: 'mots', open: false },
+  { n: 4, title: 'La caravane', text: 'Phrases et petits dialogues', unit: 'phrases', open: false },
+  { n: 5, title: 'La maison de la sagesse', text: 'Grammaire : genre, pluriel, verbes', unit: 'règles', open: false },
 ] as const;

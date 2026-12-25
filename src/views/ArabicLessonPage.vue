@@ -6,8 +6,8 @@
         <template v-if="result">
           <Confetti v-if="result.stars === 3" />
           <div class="center result" role="status">
-            <CharacterSprite :id="avatar.id" anim="happy" :px="5" />
-            <h1>{{ result.stars === 3 ? 'Excellent !' : result.stars === 2 ? 'Bien joué !' : 'Leçon terminée !' }}</h1>
+            <CharacterSprite :id="avatar.id" :anim="result.stars ? 'happy' : 'idle'" :px="5" />
+            <h1>{{ ['Pas encore !', 'Leçon terminée !', 'Bien joué !', 'Excellent !'][result.stars] }}</h1>
             <div class="stars" :aria-label="`${result.stars} étoiles sur 3`"><i v-for="n in 3" :key="n" :class="{ on: n <= result.stars }" :style="{ animationDelay: `${n * 0.18}s` }">★</i></div>
             <dl>
               <div><dt>Du premier coup</dt><dd>{{ result.firstTry }} / {{ result.total }}</dd></div>
@@ -15,7 +15,8 @@
               <div><dt>Série</dt><dd>{{ store.streak }} j</dd></div>
             </dl>
             <p v-if="result.leveledUp" class="up">Niveau {{ store.level.level }} atteint !</p>
-            <p v-else-if="result.stars < 3" class="soft">Rejoue quand tu veux pour décrocher les 3 étoiles.</p>
+            <p v-if="!result.stars" class="soft">Il faut 70 % de bonnes réponses du premier coup pour gagner ce défi. Entraîne-toi et reviens !</p>
+            <p v-else-if="!result.leveledUp && result.stars < 3" class="soft">Rejoue quand tu veux pour décrocher les 3 étoiles.</p>
           </div>
           <button type="button" class="cta" @click="leave">Continuer</button>
         </template>
@@ -27,22 +28,22 @@
             <span class="combo" :class="{ on: combo >= 3 }">{{ combo >= 3 ? `×${combo}` : '' }}</span>
           </header>
 
-          <!-- Nouvelle lettre -->
-          <div v-if="step.type === 'learn' && letter" :key="`l${index}`" class="center appear">
-            <p class="kicker">Nouvelle lettre</p>
-            <button type="button" class="big" lang="ar" :aria-label="voice ? `Écouter ${letter.name}` : letter.name" @click="say(letter.nameAr)">
-              {{ letter.char }}
+          <!-- Nouveauté -->
+          <div v-if="step.type === 'learn' && card" :key="`l${index}`" class="center appear">
+            <p class="kicker">{{ card.kicker }}</p>
+            <button type="button" class="big" :class="{ wide: card.glyph.length > 2 && !card.forms }" lang="ar" dir="rtl" :aria-label="voice ? `Écouter : ${card.name}` : card.name" @click="say(card.say)">
+              {{ card.glyph }}
               <ion-icon v-if="voice" :icon="volumeHigh" aria-hidden="true" />
             </button>
-            <h1>{{ letter.name }}</h1>
-            <p class="soft">{{ letter.sound }}</p>
-            <div class="forms" dir="rtl">
-              <span v-for="f in letterForms(letter)" :key="f.label"><b lang="ar">{{ f.text }}</b><small>{{ f.label }}</small></span>
+            <h1>{{ card.name }}</h1>
+            <p class="soft">{{ card.text }}</p>
+            <div v-if="card.forms" class="forms" dir="rtl">
+              <span v-for="f in card.forms" :key="f.label"><b lang="ar">{{ f.text }}</b><small>{{ f.label }}</small></span>
             </div>
-            <p v-if="!letter.joins" class="tip">Cette lettre ne s’attache jamais à la suivante.</p>
-            <button type="button" class="word" :disabled="!voice" @click="say(letter.word.ar)">
-              <b lang="ar" dir="rtl">{{ letter.word.ar }}</b>
-              <span>{{ letter.word.tr }} · <strong>{{ letter.word.fr }}</strong></span>
+            <p v-if="card.tip" class="tip" :dir="/[؀-ۿ]/.test(card.tip) ? 'rtl' : undefined">{{ card.tip }}</p>
+            <button type="button" class="word" :disabled="!voice" @click="say(card.word.ar)">
+              <b lang="ar" dir="rtl">{{ card.word.ar }}</b>
+              <span>{{ card.word.tr }} · <strong>{{ card.word.fr }}</strong></span>
             </button>
           </div>
 
@@ -50,37 +51,43 @@
           <div v-else-if="question" :key="`q${index}`" class="center appear">
             <p class="kicker">{{ question.title }}</p>
             <button
+              v-if="question.prompt"
               type="button"
               class="prompt"
               :class="{ ar: question.promptArabic }"
               :lang="question.promptArabic ? 'ar' : undefined"
-              :disabled="!voice || !spoken"
-              @click="say(spoken)"
+              :dir="question.promptArabic ? 'rtl' : undefined"
+              :disabled="!canListen"
+              @click="say(question.say)"
             >
               {{ question.prompt }}
-              <ion-icon v-if="voice && spoken" :icon="volumeHigh" aria-label="Écouter" />
+              <ion-icon v-if="canListen" :icon="volumeHigh" aria-label="Écouter" />
             </button>
-            <p v-if="question.hint" class="soft">{{ question.hint }}</p>
-            <div class="choices">
+            <p v-if="question.hint" class="soft">
+              {{ question.hint }}
+              <button v-if="question.tiles && canListen" type="button" class="listen" aria-label="Écouter le mot" @click="say(question.say)"><ion-icon :icon="volumeHigh" aria-hidden="true" /></button>
+            </p>
+            <BuildWord v-if="question.tiles" :tiles="question.tiles" :answer="question.answer" :done="!!picked" @answer="pick" />
+            <div v-else class="choices">
               <button
                 v-for="c in question.choices"
-                :key="c"
+                :key="c.id"
                 type="button"
-                :class="{ ar: question.choicesArabic, good: picked && c === question.letter, bad: picked === c && c !== question.letter }"
+                :class="{ ar: question.choicesArabic, long: question.choicesArabic && c.text.length > 3, good: picked && c.id === question.answer, bad: picked === c.id && c.id !== question.answer }"
                 :lang="question.choicesArabic ? 'ar' : undefined"
-                :aria-label="letterById(c)?.name"
+                :aria-label="c.label ?? c.text"
                 :disabled="!!picked"
-                @click="pick(c)"
+                @click="pick(c.id)"
               >
-                {{ question.choicesArabic ? letterById(c)?.char : letterById(c)?.name }}
+                {{ c.text }}
               </button>
             </div>
           </div>
 
           <footer class="foot" :class="picked ? (right ? 'good' : 'bad') : ''" aria-live="polite">
-            <p v-if="picked && letter">
+            <p v-if="picked && question">
               <strong>{{ right ? (combo >= 3 ? `Combo ×${combo} !` : 'Bravo !') : 'Presque !' }}</strong>
-              <span v-if="!right">C’était <b lang="ar">{{ letter.char }}</b> ({{ letter.name }}). On la reverra tout à l’heure.</span>
+              <span v-if="!right">C’était <b lang="ar">{{ question.correction.ar }}</b> ({{ question.correction.text }}). On y revient tout à l’heure.</span>
             </p>
             <button v-if="step.type === 'learn' || picked" type="button" class="cta" @click="next">{{ step.type === 'learn' ? 'J’ai compris' : 'Continuer' }}</button>
           </footer>
@@ -95,11 +102,12 @@ import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { alertController, IonContent, IonIcon, IonPage } from '@ionic/vue';
 import { close, volumeHigh } from 'ionicons/icons';
+import BuildWord from '@/components/arabic/BuildWord.vue';
 import CharacterSprite from '@/components/CharacterSprite.vue';
 import Confetti from '@/components/Confetti.vue';
-import { lessonById, letterById, letterForms } from '@/data/arabic';
+import { lessonById } from '@/data/arabic';
 import { isUnlocked, weakness, type Answer, type Outcome } from '@/game/arabic/progress';
-import { buildDaily, buildLesson, makeQuestion, seeded, type Step } from '@/game/arabic/quiz';
+import { buildDaily, buildLesson, cardOf, makeQuestion, seeded, type Step } from '@/game/arabic/quiz';
 import { buzz, playSfx } from '@/services/sfx';
 import { arabicVoiceAvailable, speakArabic } from '@/services/speech';
 import { useArabicStore } from '@/stores/arabic';
@@ -126,15 +134,11 @@ let rng = Math.random as () => number;
 
 const step = computed(() => steps.value[index.value]);
 const question = computed(() => (step.value?.type === 'question' ? step.value.question : null));
-const letter = computed(() => letterById(step.value?.type === 'learn' ? step.value.letter : question.value?.letter ?? ''));
-const right = computed(() => picked.value === question.value?.letter);
+const card = computed(() => (step.value?.type === 'learn' ? cardOf(step.value.item) : undefined));
+const right = computed(() => picked.value === question.value?.answer);
 const part = computed(() => (index.value + (picked.value ? 1 : 0)) / Math.max(1, steps.value.length));
-// On ne lit pas la réponse à voix haute quand la question est justement de nommer la lettre.
-const spoken = computed(() => {
-  if (question.value?.kind === 'find') return letter.value?.nameAr ?? '';
-  if (question.value?.kind === 'word') return letter.value?.word.ar ?? '';
-  return '';
-});
+// Certaines questions se liraient toutes seules : la voix n'arrive alors qu'après la réponse.
+const canListen = computed(() => voice.value && !!question.value && (!question.value.spoiler || !!picked.value));
 
 function say(text: string) {
   if (voice.value && text) void speakArabic(text);
@@ -144,18 +148,18 @@ function pick(c: string) {
   if (picked.value || !question.value) return;
   picked.value = c;
   const ok = right.value;
-  if (asked++ < planned) answers.value.push({ letter: question.value.letter, ok });
+  if (asked++ < planned) answers.value.push({ item: question.value.item, ok });
   combo.value = ok ? combo.value + 1 : 0;
   playSfx(ok ? 'good' : 'bad');
   buzz(ok ? 15 : [30, 40, 30]);
-  if (!ok) steps.value.push({ type: 'question', question: makeQuestion(question.value.letter, question.value.kind, store.known, rng) });
+  if (!ok) steps.value.push({ type: 'question', question: makeQuestion(question.value.item, question.value.variant, store.known, rng) });
 }
 
 async function next() {
   if (index.value < steps.value.length - 1) {
     picked.value = null;
     index.value++;
-    if (step.value.type === 'learn') say(letter.value?.nameAr ?? '');
+    if (step.value.type === 'learn') say(card.value?.say ?? '');
     return;
   }
   result.value = await store.complete(daily ? null : props.id, answers.value);
@@ -193,7 +197,7 @@ onMounted(async () => {
     : buildLesson(lesson!, rng);
   planned = steps.value.filter((s) => s.type === 'question').length;
   voice.value = await arabicVoiceAvailable();
-  if (index.value === 0 && step.value?.type === 'learn') say(letter.value?.nameAr ?? '');
+  if (index.value === 0 && step.value?.type === 'learn') say(card.value?.say ?? '');
 });
 </script>
 
@@ -280,6 +284,21 @@ h1 {
   font-size: 96px;
   line-height: 1.2;
 }
+/* Un mot entier ou une syllabe tient sur une carte plus large. */
+.big.wide {
+  width: auto;
+  min-width: 190px;
+  padding: 0 24px 18px;
+  font-size: 72px;
+}
+.listen {
+  width: 40px;
+  height: 40px;
+  background: none;
+  color: var(--iman-gold);
+  font-size: 22px;
+  vertical-align: middle;
+}
 .prompt {
   min-width: 150px;
   min-height: 112px;
@@ -362,6 +381,9 @@ h1 {
 .choices button.ar {
   font-size: 44px;
   font-weight: 500;
+}
+.choices button.ar.long {
+  font-size: 32px;
 }
 .choices button:active:not(:disabled) {
   transform: translateY(4px);
