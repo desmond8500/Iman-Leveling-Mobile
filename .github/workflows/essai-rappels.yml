@@ -1,0 +1,45 @@
+# Essaie les rappels de la dernière APK publiée sur des Android émulés, À LA DEMANDE
+# (onglet Actions > Essai des rappels). Résultat dans le journal, captures dans les artefacts.
+name: Essai des rappels
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 34, 36]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Dernière APK publiée
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download -p iman-leveling.apk
+      - name: Accélération matérielle
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: node scripts/essai-rappels.mjs
+      - if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: essai-android-${{ matrix.api }}
+          path: essai/
+          retention-days: 7
