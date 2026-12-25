@@ -16,6 +16,7 @@
 - [x] ajouter une page
 - [x] utiliser l'api HadeethEnc 
 
+- [x] Page Mois de l'islam (12 mois hégiriens)
 - [x] Page Vidéos : vidéos hors ligne (téléphone, lien direct), YouTube et Shorts en ligne
 
 ## Zikr

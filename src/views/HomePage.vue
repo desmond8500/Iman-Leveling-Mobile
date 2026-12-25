@@ -43,7 +43,7 @@
           <span class="count">{{ store.doneCount }} / {{ store.dayPrayers.length }}</span>
         </div>
 
-        <p class="hijri-date">{{ hijriText }}</p>
+        <p class="hijri-date"><router-link :to="`/tabs/months/${hijriMonth}`">{{ hijriText }}</router-link></p>
 
         <p class="summary">
           {{ store.selectedStats.hasanat }} Hasanat · {{ store.selectedStats.sunnah }} sunnas ·
@@ -241,6 +241,7 @@ const cutoffText = computed(() => {
   return ms === null ? '' : formatTime(new Date(ms));
 });
 
+const hijriMonth = computed(() => toHijri(parseKey(store.selectedDate)).month);
 const hijriText = computed(() => formatHijri(toHijri(parseKey(store.selectedDate))));
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -321,6 +322,11 @@ async function onToggleSunnah(id: SunnahId) {
 .count {
   color: var(--iman-gold);
   font-weight: 700;
+}
+.hijri-date a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .hijri-date {
   margin: 0 4px 4px;

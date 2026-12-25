@@ -28,7 +28,7 @@
 <script setup lang="ts">
 import { IonContent, IonHeader, IonIcon, IonPage, IonTitle, IonToolbar } from '@ionic/vue';
 import { TOPICS } from '@/data/topics';
-import { bookmarkOutline, mapOutline, peopleOutline, calendarOutline, radioButtonOnOutline, bookOutline, chatbubbleEllipsesOutline, cashOutline, libraryOutline, chevronForward, moonOutline, refreshOutline, videocamOutline } from 'ionicons/icons';
+import { bookmarkOutline, mapOutline, peopleOutline, calendarOutline, radioButtonOnOutline, bookOutline, chatbubbleEllipsesOutline, cashOutline, libraryOutline, chevronForward, moonOutline, refreshOutline, videocamOutline, todayOutline } from 'ionicons/icons';
 
 const items = [
   ...TOPICS.map((t) => ({ href: `/tabs/topics/${t.id}`, title: t.title, subtitle: t.subtitle, icon: bookOutline })),
@@ -38,6 +38,7 @@ const items = [
   { href: '/tabs/sahw', title: "Oubli dans la prière", subtitle: "Prosternations de l'oubli, doutes, corrections", icon: refreshOutline },
   { href: '/tabs/rpg/start', title: 'Parcours', subtitle: 'Maison, école, travail : réponds juste pour avancer', icon: mapOutline },
   { href: '/tabs/heritage', title: 'Héritage', subtitle: 'Héritiers, biens et répartition des parts', icon: peopleOutline },
+  { href: '/tabs/months', title: 'Mois de l’islam', subtitle: 'Les 12 mois : sens, dates à retenir, jeûnes recommandés', icon: todayOutline },
   { href: '/tabs/events', title: 'Événements', subtitle: 'Aïd, mariage, naissance, décès : rituel et invocations', icon: calendarOutline },
   { href: '/tabs/tasbih', title: 'Chapelet', subtitle: 'Compter tes dhikr, 33-33-34 après la prière', icon: radioButtonOnOutline },
   { href: '/tabs/reminders', title: 'Rappels', subtitle: 'Hadiths du jour, par thème, favoris', icon: chatbubbleEllipsesOutline },

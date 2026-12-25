@@ -24,3 +24,24 @@ export function daysUntilLabel(from: Date, target: Date): string {
   if (days === 1) return 'demain';
   return `dans ${days} jours`;
 }
+
+export interface HijriMonthStart {
+  month: number;
+  year: number;
+  /** Premier jour du mois. */
+  start: Date;
+  /** 29 ou 30 jours. */
+  length: number;
+}
+
+/** Le mois hégirien en cours puis les onze suivants, avec leur début et leur durée (calendrier calculé). */
+export function hijriMonthsFrom(now: Date): HijriMonthStart[] {
+  const first = now.getDate() - toHijri(now).day + 1;
+  const starts: Array<{ month: number; year: number; start: Date; offset: number }> = [];
+  for (let i = 0; starts.length < 13 && i < 400; i++) {
+    const start = new Date(now.getFullYear(), now.getMonth(), first + i);
+    const h = toHijri(start);
+    if (h.day === 1) starts.push({ month: h.month, year: h.year, start, offset: i });
+  }
+  return starts.slice(0, -1).map(({ offset, ...s }, i) => ({ ...s, length: starts[i + 1].offset - offset }));
+}
