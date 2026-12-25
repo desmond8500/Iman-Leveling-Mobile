@@ -165,17 +165,27 @@ const decor = computed(() =>
 );
 let observer: ResizeObserver | undefined;
 onMounted(() => {
-  measure();
+  refresh();
   if (typeof ResizeObserver === 'undefined' || !track.value) return;
-  observer = new ResizeObserver(measure);
+  observer = new ResizeObserver(refresh);
   observer.observe(track.value);
 });
 // Changement de monde : on repart du haut, là où commence le nouveau chemin.
 const content = ref<InstanceType<typeof IonContent>>();
-watch(selected, () => {
-  void nextTick(measure);
-  void content.value?.$el?.scrollToTop?.(300);
-});
+let shown = 0;
+function showWorldStart() {
+  if (shown && shown !== selected.value) void content.value?.$el?.scrollToTop?.(300);
+  shown = selected.value;
+}
+// Page cachée pendant une partie : largeur nulle, puis de nouveau mesurée quand elle réapparaît.
+function refresh() {
+  if (!track.value?.clientWidth) return;
+  measure();
+  showWorldStart();
+}
+watch(selected, () => void nextTick(refresh));
+// Un monde gagné : on montre le suivant, même si un autre avait été choisi à la main.
+watch(() => store.current?.world, () => (chosen.value = null));
 onBeforeUnmount(() => observer?.disconnect());
 
 const stars = (id: string) => store.data.stars[id] ?? 0;
