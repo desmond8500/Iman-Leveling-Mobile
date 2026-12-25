@@ -32,6 +32,8 @@ import ZakatPage from '@/views/ZakatPage.vue';
 import VideosPage from '@/views/VideosPage.vue';
 import MonthPage from '@/views/MonthPage.vue';
 import MonthsPage from '@/views/MonthsPage.vue';
+import ArabicLessonPage from '@/views/ArabicLessonPage.vue';
+import ArabicPage from '@/views/ArabicPage.vue';
 import TabsPage from '@/views/TabsPage.vue';
 
 const routes: Array<RouteRecordRaw> = [
@@ -69,6 +71,7 @@ const routes: Array<RouteRecordRaw> = [
       { path: 'heritage', name: 'heritage', component: HeritagePage },
       { path: 'events', name: 'events', component: EventsPage },
       { path: 'events/:id', name: 'event', component: EventPage, props: true },
+      { path: 'arabe', name: 'arabic', component: ArabicPage },
       { path: 'months', name: 'months', component: MonthsPage },
       { path: 'months/:n(\\d+)', name: 'month', component: MonthPage, props: true },
       { path: 'tasbih', name: 'tasbih', component: TasbihPage },
@@ -78,6 +81,8 @@ const routes: Array<RouteRecordRaw> = [
       { path: 'settings', name: 'settings', component: SettingsPage },
     ],
   },
+  // Hors des onglets : la partie occupe tout l'écran.
+  { path: '/arabe/:id', name: 'arabic-lesson', component: ArabicLessonPage, props: true },
   { path: '/:pathMatch(.*)*', redirect: '/tabs/home' },
 ];
 

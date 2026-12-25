@@ -28,9 +28,10 @@
 <script setup lang="ts">
 import { IonContent, IonHeader, IonIcon, IonPage, IonTitle, IonToolbar } from '@ionic/vue';
 import { TOPICS } from '@/data/topics';
-import { bookmarkOutline, mapOutline, peopleOutline, calendarOutline, radioButtonOnOutline, bookOutline, chatbubbleEllipsesOutline, cashOutline, libraryOutline, chevronForward, moonOutline, refreshOutline, videocamOutline, todayOutline } from 'ionicons/icons';
+import { bookmarkOutline, mapOutline, peopleOutline, calendarOutline, radioButtonOnOutline, bookOutline, chatbubbleEllipsesOutline, cashOutline, libraryOutline, chevronForward, moonOutline, refreshOutline, videocamOutline, todayOutline, languageOutline } from 'ionicons/icons';
 
 const items = [
+  { href: '/tabs/arabe', title: 'Apprendre l’arabe', subtitle: 'Leçons, quiz du jour, étoiles et niveaux', icon: languageOutline },
   ...TOPICS.map((t) => ({ href: `/tabs/topics/${t.id}`, title: t.title, subtitle: t.subtitle, icon: bookOutline })),
   { href: '/tabs/zakat', title: 'Zakat', subtitle: 'Comprendre, calculer al-Maal et al-Fitr', icon: cashOutline },
   { href: '/tabs/quran', title: 'Coran', subtitle: 'Les 114 sourates, arabe, phonétique et français', icon: libraryOutline },
