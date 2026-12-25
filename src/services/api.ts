@@ -44,6 +44,19 @@ export interface RemoteProgress {
   updated_at: string | null;
 }
 
+/**
+ * Lit une réponse JSON. Un serveur PHP mal réglé peut écrire des avertissements en HTML avant le JSON
+ * (« <br /> <b>Deprecated</b>… ») : ils sont ignorés. Renvoie `undefined` si le texte n'est pas du JSON.
+ */
+export function parseJsonBody(text: string): unknown {
+  const start = /^\s*<br \/>\s*<b>(?:Deprecated|Notice|Warning)<\/b>/.test(text) ? text.search(/^\s*\{/m) : 0;
+  try {
+    return JSON.parse(start > 0 ? text.slice(start) : text);
+  } catch {
+    return undefined;
+  }
+}
+
 const TIMEOUT_MS = 15000;
 
 /** Client du serveur de sauvegarde. Le contrat est décrit dans docs/API.md. */
@@ -76,12 +89,8 @@ export class ApiClient {
       clearTimeout(timer);
     }
 
-    let payload: unknown = null;
-    try {
-      payload = await response.json();
-    } catch {
-      // Réponse vide ou non JSON (204, erreur HTML d'un proxy...)
-    }
+    // `undefined` : réponse vide ou non JSON (204, erreur HTML d'un proxy...)
+    const payload = parseJsonBody(await response.text().catch(() => ''));
 
     if (!response.ok) {
       const message =
@@ -109,7 +118,9 @@ export class ApiClient {
   async getProgress(): Promise<RemoteProgress | null> {
     try {
       const res = await this.request<{ data?: unknown; updated_at?: string | null }>('GET', '/progress');
-      return { data: sanitizeProgress(res?.data), updated_at: res?.updated_at ?? null };
+      // Une réponse illisible n'est pas un compte vide : continuer écraserait la sauvegarde en ligne.
+      if (typeof res?.data !== 'object' || res.data === null) throw new ApiError('Réponse illisible du serveur.', 0);
+      return { data: sanitizeProgress(res.data), updated_at: res?.updated_at ?? null };
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) return null;
       throw e;

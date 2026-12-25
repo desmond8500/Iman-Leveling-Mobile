@@ -89,6 +89,19 @@ watch(
   { deep: true },
 );
 
+// Compte lié : chaque changement est envoyé après une courte pause, et ceux des autres appareils sont
+// récupérés au retour au premier plan, au retour du réseau, puis chaque minute tant que l'app est visible.
+const SYNC_DELAY = 1500;
+const SYNC_EVERY = 60_000;
+watch(
+  () => store.days,
+  () => {
+    if (settings.loaded) settings.requestSync(SYNC_DELAY);
+  },
+);
+const onOnline = () => settings.requestSync();
+let syncTimer: ReturnType<typeof setInterval> | undefined;
+
 // Si l'app reste ouverte au-delà de minuit, on repart sur la nouvelle journée.
 function onVisible() {
   if (document.visibilityState === 'visible') {
@@ -97,22 +110,29 @@ function onVisible() {
     refreshEditWindow();
     void refreshNotifications();
     void syncWidgets();
+    settings.requestSync();
   }
 }
 
 // Les données sont chargées ici : tous les onglets en ont besoin.
 onMounted(async () => {
   document.addEventListener('visibilitychange', onVisible);
+  window.addEventListener('online', onOnline);
+  syncTimer = setInterval(() => {
+    if (document.visibilityState === 'visible') settings.requestSync();
+  }, SYNC_EVERY);
   await Promise.all([store.load(), settings.load(), reading.load(), gameSettings.load()]);
   refreshTheme();
   refreshEditWindow();
   void refreshNotifications();
   void syncWidgets();
   // Compte lié : on resynchronise au lancement (sans bloquer l'affichage, erreurs gérées par le store).
-  if (settings.isLinked) void settings.syncNow();
+  settings.requestSync();
 });
 
 onUnmounted(() => {
   document.removeEventListener('visibilitychange', onVisible);
+  window.removeEventListener('online', onOnline);
+  clearInterval(syncTimer);
 });
 </script>

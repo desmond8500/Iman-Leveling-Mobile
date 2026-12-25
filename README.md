@@ -15,7 +15,7 @@ sur `main` lance seulement une vérification rapide (tests et compilation web, `
 - dernière version, lien fixe : <https://github.com/desmond8500/Iman-Leveling-Mobile/releases/latest/download/iman-leveling.apk> ;
 - la version affichée dans **Paramètres** (ex. `v0.3.0-b4`) est celle de l'APK.
 
-La `version` de `package.json` change à chaque nouvelle fonctionnalité (0.37.0 : page « Vidéos » — vidéos du téléphone et liens directs gardés hors ligne, vidéos et Shorts YouTube lus en ligne ; 0.36.0 : nouvelle catégorie de la Citadelle « Grossesse, naissance et baptême (aqiqa) » — 14 invocations (demander un enfant, femme enceinte, accouchement, appel à la prière dans l'oreille, protection du nouveau-né, félicitations et réponse, sacrifice de l'aqiqa) ; 0.35.0 : page « Images du jeu » — chaque sprite et fond du jeu visible à part, avec sa résolution, et remplaçable sur l'appareil (le jeu l'utilise aussitôt), export .zip vers le dépôt ; 0.34.0 : première page de maquettes (remplacée en 0.35.0) ; 0.33.0 : la maison devient un vrai RPG vu de dessus sur deux niveaux (R+1), héros déplaçable au clavier, à la manette et à la souris ; 0.32.1 : correction de la carte du monde vide sur ordinateur (canevas Phaser resté à 1 px de haut) ; 0.32.0 : écran « devant la maison » supprimé — la carte du monde mène directement dans la maison, et le bouton Monde ou la porte d'entrée (Sortir) ramène à la carte ; 0.31.0 : carte du monde refaite avec Phaser — terrain, bâtiments de la planche (dont la maison familiale), étiquettes, quête qui commence à la maison ; 0.30.0 : accueil du parcours épuré — illustration de la ville avec le héros sur la colline, logo et boutons de la planche d'interface (états normal, survol, pressé) ; 0.29.1 : nouveau logo Iman Leveling (accueil, choix du personnage, paramètres du jeu) ; 0.29.0 : accueil du parcours redessiné avec la planche « place urbaine » (ville, logo, boutons, icônes, héros, végétation, sol pavé) ; 0.28.0 : écran d'accueil du parcours refait avec Phaser (animations d'entrée, logo flottant, colombes, bouton Commencer qui pulse) ; 0.27.0 : la ville du parcours est dessinée avec le moteur de jeu Phaser (canevas net, glisser pour la parcourir) ; 0.26.0 : plan de la maison (RDC) vu de dessus, la famille dans ses pièces ; 0.25.0 : écran « Maison » avec menu et bouton Entrer, épingle sur la carte du monde ; 0.24.0 : la maison est visible dans la Ville Lumière (tableau au parc) ; 0.23.0 : maison familiale illustrée — façade aux 4 moments, pièces pour chaque rencontre ; 0.22.0 : panneau joueur et carte de quête au nouveau design ; 0.21.0 : oiseaux, pigeons et vie du parc animés selon l'heure ; 0.20.0 : fontaine animée,
+La `version` de `package.json` change à chaque nouvelle fonctionnalité (0.38.0 : synchronisation automatique dans les deux sens entre web et mobile (cocher et décocher) ; 0.37.0 : page « Vidéos » — vidéos du téléphone et liens directs gardés hors ligne, vidéos et Shorts YouTube lus en ligne ; 0.36.0 : nouvelle catégorie de la Citadelle « Grossesse, naissance et baptême (aqiqa) » — 14 invocations (demander un enfant, femme enceinte, accouchement, appel à la prière dans l'oreille, protection du nouveau-né, félicitations et réponse, sacrifice de l'aqiqa) ; 0.35.0 : page « Images du jeu » — chaque sprite et fond du jeu visible à part, avec sa résolution, et remplaçable sur l'appareil (le jeu l'utilise aussitôt), export .zip vers le dépôt ; 0.34.0 : première page de maquettes (remplacée en 0.35.0) ; 0.33.0 : la maison devient un vrai RPG vu de dessus sur deux niveaux (R+1), héros déplaçable au clavier, à la manette et à la souris ; 0.32.1 : correction de la carte du monde vide sur ordinateur (canevas Phaser resté à 1 px de haut) ; 0.32.0 : écran « devant la maison » supprimé — la carte du monde mène directement dans la maison, et le bouton Monde ou la porte d'entrée (Sortir) ramène à la carte ; 0.31.0 : carte du monde refaite avec Phaser — terrain, bâtiments de la planche (dont la maison familiale), étiquettes, quête qui commence à la maison ; 0.30.0 : accueil du parcours épuré — illustration de la ville avec le héros sur la colline, logo et boutons de la planche d'interface (états normal, survol, pressé) ; 0.29.1 : nouveau logo Iman Leveling (accueil, choix du personnage, paramètres du jeu) ; 0.29.0 : accueil du parcours redessiné avec la planche « place urbaine » (ville, logo, boutons, icônes, héros, végétation, sol pavé) ; 0.28.0 : écran d'accueil du parcours refait avec Phaser (animations d'entrée, logo flottant, colombes, bouton Commencer qui pulse) ; 0.27.0 : la ville du parcours est dessinée avec le moteur de jeu Phaser (canevas net, glisser pour la parcourir) ; 0.26.0 : plan de la maison (RDC) vu de dessus, la famille dans ses pièces ; 0.25.0 : écran « Maison » avec menu et bouton Entrer, épingle sur la carte du monde ; 0.24.0 : la maison est visible dans la Ville Lumière (tableau au parc) ; 0.23.0 : maison familiale illustrée — façade aux 4 moments, pièces pour chaque rencontre ; 0.22.0 : panneau joueur et carte de quête au nouveau design ; 0.21.0 : oiseaux, pigeons et vie du parc animés selon l'heure ; 0.20.0 : fontaine animée,
 circulation et étoile filante) ; le numéro de build augmente à chaque APK fabriquée. Toutes les APK de test sont signées
 avec la même clé de test (`android/keystore/debug.keystore`) : chacune s'installe par-dessus la
 précédente sans perdre les données. Cette clé est publique : elle ne doit pas servir au Play Store.
@@ -75,13 +75,13 @@ jour en cours peut être modifié.
   répond le pays ; seule la réponse (le pays) est enregistrée. Si la position est refusée ou
   indisponible, l'app propose de choisir le pays à la main.
 - **Sauvegarde en ligne** : on saisit l'adresse du serveur, puis on se connecte ou on crée un compte.
-  La progression est alors synchronisée (à la connexion du compte, à la demande, et au lancement de l'app).
-  La fusion ne perd jamais de données : une case cochée sur un appareil ou sur le serveur reste
-  cochée (décocher ne se propage donc pas). Se déconnecter n'efface pas la progression de l'appareil.
+  La progression est alors synchronisée automatiquement : après chaque changement, au lancement, au
+  retour au premier plan ou du réseau, et chaque minute tant que l'app est visible. Cocher et décocher
+  se propagent. Seuls les prières, sunnas, invocations, compteurs et jeûnes sont synchronisés. Se déconnecter n'efface pas la progression de l'appareil.
   Le mot de passe n'est jamais enregistré ; seul le jeton d'accès l'est, en stockage local de
   l'appareil. HTTPS est obligatoire, sauf pour `localhost`.
 
-Le serveur n'existe pas encore : le contrat d'API qu'il doit respecter est décrit dans
+Le serveur est dans le dépôt Iman-Leveling-Server ; le contrat d'API est décrit dans
 [`docs/API.md`](docs/API.md).
 
 Pour la localisation sur Android, après `npm install` : `npx cap sync`, puis ajouter dans
@@ -126,14 +126,13 @@ l'app en HTTPS, avec `index.html` renvoyé pour toute route inconnue.
   recherche. L'appareil garde aussi la position arrondie à ~1 km pour calculer les heures de prière ;
   elle n'est ni envoyée au serveur de compte ni synchronisée.
 - *Sauvegarde en ligne* : adresse du serveur, puis connexion ou création de compte. La progression
-  est synchronisée à la connexion, au lancement de l'app et via « Synchroniser maintenant ». Sans
+  est synchronisée automatiquement, et via « Synchroniser maintenant ». Sans
   compte, tout reste sur l'appareil. Se déconnecter n'efface pas la progression locale. La fusion
-  ne perd rien (une case cochée reste cochée) mais décocher ne se propage pas aux autres appareils.
+  s'appuie sur la dernière version commune : cocher et décocher se propagent aux autres appareils.
   Le mot de passe n'est jamais enregistré ; seul le jeton de session l'est, en stockage local.
   L'adresse doit être en `https://` (`http://localhost` accepté en développement).
 
-Le serveur n'existe pas encore : le contrat d'API à implémenter est dans `docs/API.md` (Laravel 13
-avec Sanctum recommandé). Tant qu'il n'est pas en ligne, la liaison de compte ne peut pas aboutir.
+Le contrat d'API du serveur est dans `docs/API.md`.
 
 Pour la position et les rappels en natif, après `npm install` : `npx cap sync`. Le manifeste Android
 déclare `ACCESS_COARSE_LOCATION`, `POST_NOTIFICATIONS` et `SCHEDULE_EXACT_ALARM` ; pour iOS, ajouter

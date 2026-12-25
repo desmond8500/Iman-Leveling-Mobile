@@ -1,5 +1,5 @@
 import type { ProgressData } from '../../src/types';
-import { mergeProgress, sanitizeProgress } from '../../src/utils/merge';
+import { mergeProgress, sameProgress, sanitizeProgress } from '../../src/utils/merge';
 
 const data = (days: ProgressData['days']): ProgressData => ({ version: 1, days });
 
@@ -45,6 +45,32 @@ describe('mergeProgress', () => {
     const snapshot = JSON.stringify([local, remote]);
     mergeProgress(local, remote);
     expect(JSON.stringify([local, remote])).toBe(snapshot);
+  });
+});
+
+describe('fusion avec la dernière version commune', () => {
+  const D = '2026-11-09';
+  const p = (prayers: Record<string, boolean>, counts?: Record<string, number>) => data({ [D]: { prayers, ...(counts ? { counts } : {}) } });
+
+  it('propage cocher et décocher dans les deux sens', () => {
+    const base = p({ fajr: true, dhuhr: true });
+    const local = p({ fajr: false, dhuhr: true, asr: true });
+    const remote = p({ fajr: true, dhuhr: false, isha: true });
+    const expected = { fajr: false, dhuhr: false, asr: true, isha: true };
+    expect(mergeProgress(local, remote, base).days[D].prayers).toEqual(expected);
+    expect(mergeProgress(remote, local, base).days[D].prayers).toEqual(expected);
+  });
+  it('un jour absent du serveur n\'est jamais effacé ici', () => {
+    const local = p({ fajr: true });
+    expect(mergeProgress(local, data({}), local).days[D].prayers.fajr).toBe(true);
+  });
+  it('compteurs : suit le côté qui a changé, sinon garde le plus haut', () => {
+    const merged = mergeProgress(p({}, { a: 2, b: 5, c: 7 }), p({}, { a: 5, b: 9, c: 6 }), p({}, { a: 5, b: 5, c: 5 }));
+    expect(merged.days[D].counts).toEqual({ a: 2, b: 9, c: 7 });
+  });
+  it('compare sans tenir compte de l\'ordre ni des cases décochées', () => {
+    expect(sameProgress(p({ a: true, b: true, c: false }), p({ b: true, a: true }))).toBe(true);
+    expect(sameProgress(p({ a: true }), p({ a: false }))).toBe(false);
   });
 });
 

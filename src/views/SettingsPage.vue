@@ -167,7 +167,7 @@
               </ion-button>
             </div>
             <p class="hint">
-              Se déconnecter n'efface pas ta progression sur cet appareil.
+              La synchronisation est automatique : prières, sunnas, invocations et jeûne. Se déconnecter n'efface pas ta progression sur cet appareil.
             </p>
           </template>
 

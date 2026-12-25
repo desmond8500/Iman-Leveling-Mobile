@@ -68,9 +68,12 @@ déconnecter l'app (« session expirée »).
 
 ## Synchronisation
 
-L'app récupère la progression du serveur, la **fusionne** avec celle de l'appareil, enregistre le
-résultat localement, puis l'envoie au serveur. La fusion ne perd rien : une case cochée d'un côté
-reste cochée. En contrepartie, décocher sur un appareil ne se propage pas aux autres appareils.
+L'app récupère la progression du serveur, la **fusionne** avec celle de l'appareil d'après la dernière
+version commune (gardée sur l'appareil), puis l'envoie si elle a changé. Cocher et décocher se
+propagent. À la première synchronisation, une case cochée d'un côté reste cochée.
+
+Les réponses doivent être du JSON seul : aucun avertissement PHP ne doit être affiché avant
+(`display_errors` désactivé).
 
 ## CORS
 

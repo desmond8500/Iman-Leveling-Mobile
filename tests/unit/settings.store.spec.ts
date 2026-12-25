@@ -323,6 +323,61 @@ describe('settings store', () => {
       expect(progress.dayStats(today()).prayers).toBe(1); // rien n'est perdu
     });
 
+    it('deux appareils : cocher puis décocher se propage, sans envoi inutile', async () => {
+      let saved: any = null;
+      let puts = 0;
+      const original = globalThis.fetch;
+      // Serveur dont PHP écrit un avertissement avant chaque JSON.
+      const noisy = (body: unknown, status = 200) => new Response(`<br />\n<b>Deprecated</b>:  f() {x} in <b>/a.php</b> on line <b>1</b><br />\n${JSON.stringify(body)}`, { status });
+      globalThis.fetch = (async (url: string, init: RequestInit) => {
+        if (url.endsWith('/auth/login')) return noisy({ token: 't', user: { name: 'A', email: 'a@b.c' } });
+        if (init.method === 'PUT') {
+          puts++;
+          saved = JSON.parse(init.body as string).data;
+          return noisy({ updated_at: '2026-11-10T10:00:00Z' });
+        }
+        return saved ? noisy({ data: saved, updated_at: null }) : noisy({ message: 'none' }, 404);
+      }) as unknown as typeof fetch;
+      try {
+        // Chaque appareil a son stockage : on échange localStorage en passant de l'un à l'autre.
+        const device = async () => {
+          localStorage.clear();
+          setProgressRepository(memoryRepository());
+          setActivePinia(createPinia());
+          const s = await freshStores();
+          await s.settings.authenticate('login', { email: 'a@b.c', password: 'x' });
+          return { ...s, disk: { ...localStorage } as Record<string, string> };
+        };
+        const on = async (d: Awaited<ReturnType<typeof device>>, act?: () => Promise<unknown>) => {
+          localStorage.clear();
+          for (const [k, v] of Object.entries(d.disk)) localStorage.setItem(k, v);
+          await act?.();
+          expect(await d.settings.syncNow()).toBe(true);
+          d.disk = { ...localStorage } as Record<string, string>;
+        };
+        const phone = await device();
+        const web = await device();
+        await on(phone, () => phone.progress.togglePrayer('fajr'));
+        await on(web);
+        expect(web.progress.dayStats(today()).prayers).toBe(1);
+        await on(web, () => web.progress.togglePrayer('fajr'));
+        const before = puts;
+        await on(phone);
+        expect(phone.progress.dayStats(today()).prayers).toBe(0);
+        expect(puts).toBe(before);
+      } finally {
+        globalThis.fetch = original;
+      }
+    });
+
+    it('réponse illisible : erreur, et la sauvegarde en ligne n\'est pas écrasée', async () => {
+      server = stubServer({ 'POST /auth/login': AUTH, 'GET /progress': () => new Response('<html>', { status: 200 }), 'PUT /progress': () => json({}) });
+      const { settings } = await freshStores();
+      await settings.authenticate('login', { email: 'a@b.c', password: 'x' });
+      expect(settings.syncError).toBe('Réponse illisible du serveur.');
+      expect(server.calls.some((c) => c.method === 'PUT')).toBe(false);
+    });
+
     it('ne synchronise pas sans compte lié', async () => {
       server = stubServer({});
       const { settings } = await freshStores();

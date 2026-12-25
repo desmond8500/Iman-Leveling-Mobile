@@ -5,14 +5,16 @@ import { ApiClient, ApiError, DEFAULT_SERVER_URL, normalizeServerUrl, type AuthR
 import { detectPlace } from '@/services/geolocation';
 import { loadJson, saveJson } from '@/services/storage';
 import { useProgressStore } from '@/stores/progress';
-import type { Gender, SettingsData } from '@/types';
-import { mergeProgress } from '@/utils/merge';
+import type { Gender, ProgressData, SettingsData } from '@/types';
+import { mergeProgress, sameProgress, sanitizeProgress } from '@/utils/merge';
 import { normalizeNotificationSettings, defaultNotificationSettings, type NotificationSettings } from '@/utils/notifications';
 import { isThemeSetting, type ThemeSetting } from '@/utils/theme';
 import { parseStartKey } from '@/utils/ramadan';
 import { defaultMethodForCountry, isMethodId, type MethodId } from '@/utils/prayerTimes';
 
 const STORAGE_KEY = 'iman.settings.v1';
+/** Dernière progression commune à l'appareil et au serveur, avec le compte concerné. */
+const SYNC_BASE_KEY = 'iman.sync.base.v1';
 
 export const defaultSettings = (): SettingsData => ({
   version: 1,
@@ -205,6 +207,28 @@ export const useSettingsStore = defineStore('settings', () => {
     await persist();
   }
 
+  const accountId = () => `${data.value.server.url}|${data.value.server.user?.email ?? ''}`;
+
+  async function loadBase(): Promise<ProgressData | null> {
+    const saved = await loadJson<{ account?: string; data?: unknown } | null>(SYNC_BASE_KEY, null);
+    return saved?.account === accountId() ? sanitizeProgress(saved.data) : null;
+  }
+
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  /** Demande arrivée pendant une synchronisation : elle est refaite juste après. */
+  let again = false;
+
+  /** Synchronisation automatique, regroupée : plusieurs demandes rapprochées n'en font qu'une. */
+  function requestSync(delay = 0) {
+    if (!isLinked.value) return;
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = null;
+      if (syncing.value) again = true;
+      else void syncNow();
+    }, delay);
+  }
+
   /** Récupère, fusionne puis envoie la progression. Renvoie `true` si tout s'est bien passé. */
   async function syncNow(): Promise<boolean> {
     if (!isLinked.value || syncing.value) return false;
@@ -213,11 +237,17 @@ export const useSettingsStore = defineStore('settings', () => {
     try {
       const api = client();
       const progress = useProgressStore();
+      const account = accountId();
+      const base = await loadBase();
       const remote = await api.getProgress();
+      // Déconnexion ou autre compte pendant l'attente : ne rien mélanger.
+      if (!isLinked.value || accountId() !== account) return false;
       const local = progress.exportData();
-      const merged = remote ? mergeProgress(local, remote.data) : local;
-      await progress.importData(merged);
-      const res = await api.putProgress(merged);
+      const merged = remote ? mergeProgress(local, remote.data, base) : local;
+      if (!sameProgress(merged, local)) await progress.importData(merged);
+      const res = remote && sameProgress(merged, remote.data) ? null : await api.putProgress(merged);
+      await saveJson(SYNC_BASE_KEY, { account, data: merged });
+      if (!isLinked.value || accountId() !== account) return false;
       data.value = {
         ...data.value,
         server: {
@@ -238,6 +268,10 @@ export const useSettingsStore = defineStore('settings', () => {
       return false;
     } finally {
       syncing.value = false;
+      if (again) {
+        again = false;
+        requestSync();
+      }
     }
   }
 
@@ -271,5 +305,6 @@ export const useSettingsStore = defineStore('settings', () => {
     authenticate,
     logout,
     syncNow,
+    requestSync,
   };
 });
