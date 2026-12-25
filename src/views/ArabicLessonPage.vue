@@ -36,7 +36,11 @@
             <!-- Nouveauté -->
             <div v-if="step.type === 'learn' && card" :key="`l${index}`" class="center appear">
               <p class="kicker">{{ card.kicker }}</p>
-              <button type="button" class="big" :class="{ small: card.glyph.length > 2 && !card.forms, tiny: bareLength(card.glyph) > 5 }" lang="ar" dir="rtl" :aria-label="voice ? `Écouter : ${card.name}` : card.name" @click="say(card.say)">
+              <button v-if="card.parts" type="button" class="phrasebox" lang="ar" dir="rtl" :disabled="!voice" @click="say(card.say)">
+                {{ card.glyph }}
+                <ion-icon v-if="voice" :icon="volumeHigh" aria-label="Écouter" />
+              </button>
+              <button v-else type="button" class="big" :class="{ small: card.glyph.length > 2 && !card.forms, tiny: bareLength(card.glyph) > 5 }" lang="ar" dir="rtl" :aria-label="voice ? `Écouter : ${card.name}` : card.name" @click="say(card.say)">
                 <svg viewBox="0 0 200 200" aria-hidden="true"><polygon :points="starPoints(100, 100, 97, tips)" /></svg>
                 <span>{{ card.glyph }}</span>
                 <ion-icon v-if="voice" :icon="volumeHigh" aria-hidden="true" />
@@ -44,6 +48,9 @@
               <WordPicture v-if="card.picture" class="cardpic" :picture="card.picture" :label="card.name" />
               <h1>{{ card.name }}</h1>
               <p class="soft">{{ card.text }}</p>
+              <div v-if="card.parts" class="forms parts" dir="rtl">
+                <span v-for="(x, i) in card.parts" :key="i"><b lang="ar">{{ x.ar }}</b><small dir="ltr">{{ x.fr }}</small></span>
+              </div>
               <div v-if="card.forms" class="forms" dir="rtl">
                 <span v-for="f in card.forms" :key="f.label"><b lang="ar">{{ f.text }}</b><small>{{ f.label }}</small></span>
               </div>
@@ -61,7 +68,7 @@
                 v-if="question.prompt"
                 type="button"
                 class="prompt"
-                :class="{ ar: question.promptArabic, phrase: question.prompt.length > 12 }"
+                :class="{ ar: question.promptArabic, phrase: question.prompt.length > 12, sentence: question.sentence }"
                 :lang="question.promptArabic ? 'ar' : undefined"
                 :dir="question.promptArabic ? 'rtl' : undefined"
                 :disabled="!canListen"
@@ -77,8 +84,8 @@
                 <button v-if="question.tiles && canListen" type="button" class="listen" aria-label="Écouter le mot" @click="say(question.say)"><ion-icon :icon="volumeHigh" aria-hidden="true" /></button>
               </p>
               <MatchPairs v-if="question.pairs" :pairs="question.pairs" :order="question.order ?? []" @answer="pick" @say="say" />
-              <BuildWord v-else-if="question.tiles" :tiles="question.tiles" :answer="question.answer" :done="!!picked" @answer="pick" />
-              <div v-else class="choices" :class="{ tiles: asStars }">
+              <BuildWord v-else-if="question.tiles" :tiles="question.tiles" :answer="question.answer" :done="!!picked" :words="question.sentence" @answer="pick" />
+              <div v-else class="choices" :class="{ tiles: asStars, rows: question.sentence && question.kind !== 'gap' }">
                 <button
                   v-for="c in question.choices"
                   :key="c.id"
@@ -158,7 +165,7 @@ const question = computed(() => (step.value?.type === 'question' ? step.value.qu
 const card = computed(() => (step.value?.type === 'learn' ? cardOf(step.value.item) : undefined));
 const right = computed(() => picked.value === question.value?.answer);
 /** Lettres et syllabes tiennent dans une étoile ; les mots restent sur des cartes. */
-const asStars = computed(() => !!question.value?.choicesArabic && question.value.choices.every((c) => c.text.length <= 3));
+const asStars = computed(() => !!question.value?.choicesArabic && !question.value.sentence && question.value.choices.every((c) => c.text.length <= 3));
 
 const placed = computed(() => !!result.value?.stars && !wasPlaced);
 const completed = computed(() => !!lesson && !!result.value?.stars && !wasComplete && worldDone(store.data, lesson.world));
@@ -369,6 +376,14 @@ h1 {
 .prompt.ar.phrase {
   font-size: 46px;
 }
+.prompt.sentence {
+  font-size: 26px;
+}
+.prompt.ar.sentence {
+  padding-bottom: 14px;
+  font-size: 38px;
+  line-height: 1.6;
+}
 .big svg,
 .tiles svg {
   position: absolute;
@@ -491,6 +506,49 @@ h1 {
 }
 .choices button.ar.xl {
   font-size: 24px;
+}
+.choices.rows {
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+.choices.rows button {
+  min-height: 60px;
+  padding: 6px 16px;
+  font-size: 17px;
+}
+.choices.rows button.ar {
+  padding-bottom: 10px;
+  font-size: 25px;
+  line-height: 1.5;
+}
+.phrasebox {
+  position: relative;
+  width: 100%;
+  min-height: 130px;
+  padding: 10px 20px 16px;
+  border: 1px solid var(--iman-gold);
+  border-radius: 22px;
+  background: var(--iman-card);
+  color: var(--iman-gold);
+  font-size: 42px;
+  line-height: 1.6;
+  opacity: 1;
+}
+.phrasebox ion-icon {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  font-size: 22px;
+}
+.parts {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.forms.parts span {
+  padding: 6px 12px 10px;
+}
+.forms.parts b {
+  font-size: 26px;
 }
 .choices .good {
   border-color: var(--iman-gold);

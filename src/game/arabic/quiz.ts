@@ -1,4 +1,5 @@
 import { itemsOf, LESSONS, LETTERS, letterById, letterForms, type ArabicLesson, type ArabicLetter } from '@/data/arabic';
+import { PHRASES, phraseById, type Phrase, type PhrasePart } from '@/data/arabicPhrases';
 import { VOCAB, wordById, type Picture, type VocabWord } from '@/data/arabicWords';
 import { bare, CONSONANTS, ruleById, SPELLING_WORDS, type RuleKind, type SpellingRule, type Word } from '@/data/arabicSpelling';
 
@@ -29,6 +30,9 @@ export const LETTER_KINDS: readonly LetterKind[] = ['find', 'name', 'form', 'let
 /** Un mot : son sens, son écriture, son image, son écoute, ou des paires à relier. */
 export type WordKind = 'meaning' | 'translate' | 'picture' | 'listen' | 'pairs';
 
+/** Une phrase : son sens, sa traduction, ses mots à remettre en ordre, un mot à retrouver, son écoute. */
+export type PhraseKind = 'meaning' | 'translate' | 'order' | 'gap' | 'listen';
+
 export interface Pair {
   id: string;
   ar: string;
@@ -43,7 +47,7 @@ export interface Choice {
 }
 
 export interface Question {
-  kind: LetterKind | RuleKind | WordKind;
+  kind: LetterKind | RuleKind | WordKind | PhraseKind;
   /** Lettre ou règle travaillée. */
   item: string;
   /** Rang du type de question, pour en refaire une semblable après une erreur. */
@@ -59,6 +63,8 @@ export interface Question {
   answer: string;
   /** Lettres à poser, pour « construire un mot ». */
   tiles?: string[];
+  /** Phrase : textes plus longs, et des mots à poser au lieu de lettres. */
+  sentence?: boolean;
   /** Image à la place du texte, pour un mot. */
   picture?: Picture;
   /** Paires à relier, et ordre d'affichage des sens. */
@@ -85,6 +91,8 @@ export interface Card {
   /** Exemple, pour une lettre ou une règle. */
   word?: { ar: string; tr: string; fr: string };
   picture?: Picture;
+  /** Phrase découpée mot à mot. */
+  parts?: readonly PhrasePart[];
 }
 
 export function cardOf(id: string): Card | undefined {
@@ -92,6 +100,8 @@ export function cardOf(id: string): Card | undefined {
   if (l) return { kicker: 'Nouvelle lettre', glyph: l.char, name: l.name, text: l.sound, forms: letterForms(l), tip: l.joins ? undefined : 'Cette lettre ne s’attache jamais à la suivante.', say: l.nameAr, word: l.word };
   const w = wordById(id);
   if (w) return { kicker: 'Nouveau mot', glyph: w.ar, name: w.fr, text: w.tr, say: w.ar, picture: w.picture };
+  const p = phraseById(id);
+  if (p) return { kicker: 'Nouvelle phrase', glyph: p.ar, name: p.fr, text: p.tr, tip: p.tip, say: p.ar, parts: p.parts };
   const r = ruleById(id);
   return r && { kicker: 'Nouvelle règle', glyph: r.glyph, name: r.name, text: r.text, tip: r.tip, say: r.words[0].ar, word: r.words[0] };
 }
@@ -202,13 +212,55 @@ function wordQuestion(w: VocabWord, variant: number, known: readonly string[], r
   }
 }
 
+/** Mots d'autres phrases, au sens différent de tous ceux de la phrase. */
+function partTraps(p: Phrase, rng: () => number, count: number): PhrasePart[] {
+  const out: PhrasePart[] = [];
+  const pool = shuffle(PHRASES.filter((x) => !x.whole && x.id !== p.id), rng).sort((a, b) => Number(b.theme === p.theme) - Number(a.theme === p.theme));
+  for (const x of shuffle(pool.slice(0, 12).flatMap((y) => y.parts), rng)) {
+    if (out.length === count) break;
+    if ([...p.parts, ...out].every((y) => y.fr !== x.fr && bare(y.ar) !== bare(x.ar))) out.push(x);
+  }
+  return out;
+}
+
+function phraseQuestion(p: Phrase, variant: number, rng: () => number, voice: boolean): Question {
+  const kinds: PhraseKind[] = [...(p.whole ? (['meaning', 'translate'] as const) : (['meaning', 'order', 'gap', 'translate'] as const)), ...(voice ? (['listen'] as const) : [])];
+  const kind = kinds[variant % kinds.length];
+  const base = { kind, variant, item: p.id, answer: p.id, say: p.ar, sentence: true, correction: { ar: p.ar, text: `${p.tr} · ${p.fr}` } };
+  if (kind === 'order') {
+    const tiles = shuffle([...p.parts, ...partTraps(p, rng, 2)], rng).map((x) => x.ar);
+    return { ...base, title: 'Construis la phrase, de droite à gauche', prompt: p.fr, promptArabic: false, hint: p.tr, choices: [], choicesArabic: true, answer: p.parts.map((x) => x.ar).join(' '), tiles, spoiler: true };
+  }
+  if (kind === 'gap') {
+    const missing = Math.floor(rng() * p.parts.length);
+    const word = p.parts[missing];
+    return {
+      ...base, title: 'Quel mot manque ?', prompt: p.parts.map((x, i) => (i === missing ? '……' : x.ar)).join(' ') + (p.ar.endsWith('؟') ? '؟' : ''), promptArabic: true, hint: p.fr,
+      choices: shuffle([word, ...partTraps(p, rng, 3)], rng).map((x) => asChoice(x.ar)), choicesArabic: true, answer: word.ar, spoiler: true,
+    };
+  }
+  const traps = shuffle(PHRASES.filter((x) => x.id !== p.id), rng).sort((a, b) => Number(b.theme === p.theme) - Number(a.theme === p.theme)).slice(0, 3);
+  const list = shuffle([p, ...traps], rng);
+  const inFrench = list.map((x) => ({ id: x.id, text: x.fr }));
+  switch (kind) {
+    case 'meaning':
+      return { ...base, title: 'Que veut dire cette phrase ?', prompt: p.ar, promptArabic: true, hint: p.tr, choices: inFrench, choicesArabic: false, spoiler: false };
+    case 'translate':
+      return { ...base, title: 'Comment dit-on ?', prompt: p.fr, promptArabic: false, choices: list.map((x) => ({ id: x.id, text: x.ar, label: x.tr })), choicesArabic: true, spoiler: true };
+    case 'listen':
+      return { ...base, title: 'Quelle phrase entends-tu ?', prompt: '', promptArabic: false, choices: inFrench, choicesArabic: false, spoiler: false };
+  }
+}
+
 /** Variante réservée aux paires à relier. */
 export const PAIRS = 100;
 
-/** Question sur une lettre, une règle ou un mot ; `variant` choisit le type parmi ceux qu'elle accepte. */
+/** Question sur une lettre, une règle, un mot ou une phrase ; `variant` choisit le type parmi ceux qu'elle accepte. */
 export function makeQuestion(id: string, variant: number, known: readonly string[], rng: () => number, voice = false): Question {
   const word = wordById(id);
   if (word) return wordQuestion(word, variant, known, rng, voice);
+  const phrase = phraseById(id);
+  if (phrase) return phraseQuestion(phrase, variant, rng, voice);
   const letter = letterById(id);
   if (letter) return letterQuestion(letter, variant, known, rng);
   const rule = ruleById(id);
@@ -235,7 +287,8 @@ export const DAILY_SIZE = 8;
 
 /**
  * Leçon : les nouveautés deux par deux, suivies de questions, puis un mélange. Une leçon de mots en
- * présente huit ou dix : deux questions par paire seulement, et des mots à relier pour finir.
+ * présente huit ou dix, une leçon de phrases six : deux questions par paire seulement ; des mots à relier
+ * terminent les leçons de mots.
  * `voice` : l'appareil a une voix arabe, on peut donc demander de reconnaître un mot entendu.
  */
 export function buildLesson(lesson: ArabicLesson, rng: () => number, voice = false): Step[] {
@@ -260,7 +313,7 @@ export function buildLesson(lesson: ArabicLesson, rng: () => number, voice = fal
   const mix = shuffle(lesson.items, rng);
   const size = long ? WORDS_LESSON_SIZE - 1 : LESSON_SIZE;
   for (let i = 0; asked < size; i++, asked++) steps.push(ask(make, mix[i % mix.length], i + 2));
-  if (long) steps.push(ask(make, mix[mix.length - 1], PAIRS));
+  if (long && wordById(mix[0])) steps.push(ask(make, mix[mix.length - 1], PAIRS));
   return steps;
 }
 

@@ -2,6 +2,7 @@
  * Apprentissage de l'arabe : les lettres, les leçons et le plan des mondes.
  * Contenu à faire relire par un arabophone avant une diffusion large.
  */
+import { themePhrases } from './arabicPhrases';
 import { themeWords } from './arabicWords';
 
 export interface ArabicLetter {
@@ -73,6 +74,8 @@ export interface ArabicLesson {
   /** Lettres ou règles nouvelles ; vide pour le défi final, qui porte sur tout le monde. */
   items: readonly string[];
   boss?: boolean;
+  /** Mot écrit sur la pièce, quand la première nouveauté est trop longue. */
+  glyph?: string;
 }
 
 export const LESSONS: readonly ArabicLesson[] = [
@@ -99,6 +102,13 @@ export const LESSONS: readonly ArabicLesson[] = [
   { id: 'm6', world: 3, title: 'Les couleurs', items: themeWords('couleurs') },
   { id: 'm7', world: 3, title: 'La mosquée et la prière', items: themeWords('priere') },
   { id: 'boss3', world: 3, title: 'Le défi du marchand', items: [], boss: true },
+  { id: 'p1', world: 4, title: 'Saluer', items: themePhrases('saluer'), glyph: 'سلام' },
+  { id: 'p2', world: 4, title: 'Présenter sa famille', items: themePhrases('famille'), glyph: 'أبي' },
+  { id: 'p3', world: 4, title: 'Dans la maison', items: themePhrases('maison'), glyph: 'بيت' },
+  { id: 'p4', world: 4, title: 'À table', items: themePhrases('table'), glyph: 'ماء' },
+  { id: 'p5', world: 4, title: 'Décrire et compter', items: themePhrases('compter'), glyph: 'خمسة' },
+  { id: 'p6', world: 4, title: 'À la mosquée', items: themePhrases('mosquee'), glyph: 'مسجد' },
+  { id: 'boss4', world: 4, title: 'Le défi du voyageur', items: [], boss: true },
 ];
 
 export const lessonById = (id: string) => LESSONS.find((l) => l.id === id);
@@ -110,6 +120,6 @@ export const WORLDS = [
   { n: 1, short: 'Lettres', title: 'La mosaïque des lettres', text: 'Les 28 lettres : nom, son, formes', unit: 'lettres', open: true },
   { n: 2, short: 'Écriture', title: 'La mosaïque de l’écriture', text: 'Voyelles, attaches, hamza, chadda', unit: 'règles', open: true },
   { n: 3, short: 'Mots', title: 'La mosaïque des mots', text: 'Politesse, famille, maison, nourriture, nombres, couleurs, prière', unit: 'mots', open: true },
-  { n: 4, short: 'Phrases', title: 'La mosaïque des phrases', text: 'Phrases et petits dialogues', unit: 'phrases', open: false },
+  { n: 4, short: 'Phrases', title: 'La mosaïque des phrases', text: 'Saluer, présenter sa famille, demander, compter, prier', unit: 'phrases', open: true },
   { n: 5, short: 'Grammaire', title: 'La mosaïque de la grammaire', text: 'Genre, pluriel, verbes', unit: 'règles', open: false },
 ] as const;

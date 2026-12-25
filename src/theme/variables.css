@@ -129,3 +129,14 @@ ion-segment {
     max-width: 160px;
   }
 }
+
+/* Barre du bas : les cinq onglets tiennent sur les petits téléphones (360 px et moins). */
+@media (max-width: 380px) {
+  ion-tab-button {
+    --padding-start: 0;
+    --padding-end: 0;
+    min-width: 0;
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+}

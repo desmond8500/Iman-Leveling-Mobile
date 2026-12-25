@@ -17,7 +17,7 @@
           </p>
 
           <nav v-if="playable.length > 1" class="tabs" aria-label="Choisir une mosaïque">
-            <button v-for="w in playable" :key="w.n" type="button" :class="{ on: w.n === shownWorld }" :aria-pressed="w.n === shownWorld" @click="choose(w.n)">
+            <button v-for="w in playable" :key="w.n" :ref="(el) => w.n === shownWorld && reveal(el)" type="button" :class="{ on: w.n === shownWorld }" :aria-pressed="w.n === shownWorld" @click="choose(w.n)">
               <ion-icon v-if="worldDone(store.data, w.n)" :icon="checkmarkCircle" aria-label="Terminée" />{{ w.short }}
             </button>
           </nav>
@@ -36,7 +36,7 @@
               <span v-if="piece.boss">70 % de réussite valident toute la mosaïque</span>
               <span v-else-if="piece.world === 1" class="ar" lang="ar" dir="rtl">{{ glyphs }}</span>
               <span v-else-if="piece.world === 2">{{ names }}</span>
-              <span v-else>{{ piece.items.length }} mots à découvrir</span>
+              <span v-else>{{ piece.items.length }} {{ world.unit }} à découvrir</span>
             </div>
             <button v-if="unlocked" type="button" class="cta" @click="go(piece.id)">{{ stars || done ? 'Rejouer' : piece.boss ? 'Tenter' : 'Jouer' }}</button>
             <ion-icon v-else :icon="lockClosedOutline" aria-label="Verrouillée" />
@@ -111,6 +111,14 @@ const dailyText = computed(() => {
   return store.dailyDone ? `Fait : ${store.data.daily?.score} sur ${DAILY_SIZE}` : `${DAILY_SIZE} questions`;
 });
 
+/** Garde l'onglet choisi visible. */
+let revealed: unknown = null;
+function reveal(el: unknown) {
+  if (!(el instanceof HTMLElement) || el === revealed) return;
+  revealed = el;
+  requestAnimationFrame(() => el.parentElement?.scrollTo?.({ left: el.offsetLeft - (el.parentElement.clientWidth - el.offsetWidth) / 2 }));
+}
+
 function choose(n: number) {
   playSfx('tap');
   chosenWorld.value = n;
@@ -166,13 +174,22 @@ onIonViewWillEnter(() => {
 .kicker {
   color: var(--iman-gold);
 }
+/* Défile de côté quand les mondes ne tiennent plus sur la largeur. */
 .tabs {
   display: flex;
   gap: 8px;
+  margin: 0 -16px;
+  padding: 0 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar {
+  display: none;
 }
 .tabs button {
-  flex: 1;
+  flex: 1 0 auto;
   min-height: 44px;
+  padding: 0 12px;
   display: flex;
   align-items: center;
   justify-content: center;

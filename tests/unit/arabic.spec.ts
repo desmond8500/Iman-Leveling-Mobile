@@ -1,4 +1,5 @@
 import { itemsOf, LESSONS, LETTERS, letterById, letterForms } from '@/data/arabic';
+import { PHRASES } from '@/data/arabicPhrases';
 import { VOCAB } from '@/data/arabicWords';
 import { bare, RULES, SPELLING_WORDS } from '@/data/arabicSpelling';
 import { emptyArabic, finish, currentLesson, isUnlocked, knownItems, levelOf, sanitizeArabic, starsFor, touchStreak, visibleStreak } from '@/game/arabic/progress';
@@ -14,7 +15,7 @@ const sound = (q: Question) => {
   }
   if (q.tiles) {
     const rest = [...q.tiles];
-    for (const c of q.answer) expect(rest.splice(rest.indexOf(c), 1), `${q.answer} ${q.tiles}`).toEqual([c]);
+    for (const c of q.sentence ? q.answer.split(' ') : q.answer) expect(rest.splice(rest.indexOf(c), 1), `${q.answer} ${q.tiles}`).toEqual([c]);
     expect(rest).toHaveLength(2);
     return;
   }
@@ -78,6 +79,35 @@ describe('mots', () => {
   });
 });
 
+describe('phrases', () => {
+  it('36 phrases uniques, toutes enseignées, découpées mot à mot', () => {
+    expect(PHRASES).toHaveLength(36);
+    for (const key of ['id', 'ar', 'tr', 'fr'] as const) expect(new Set(PHRASES.map((p) => p[key])).size).toBe(36);
+    expect(itemsOf(4).slice().sort()).toEqual(PHRASES.map((p) => p.id).sort());
+    for (const p of PHRASES) {
+      expect(p.parts.length).toBeGreaterThan(1);
+      expect(p.parts.every((x) => x.ar && x.fr && !x.ar.includes('؟')), p.id).toBe(true);
+      expect(p.ar.replace('؟', '')).toBe(p.parts.map((x) => x.ar).join(' '));
+      expect(p.ar.endsWith('؟')).toBe(p.fr.endsWith('?'));
+    }
+  });
+  it('questions valides, sans second mot de même sens ; les formules restent entières', () => {
+    const inFormula = new Set(PHRASES.filter((p) => p.whole).flatMap((p) => p.parts.map((x) => x.ar)));
+    for (const p of PHRASES)
+      for (let v = 0; v < 5; v++)
+        for (let s = 0; s < 25; s++) {
+          const q = makeQuestion(p.id, v, [], seeded(`${p.id}${v}${s}`), true);
+          sound(q);
+          if (p.whole) expect(['meaning', 'translate', 'listen']).toContain(q.kind);
+          if (q.kind === 'gap') {
+            const sense = (ar: string) => PHRASES.flatMap((x) => x.parts).find((x) => x.ar === ar)!.fr;
+            expect(new Set(q.choices.map((c) => sense(c.text))).size).toBe(4);
+          }
+          for (const t of q.tiles ?? []) expect(inFormula.has(t), t).toBe(false);
+        }
+  });
+});
+
 describe('quiz', () => {
   it('chaque leçon présente ses lettres avant de les demander', () => {
     for (const lesson of LESSONS) {
@@ -89,7 +119,7 @@ describe('quiz', () => {
           else expect(seen.has(st.question.item)).toBe(true);
         }
         questions(steps).forEach(sound);
-        expect(questions(steps)).toHaveLength(lesson.boss ? 14 : lesson.world === 3 ? 13 : 10);
+        expect(questions(steps)).toHaveLength(lesson.boss ? 14 : lesson.world === 3 ? 13 : lesson.world === 4 ? 12 : 10);
       }
     }
   });

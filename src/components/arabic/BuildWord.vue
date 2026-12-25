@@ -1,11 +1,11 @@
 <template>
   <div class="build">
-    <button type="button" class="slot" :class="done ? (ok ? 'good' : 'bad') : ''" dir="rtl" lang="ar" :disabled="done || !placed.length" :aria-label="written ? `Mot en cours : ${written}. Toucher pour retirer la dernière lettre` : 'Aucune lettre posée'" @click="placed.pop()">
+    <button type="button" class="slot" :class="[done ? (ok ? 'good' : 'bad') : '', { words }]" dir="rtl" lang="ar" :disabled="done || !placed.length" :aria-label="written ? `En cours : ${written}. Toucher pour retirer ${words ? 'le dernier mot' : 'la dernière lettre'}` : words ? 'Aucun mot posé' : 'Aucune lettre posée'" @click="placed.pop()">
       <span v-if="written">{{ written }}</span>
       <span v-else class="ghost">…</span>
       <ion-icon v-if="placed.length && !done" :icon="backspaceOutline" aria-hidden="true" />
     </button>
-    <div class="tiles" dir="rtl">
+    <div class="tiles" :class="{ words }" dir="rtl">
       <button v-for="(t, i) in tiles" :key="i" type="button" lang="ar" :disabled="done || placed.includes(i)" @click="place(i)">{{ t }}</button>
     </div>
   </div>
@@ -17,16 +17,17 @@ import { IonIcon } from '@ionic/vue';
 import { backspaceOutline } from 'ionicons/icons';
 import { playSfx } from '@/services/sfx';
 
-/** Pose les lettres une à une : la police les attache toute seule, comme à l'écrit. */
-const props = defineProps<{ tiles: string[]; answer: string; done: boolean }>();
+/** Pose les lettres une à une (la police les attache toute seule), ou les mots d'une phrase (`words`). */
+const props = defineProps<{ tiles: string[]; answer: string; done: boolean; words?: boolean }>();
 const emit = defineEmits<{ answer: [word: string] }>();
 const placed = ref<number[]>([]);
-const written = computed(() => placed.value.map((i) => props.tiles[i]).join(''));
+const written = computed(() => placed.value.map((i) => props.tiles[i]).join(props.words ? ' ' : ''));
 const ok = computed(() => written.value === props.answer);
 
 function place(i: number) {
   placed.value.push(i);
-  if (written.value.length === props.answer.length) emit('answer', written.value);
+  const full = props.words ? placed.value.length === props.answer.split(' ').length : written.value.length === props.answer.length;
+  if (full) emit('answer', written.value);
   else playSfx('tap');
 }
 </script>
@@ -49,6 +50,11 @@ function place(i: number) {
   color: var(--iman-gold);
   font-size: 58px;
   line-height: 1.5;
+}
+.slot.words {
+  padding: 6px 14px 10px;
+  font-size: 34px;
+  line-height: 1.7;
 }
 .slot.good {
   border: 2px solid var(--iman-emerald);
@@ -81,6 +87,13 @@ function place(i: number) {
   color: inherit;
   font-size: 32px;
   line-height: 1.2;
+}
+.tiles.words button {
+  width: auto;
+  min-width: 60px;
+  height: 58px;
+  padding: 0 14px 4px;
+  font-size: 26px;
 }
 .tiles button:disabled {
   opacity: 0.25;
