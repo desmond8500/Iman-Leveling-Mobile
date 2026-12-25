@@ -1,3 +1,4 @@
+import { pulse } from '@/services/vibrate';
 import { useGameSettingsStore } from '@/stores/gameSettings';
 
 /**
@@ -65,10 +66,5 @@ export function playSfx(name: Sfx, volume?: number) {
 
 /** Vibration courte, seulement si le joueur l'a laissée active. */
 export function buzz(pattern: number | number[]) {
-  if (!useGameSettingsStore().data.vibration) return;
-  try {
-    navigator.vibrate?.(pattern);
-  } catch {
-    /* vibration indisponible */
-  }
+  if (useGameSettingsStore().data.vibration) pulse(pattern);
 }

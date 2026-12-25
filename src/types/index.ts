@@ -132,5 +132,7 @@ export interface SettingsData {
   ramadanStart: string | null;
   /** Interface simplifiée : l'essentiel (prières, invocations, Coran) sans le reste. */
   simpleMode: boolean;
+  /** Vibration des compteurs de récitation. */
+  vibration: boolean;
   server: ServerSettings;
 }

@@ -74,6 +74,21 @@
                 </ion-select-option>
               </ion-select>
             </template>
+            <template v-if="settings.notifications.enabled && settings.location">
+              <p class="value">Prochain rappel : {{ nextReminder }}</p>
+              <template v-if="!exact">
+                <p class="hint">
+                  Ton téléphone peut retarder les rappels de plusieurs minutes. Autorise les « alarmes et rappels » pour les
+                  recevoir à l'heure exacte.
+                </p>
+                <div class="row"><ion-button size="small" @click="onExact">Autoriser l'heure exacte</ion-button></div>
+              </template>
+              <div class="row"><ion-button size="small" fill="outline" @click="onTest">Envoyer un rappel d'essai</ion-button></div>
+              <p class="hint">
+                Rien écran éteint ? Dans les réglages du téléphone, ouvre Applications, Iman Leveling, Batterie, et choisis
+                « Sans restriction ».
+              </p>
+            </template>
             <p v-if="!settings.location" class="hint">
               Détecte d'abord ta position : les rappels de prière en dépendent.
             </p>
@@ -94,6 +109,16 @@
             L'appel du muezzin (son de l'adhan) n'est pas encore inclus : il demande un fichier
             audio que tu dois fournir (voir le README).
           </p>
+        </section>
+
+        <!-- Vibrations -->
+        <section class="card">
+          <h2>Vibrations</h2>
+          <ion-toggle :checked="settings.vibration" @ionChange="onVibration">Compteurs de récitation</ion-toggle>
+          <p class="hint">Chapelet, invocations et noms d'Allah : une vibration à chaque récitation, plus longue à la fin.</p>
+          <div v-if="settings.vibration" class="row">
+            <ion-button size="small" fill="outline" @click="vibrate(VIBRATE.step)">Essayer</ion-button>
+          </div>
         </section>
 
         <!-- Pays -->
@@ -260,7 +285,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import {
   IonButton,
   IonContent,
@@ -284,11 +309,12 @@ import { countryName } from '@/data/countries';
 import { LocationError } from '@/services/geolocation';
 import { useSettingsStore } from '@/stores/settings';
 import { DEFAULT_SERVER_URL } from '@/services/api';
-import { requestNotificationPermission, notificationsSupported } from '@/services/notifications';
-import { ABLUTION_CHOICES, END_CHOICES, WHITE_DAY_REMINDER_HOUR } from '@/utils/notifications';
+import { TEST_DELAY, askExact, exactAllowed, notificationsSupported, requestNotificationPermission, sendTestNotification } from '@/services/notifications';
+import { VIBRATE, vibrate } from '@/services/vibrate';
+import { ABLUTION_CHOICES, END_CHOICES, WHITE_DAY_REMINDER_HOUR, buildSchedule } from '@/utils/notifications';
 import { isThemeSetting } from '@/utils/theme';
 import { versionLabel } from '@/utils/version';
-import { METHODS, METHOD_IDS, isMethodId } from '@/utils/prayerTimes';
+import { METHODS, METHOD_IDS, formatTime, isMethodId } from '@/utils/prayerTimes';
 
 const settings = useSettingsStore();
 
@@ -306,12 +332,57 @@ function onGender(event: CustomEvent) {
 
 // --- Rappels ---
 const canNotify = notificationsSupported();
+/** Heure exacte autorisée ? Relu au retour des réglages du téléphone. */
+const exact = ref(true);
+const now = ref(new Date());
+async function refreshExact() {
+  if (!canNotify || document.visibilityState !== 'visible') return;
+  now.value = new Date();
+  exact.value = await exactAllowed().catch(() => true);
+}
+onMounted(() => {
+  void refreshExact();
+  document.addEventListener('visibilitychange', refreshExact);
+});
+onBeforeUnmount(() => document.removeEventListener('visibilitychange', refreshExact));
+
+const nextReminder = computed(() => {
+  if (!settings.location) return 'aucun';
+  const n = buildSchedule(now.value, settings.location, { method: settings.prayerMethod }, settings.notifications)[0];
+  if (!n) return 'aucun';
+  const day = n.at.toDateString() === now.value.toDateString() ? '' : 'demain ';
+  return `${n.title}, ${day}à ${formatTime(n.at)}`;
+});
+
+async function onExact() {
+  exact.value = await askExact().catch(() => exact.value);
+  // Reprogramme aussitôt avec l'heure exacte (App.vue suit ces réglages).
+  if (exact.value) await settings.setNotifications({ ...settings.notifications });
+}
+
+async function onTest() {
+  try {
+    if (!(await requestNotificationPermission())) return say('Les notifications sont bloquées dans les réglages du téléphone.');
+    await sendTestNotification();
+    say(`Rappel d'essai dans ${TEST_DELAY} secondes : tu peux éteindre l'écran.`);
+  } catch {
+    say("Le rappel d'essai n'a pas pu être programmé.");
+  }
+}
+
+function onVibration(event: CustomEvent) {
+  const on = !!event.detail.checked;
+  if (on === settings.vibration) return;
+  void settings.setVibration(on);
+}
 
 async function onNotifToggle(event: CustomEvent) {
   const enabled = !!event.detail.checked;
   if (enabled === settings.notifications.enabled) return;
   if (enabled && !(await requestNotificationPermission())) {
     say("Autorise les notifications dans les réglages du téléphone pour activer les rappels.");
+    // Le réglage n'a pas changé : on remet l'interrupteur à la main.
+    (event.target as HTMLIonToggleElement).checked = false;
     await settings.setNotifications({ ...settings.notifications, enabled: false });
     return;
   }
@@ -323,6 +394,8 @@ async function onWhiteDaysToggle(event: CustomEvent) {
   if (whiteDays === settings.notifications.whiteDays) return;
   if (whiteDays && !(await requestNotificationPermission())) {
     say('Autorise les notifications dans les réglages du téléphone pour activer ce rappel.');
+    // Le réglage n'a pas changé : on remet l'interrupteur à la main.
+    (event.target as HTMLIonToggleElement).checked = false;
     await settings.setNotifications({ ...settings.notifications, whiteDays: false });
     return;
   }
@@ -456,6 +529,9 @@ const lastSyncLabel = computed(() => {
 </script>
 
 <style scoped>
+.hint + ion-toggle {
+  margin-top: 14px;
+}
 .app-version {
   margin: 24px 0 8px;
   text-align: center;

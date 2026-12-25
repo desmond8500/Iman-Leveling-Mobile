@@ -26,6 +26,7 @@ export const defaultSettings = (): SettingsData => ({
   notifications: defaultNotificationSettings(),
   ramadanStart: null,
   simpleMode: false,
+  vibration: true,
   server: { url: DEFAULT_SERVER_URL, token: null, user: null, lastSync: null },
 });
 
@@ -54,6 +55,7 @@ export function normalizeSettings(stored: unknown): SettingsData {
     notifications: normalizeNotificationSettings(s.notifications),
     ramadanStart: parseStartKey(s.ramadanStart) ? (s.ramadanStart as string) : null,
     simpleMode: s.simpleMode === true,
+    vibration: s.vibration !== false,
     server: {
       url: typeof server.url === 'string' && server.url ? server.url : DEFAULT_SERVER_URL,
       token: typeof server.token === 'string' && server.token ? server.token : null,
@@ -78,6 +80,7 @@ export const useSettingsStore = defineStore('settings', () => {
   const notifications = computed(() => data.value.notifications);
   const ramadanStart = computed(() => data.value.ramadanStart);
   const simpleMode = computed(() => data.value.simpleMode);
+  const vibration = computed(() => data.value.vibration);
   const location = computed(() => data.value.location);
   /** Méthode choisie, ou celle du pays à défaut. */
   const prayerMethod = computed<MethodId>(() =>
@@ -125,6 +128,11 @@ export const useSettingsStore = defineStore('settings', () => {
   async function setRamadanStart(value: string | null) {
     if (value !== null && !parseStartKey(value)) return;
     data.value = { ...data.value, ramadanStart: value };
+    await persist();
+  }
+
+  async function setVibration(value: boolean) {
+    data.value = { ...data.value, vibration: value === true };
     await persist();
   }
 
@@ -289,6 +297,8 @@ export const useSettingsStore = defineStore('settings', () => {
     ramadanStart,
     simpleMode,
     setSimpleMode,
+    vibration,
+    setVibration,
     serverUrl,
     user,
     lastSync,

@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         // Les plugins locaux s'enregistrent avant super.onCreate().
         registerPlugin(WidgetBridgePlugin.class);
+        registerPlugin(VibreurPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

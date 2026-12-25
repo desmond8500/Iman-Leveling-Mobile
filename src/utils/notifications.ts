@@ -53,7 +53,7 @@ export const PRAYER_LABELS: Record<Exclude<PrayerKey, 'sunrise'>, string> = {
 };
 
 /** Jours planifiés à l'avance (Android limite le nombre d'alarmes en attente). */
-export const DAYS_AHEAD = 3;
+export const DAYS_AHEAD = 7;
 
 /**
  * Liste les notifications à programmer à partir de `now` : un rappel d'ablutions (optionnel)
@@ -119,7 +119,7 @@ export const WHITE_DAY_REMINDER_HOUR = 20;
 /** Jours couverts à l'avance : un peu plus d'un mois, pour toujours inclure la prochaine série. */
 export const WHITE_DAYS_AHEAD = 35;
 
-/** Identifiants réservés aux rappels des jours blancs (ceux des prières restent sous 100). */
+/** Identifiants réservés aux rappels des jours blancs (ceux des prières restent sous 200). */
 const WHITE_ID_BASE = 1000;
 
 const WHITE_RANK = ['1er', '2e', '3e'];

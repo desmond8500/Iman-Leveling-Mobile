@@ -1,5 +1,6 @@
 import {
   ABLUTION_CHOICES,
+  DAYS_AHEAD,
   WHITE_DAY_REMINDER_HOUR,
   buildSchedule,
   buildWhiteDaySchedule,
@@ -48,7 +49,7 @@ describe('buildSchedule', () => {
 
   it('couvre plusieurs jours, triés par heure, avec des identifiants uniques', () => {
     const plan = buildSchedule(morning, coords, calc, on);
-    expect(plan).toHaveLength(30);
+    expect(plan).toHaveLength(10 * DAYS_AHEAD);
     const stamps = plan.map((n) => n.at.getTime());
     expect([...stamps].sort((a, b) => a - b)).toEqual(stamps);
     expect(new Set(plan.map((n) => n.id)).size).toBe(plan.length);
@@ -78,7 +79,7 @@ describe('rappel de fin de temps', () => {
   it('identifiants uniques sur plusieurs jours', () => {
     const plan = buildSchedule(morning, coords, calc, { enabled: true, ablutionMinutes: 15, endMinutes: 15, whiteDays: false });
     expect(new Set(plan.map((n) => n.id)).size).toBe(plan.length);
-    expect(plan).toHaveLength(45);
+    expect(plan).toHaveLength(15 * DAYS_AHEAD);
   });
 });
 
