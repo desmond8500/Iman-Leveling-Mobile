@@ -95,11 +95,11 @@ export const lessonById = (id: string) => LESSONS.find((l) => l.id === id);
 export const lessonsOf = (world: number) => LESSONS.filter((l) => l.world === world);
 export const itemsOf = (world: number) => lessonsOf(world).flatMap((l) => l.items);
 
-/** Les cinq mondes ; `open` : déjà jouable dans cette version. */
+/** Les cinq mondes, un par mosaïque ; `open` : déjà jouable dans cette version. */
 export const WORLDS = [
-  { n: 1, title: 'La vallée des lettres', text: 'Les 28 lettres : nom, son, formes', unit: 'lettres', open: true },
-  { n: 2, title: 'L’atelier du scribe', text: 'Orthographe : voyelles, attaches, hamza, chadda', unit: 'règles', open: true },
-  { n: 3, title: 'Le souk des mots', text: 'Maison, famille, nourriture, nombres, prière', unit: 'mots', open: false },
-  { n: 4, title: 'La caravane', text: 'Phrases et petits dialogues', unit: 'phrases', open: false },
-  { n: 5, title: 'La maison de la sagesse', text: 'Grammaire : genre, pluriel, verbes', unit: 'règles', open: false },
+  { n: 1, short: 'Lettres', title: 'La mosaïque des lettres', text: 'Les 28 lettres : nom, son, formes', unit: 'lettres', open: true },
+  { n: 2, short: 'Écriture', title: 'La mosaïque de l’écriture', text: 'Voyelles, attaches, hamza, chadda', unit: 'règles', open: true },
+  { n: 3, short: 'Mots', title: 'La mosaïque des mots', text: 'Famille, maison, nourriture, nombres, prière', unit: 'mots', open: false },
+  { n: 4, short: 'Phrases', title: 'La mosaïque des phrases', text: 'Phrases et petits dialogues', unit: 'phrases', open: false },
+  { n: 5, short: 'Grammaire', title: 'La mosaïque de la grammaire', text: 'Genre, pluriel, verbes', unit: 'règles', open: false },
 ] as const;

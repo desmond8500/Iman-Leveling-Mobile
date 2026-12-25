@@ -7,318 +7,160 @@
       </ion-toolbar>
     </ion-header>
 
-    <ion-content ref="content" class="iman-content" :fullscreen="true">
-      <div class="wrap">
-        <section class="hud" aria-label="Ta progression">
-          <span class="lvl"><small>NIV</small>{{ store.level.level }}</span>
-          <div class="xp">
-            <span class="row"><strong>{{ store.level.into }} / {{ store.level.next }} XP</strong><span>{{ learned }} / {{ total }} {{ world.unit }}</span></span>
-            <span class="bar"><i :style="{ transform: `scaleX(${store.level.into / store.level.next})` }" /></span>
-          </div>
-          <span class="streak" :class="{ on: store.streak }" :aria-label="`Série de ${store.streak} jours`"><ion-icon :icon="flame" aria-hidden="true" />{{ store.streak }}</span>
-        </section>
+    <ion-content class="iman-content" :fullscreen="true">
+      <div class="page">
+        <ZelligeBackground />
+        <div class="wrap">
+          <p class="status">
+            <strong>Niveau {{ store.level.level }}</strong>
+            <span>{{ learned }} {{ world.unit }} sur {{ total }}</span>
+            <strong class="gold">Série {{ store.streak }} j</strong>
+          </p>
 
-        <button type="button" class="daily" :class="{ done: store.dailyDone }" :disabled="!store.known.length" @click="go('jour')">
-          <ion-icon :icon="store.dailyDone ? checkmarkCircle : store.known.length ? flash : lockClosed" aria-hidden="true" />
-          <span>
-            <strong>Quiz du jour</strong>
-            <small>{{ dailyText }}</small>
-          </span>
-          <b v-if="store.known.length && !store.dailyDone">Jouer</b>
-        </button>
+          <nav v-if="playable.length > 1" class="tabs" aria-label="Choisir une mosaïque">
+            <button v-for="w in playable" :key="w.n" type="button" :class="{ on: w.n === shownWorld }" :aria-pressed="w.n === shownWorld" @click="choose(w.n)">
+              <ion-icon v-if="worldDone(store.data, w.n)" :icon="checkmarkCircle" aria-label="Terminée" />{{ w.short }}
+            </button>
+          </nav>
 
-        <nav v-if="open(firstOf(2))" class="tabs" aria-label="Choisir un monde">
-          <button v-for="w in playable" :key="w.n" type="button" :class="{ on: w.n === selected }" :aria-pressed="w.n === selected" @click="choose(w.n)">
-            <ion-icon v-if="worldDone(store.data, w.n)" :icon="checkmarkCircle" aria-label="Terminé" /> Monde {{ w.n }}
-          </button>
-        </nav>
-
-        <section class="land" :style="{ '--g1': theme.ground[0], '--g2': theme.ground[1] }">
-          <WorldBanner :key="selected" :world="selected" class="pano" />
-          <header class="world">
-            <small>Monde {{ selected }}</small>
+          <header class="title">
             <h2>{{ world.title }}</h2>
-            <p>{{ world.text }}</p>
+            <p>{{ done ? 'Mosaïque terminée : rejoue une pièce quand tu veux' : 'Chaque leçon pose une pièce' }}</p>
           </header>
 
-          <div ref="track" class="track">
-            <svg class="scene" aria-hidden="true">
-              <path :d="road" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="34" stroke-linecap="round" />
-              <path :d="road" fill="none" :stroke="theme.road" stroke-opacity=".55" stroke-width="26" stroke-linecap="round" />
-              <path :d="road" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-dasharray="2 14" stroke-linecap="round" />
-              <WorldMotif v-for="(m, i) in decor" :key="i" :kind="m.kind" :transform="`translate(${m.x} ${m.y}) scale(${m.s})`" />
-            </svg>
-            <ol class="path">
-              <li v-for="(l, i) in lessons" :key="l.id" :ref="(el) => (rows[i] = el as HTMLElement)" :style="{ '--x': OFFSETS[i % OFFSETS.length] }">
-                <button
-                  type="button"
-                  class="node"
-                  :class="{ done: stars(l.id), current: l.id === store.current?.id, locked: !open(l.id), boss: l.boss }"
-                  :disabled="!open(l.id)"
-                  :aria-label="`${l.title}${stars(l.id) ? `, ${stars(l.id)} étoiles sur 3` : open(l.id) ? ', à jouer' : ', verrouillé'}`"
-                  @click="go(l.id)"
-                >
-                  <ion-icon v-if="!open(l.id)" :icon="lockClosed" aria-hidden="true" />
-                  <ion-icon v-else-if="l.boss" :icon="trophy" aria-hidden="true" />
-                  <span v-else lang="ar" :class="{ rule: l.world > 1 }">{{ glyph(l) }}</span>
-                </button>
-                <CharacterSprite v-if="l.id === store.current?.id" :id="avatar.id" class="hero" :px="2.6" :facing="i % 4 < 2 ? -1 : 1" />
-                <span class="cap">
-                  <span v-if="stars(l.id)" class="stars" aria-hidden="true"><i v-for="n in 3" :key="n" :class="{ on: n <= stars(l.id) }">★</i></span>
-                  <strong>{{ l.title }}</strong>
-                  <small v-if="l.boss">{{ stars(l.id) || !open(l.id) ? 'Défi sur tout le monde' : 'Tu connais déjà ? Tente le défi' }}</small>
-                  <small v-else-if="l.world === 1" lang="ar" dir="rtl">{{ l.items.map((id) => cardOf(id)?.glyph).join(' ') }}</small>
-                </span>
-              </li>
-            </ol>
-          </div>
-        </section>
+          <WorldMosaic :world="shownWorld" interactive :selected="piece.id" @select="select" />
 
-        <h2 v-if="upcoming.length" class="next">La suite du voyage</h2>
-        <ul class="worlds">
-          <li v-for="w in upcoming" :key="w.n">
-            <WorldBanner :world="w.n" />
-            <span class="wtext"><strong>{{ w.n }}. {{ w.title }}</strong><small>{{ w.text }}</small></span>
-            <em>{{ w.open ? `Après le monde ${w.n - 1}` : 'Bientôt' }}</em>
-          </li>
-        </ul>
-        <p class="note">Les XP d’arabe sont séparés de tes Hasanat.</p>
+          <section class="next" :class="{ locked: !unlocked }" aria-live="polite">
+            <div>
+              <span class="kicker">{{ kicker }}</span>
+              <strong>{{ piece.title }}</strong>
+              <span v-if="piece.boss">70 % de réussite valident toute la mosaïque</span>
+              <span v-else-if="piece.world === 1" class="ar" lang="ar" dir="rtl">{{ glyphs }}</span>
+              <span v-else>{{ names }}</span>
+            </div>
+            <button v-if="unlocked" type="button" class="cta" @click="go(piece.id)">{{ stars || done ? 'Rejouer' : piece.boss ? 'Tenter' : 'Jouer' }}</button>
+            <ion-icon v-else :icon="lockClosedOutline" aria-label="Verrouillée" />
+          </section>
+
+          <button type="button" class="daily" :disabled="!store.known.length" @click="go('jour')">
+            <strong>Quiz du jour</strong>
+            <span>{{ dailyText }}</span>
+            <ion-icon :icon="store.dailyDone ? checkmarkCircle : store.known.length ? chevronForward : lockClosedOutline" aria-hidden="true" />
+          </button>
+
+          <template v-if="upcoming.length">
+            <h2 class="sub">Les prochaines mosaïques</h2>
+            <ul class="worlds">
+              <li v-for="w in upcoming" :key="w.n">
+                <svg viewBox="0 0 48 48" aria-hidden="true"><polygon :points="starPoints(24, 24, 22, tipsOf(w.n))" /><polygon :points="starPoints(24, 24, 11, tipsOf(w.n))" /></svg>
+                <span><strong>{{ w.title }}</strong><small>{{ w.text }}</small></span>
+                <em>{{ w.open ? 'À débloquer' : 'Bientôt' }}</em>
+              </li>
+            </ul>
+          </template>
+          <p class="note">Encore {{ store.level.next - store.level.into }} XP avant le niveau {{ store.level.level + 1 }}. Les XP d’arabe sont séparés de tes Hasanat.</p>
+        </div>
       </div>
     </ion-content>
   </ion-page>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonPage, IonTitle, IonToolbar, onIonViewWillEnter } from '@ionic/vue';
-import { checkmarkCircle, flame, flash, lockClosed, trophy } from 'ionicons/icons';
-import WorldBanner from '@/components/arabic/WorldBanner.vue';
-import WorldMotif from '@/components/arabic/WorldMotif.vue';
-import { themeOf } from '@/components/arabic/worlds';
-import CharacterSprite from '@/components/CharacterSprite.vue';
-import { itemsOf, lessonsOf, WORLDS, type ArabicLesson } from '@/data/arabic';
+import { checkmarkCircle, chevronForward, lockClosedOutline } from 'ionicons/icons';
+import { starPoints, tipsOf } from '@/components/arabic/star';
+import WorldMosaic from '@/components/arabic/WorldMosaic.vue';
+import ZelligeBackground from '@/components/arabic/ZelligeBackground.vue';
+import { itemsOf, lessonsOf, WORLDS } from '@/data/arabic';
 import { isUnlocked, worldDone, worldUnlocked } from '@/game/arabic/progress';
 import { cardOf, DAILY_SIZE } from '@/game/arabic/quiz';
 import { playSfx } from '@/services/sfx';
 import { useArabicStore } from '@/stores/arabic';
-import { useAvatarStore } from '@/stores/avatar';
 
-/** Décalage de chaque étape : dessine le chemin sinueux. */
-const OFFSETS = [0, 1, 0, -1];
 const store = useArabicStore();
-const avatar = useAvatarStore();
 const router = useRouter();
 
-/** Monde choisi à la main ; sinon celui de la leçon en cours. */
-const chosen = ref<number | null>(null);
+/** Monde et pièce choisis à la main ; sinon ceux de la leçon en cours. */
+const chosenWorld = ref<number | null>(null);
+const chosenPiece = ref<string | null>(null);
 const playable = computed(() => WORLDS.filter((w) => worldUnlocked(store.data, w.n)));
 const upcoming = computed(() => WORLDS.filter((w) => !worldUnlocked(store.data, w.n)));
-const selected = computed(() => chosen.value ?? store.current?.world ?? playable.value.length);
-const world = computed(() => WORLDS[selected.value - 1]);
-const lessons = computed(() => lessonsOf(selected.value));
-const total = computed(() => itemsOf(selected.value).length);
-const learned = computed(() => itemsOf(selected.value).filter((id) => store.known.includes(id)).length);
-const theme = computed(() => themeOf(selected.value));
-const firstOf = (n: number) => lessonsOf(n)[0].id;
-const glyph = (l: ArabicLesson) => cardOf(l.items[l.world === 1 ? 1 : 0])?.glyph;
+const shownWorld = computed(() => chosenWorld.value ?? store.current?.world ?? playable.value.length);
+const world = computed(() => WORLDS[shownWorld.value - 1]);
+const lessons = computed(() => lessonsOf(shownWorld.value));
+const done = computed(() => worldDone(store.data, shownWorld.value));
+const total = computed(() => itemsOf(shownWorld.value).length);
+const learned = computed(() => itemsOf(shownWorld.value).filter((id) => store.known.includes(id)).length);
+
+const piece = computed(() => lessons.value.find((l) => l.id === (chosenPiece.value ?? store.current?.id)) ?? lessons.value[0]);
+const stars = computed(() => store.data.stars[piece.value.id] ?? 0);
+const unlocked = computed(() => isUnlocked(store.data, piece.value.id));
+const glyphs = computed(() => piece.value.items.map((id) => cardOf(id)?.glyph).join('  '));
+const names = computed(() => piece.value.items.map((id) => cardOf(id)?.name).join(', '));
+const kicker = computed(() => {
+  if (stars.value) return `Pièce posée · ${stars.value} ${stars.value > 1 ? 'étoiles' : 'étoile'} sur 3`;
+  if (done.value) return 'Pièce posée grâce au défi';
+  if (!unlocked.value) return 'Pose d’abord la pièce précédente';
+  if (piece.value.id === store.current?.id) return 'Pièce suivante';
+  return piece.value.boss ? 'Tu connais déjà ?' : 'À jouer';
+});
+const dailyText = computed(() => {
+  if (!store.known.length) return 'Après ta première pièce';
+  return store.dailyDone ? `Fait : ${store.data.daily?.score} sur ${DAILY_SIZE}` : `${DAILY_SIZE} questions`;
+});
+
 function choose(n: number) {
   playSfx('tap');
-  chosen.value = n;
+  chosenWorld.value = n;
+  chosenPiece.value = null;
 }
-
-// La route et le décor suivent la position réelle des étapes (largeur d'écran, taille du texte).
-const NODE_Y = 36;
-const track = ref<HTMLElement>();
-const rows: HTMLElement[] = [];
-const points = ref<Array<{ x: number; y: number }>>([]);
-const width = ref(0);
-function measure() {
-  const w = track.value?.clientWidth ?? 0;
-  if (!w) return;
-  width.value = w;
-  const step = Math.min(window.innerWidth * 0.2, 96);
-  points.value = rows.slice(0, lessons.value.length).filter(Boolean).map((el, i) => ({ x: w / 2 + OFFSETS[i % OFFSETS.length] * step, y: el.offsetTop + NODE_Y }));
+function select(id: string) {
+  playSfx('tap');
+  chosenPiece.value = id;
 }
-const road = computed(() => {
-  const [first, ...rest] = points.value;
-  if (!first) return '';
-  let prev = first;
-  return `M${width.value / 2} -30L${first.x} ${first.y}${rest
-    .map((p) => {
-      const mid = (prev.y + p.y) / 2;
-      const d = `C${prev.x} ${mid} ${p.x} ${mid} ${p.x} ${p.y}`;
-      prev = p;
-      return d;
-    })
-    .join('')}`;
-});
-/** Un grand objet en face de chaque virage, un petit au bord des étapes centrales. */
-const decor = computed(() =>
-  points.value.map((p, i) => {
-    const side = OFFSETS[i % OFFSETS.length];
-    const w = width.value;
-    return side
-      ? { kind: theme.value.motifs[0], x: side > 0 ? w * 0.17 : w * 0.83, y: p.y + 46, s: 1.15 }
-      : { kind: theme.value.motifs[1], x: i % 4 ? w * 0.86 : w * 0.13, y: p.y + 74, s: 0.85 };
-  }),
-);
-let observer: ResizeObserver | undefined;
-onMounted(() => {
-  refresh();
-  if (typeof ResizeObserver === 'undefined' || !track.value) return;
-  observer = new ResizeObserver(refresh);
-  observer.observe(track.value);
-});
-// Changement de monde : on repart du haut, là où commence le nouveau chemin.
-const content = ref<InstanceType<typeof IonContent>>();
-let shown = 0;
-function showWorldStart() {
-  if (shown && shown !== selected.value) void content.value?.$el?.scrollToTop?.(300);
-  shown = selected.value;
-}
-// Page cachée pendant une partie : largeur nulle, puis de nouveau mesurée quand elle réapparaît.
-function refresh() {
-  if (!track.value?.clientWidth) return;
-  measure();
-  showWorldStart();
-}
-watch(selected, () => void nextTick(refresh));
-// Un monde gagné : on montre le suivant, même si un autre avait été choisi à la main.
-watch(() => store.current?.world, () => (chosen.value = null));
-onBeforeUnmount(() => observer?.disconnect());
-
-const stars = (id: string) => store.data.stars[id] ?? 0;
-const open = (id: string) => isUnlocked(store.data, id);
-const dailyText = computed(() => {
-  if (!store.known.length) return 'Termine la première leçon pour l’ouvrir';
-  if (store.dailyDone) return `Fait : ${store.data.daily?.score} / ${DAILY_SIZE}. Tu peux t’entraîner encore`;
-  return `${DAILY_SIZE} questions pour garder ta série`;
-});
-
 function go(id: string) {
   playSfx('select');
   void router.push(`/arabe/${id}`);
 }
 
-onIonViewWillEnter(() => {
-  chosen.value = null;
-  void store.load();
-  if (!avatar.loaded) void avatar.load();
-});
+// Une pièce posée : on revient à la leçon suivante, même si une autre avait été choisie à la main.
+watch(
+  () => store.current?.id,
+  () => {
+    chosenWorld.value = null;
+    chosenPiece.value = null;
+  },
+);
+onIonViewWillEnter(() => void store.load());
 </script>
 
 <style scoped>
+.page {
+  position: relative;
+  min-height: 100%;
+}
 .wrap {
+  position: relative;
   max-width: 560px;
   padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
-.hud {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  border-radius: 18px;
-  background: var(--iman-card);
-}
-.lvl {
-  flex: none;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  width: 50px;
-  height: 50px;
-  border-radius: 14px;
-  background: var(--iman-gold);
-  color: #06100e;
-  font-size: 20px;
-  font-weight: 800;
-  line-height: 1;
-}
-.lvl small {
-  font-size: 9px;
-}
-.xp {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-.row {
+.status {
   display: flex;
   justify-content: space-between;
-  font-size: 13px;
-}
-.row span,
-.note {
-  color: var(--iman-text-soft);
-}
-.bar {
-  height: 10px;
-  border-radius: 5px;
-  background: rgba(0, 0, 0, 0.35);
-  overflow: hidden;
-}
-.bar i {
-  display: block;
-  height: 100%;
-  border-radius: 5px;
-  background: var(--iman-emerald);
-  transform-origin: left;
-  transition: transform 0.5s ease-out;
-}
-.streak {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  font-weight: 800;
-  color: var(--iman-text-soft);
-}
-.streak.on {
-  color: #ff9d3c;
-}
-.streak ion-icon {
-  font-size: 22px;
-}
-.daily {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px;
-  border-radius: 18px;
-  background: var(--iman-gold);
-  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35);
-  color: #06100e;
+  margin: 0;
   font-size: 15px;
-  text-align: left;
 }
-.daily:active:not(:disabled) {
-  transform: translateY(3px);
+.status span {
+  color: var(--iman-text-soft);
 }
-.daily.done,
-.daily:disabled {
-  background: var(--iman-card-done);
-  box-shadow: none;
-  color: inherit;
-}
-.daily > ion-icon {
-  flex: none;
-  font-size: 28px;
-}
-.daily span {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-.daily b {
-  padding: 7px 14px;
-  border-radius: 999px;
-  background: #06100e;
-  color: #fff;
-  font-size: 13px;
+.gold,
+.kicker {
+  color: var(--iman-gold);
 }
 .tabs {
   display: flex;
@@ -331,210 +173,154 @@ onIonViewWillEnter(() => {
   align-items: center;
   justify-content: center;
   gap: 6px;
+  border: 1px solid transparent;
   border-radius: 14px;
   background: var(--iman-card);
   color: var(--iman-text-soft);
   font-size: 15px;
-  font-weight: 700;
 }
 .tabs button.on {
-  background: var(--iman-emerald);
-  color: #06100e;
-}
-.land {
-  position: relative;
-  margin: 4px -16px 0;
-  background: linear-gradient(var(--g1), var(--g2));
+  border-color: var(--iman-gold);
   color: #fff;
-  overflow: hidden;
-}
-@media (min-width: 600px) {
-  .land {
-    margin: 4px 0 0;
-    border-radius: 24px;
-  }
-}
-.pano {
-  display: block;
-  width: 100%;
-  height: 180px;
-}
-.world {
-  position: absolute;
-  top: 14px;
-  left: 16px;
-  padding: 8px 14px 10px;
-  border-radius: 14px;
-  background: rgba(6, 16, 24, 0.62);
-}
-.track {
-  position: relative;
-  padding: 14px 0 28px;
-}
-.scene {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.world small {
-  color: #f2c94c;
   font-weight: 700;
 }
-.world h2 {
+.tabs ion-icon {
+  color: var(--iman-emerald);
+  font-size: 18px;
+}
+.title {
+  text-align: center;
+}
+.title h2 {
   margin: 0;
-  font-size: 19px;
-}
-.world p {
-  margin: 0;
-  font-size: 13px;
-}
-.path {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 26px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.path li {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  transform: translateX(calc(var(--x) * min(20vw, 96px)));
-}
-.node {
-  width: 78px;
-  height: 72px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--iman-card-done);
-  box-shadow: 0 7px 0 rgba(0, 0, 0, 0.45), inset 0 3px 0 rgba(255, 255, 255, 0.14);
-  color: #fff;
-  font-size: 34px;
+  font-size: 22px;
   font-weight: 700;
 }
-.node span {
-  line-height: 1;
-}
-/* Un signe seul est petit : on l'agrandit. */
-.node .rule {
-  font-size: 40px;
-  line-height: 1.3;
-}
-.node.done {
-  background: var(--iman-emerald);
-  color: #06100e;
-}
-.node.current {
-  background: var(--iman-gold);
-  color: #06100e;
-  outline: 3px solid var(--iman-gold);
-  outline-offset: 6px;
-  animation: pulse 1.8s ease-in-out infinite;
-}
-.node.locked {
-  color: var(--iman-text-soft);
-  font-size: 24px;
-}
-.node.boss {
-  width: 94px;
-  height: 88px;
-  border-radius: 28px;
-}
-.node:active:not(:disabled) {
-  transform: translateY(4px);
-}
-.hero {
-  position: absolute;
-  top: -8px;
-  left: calc(50% + 58px);
-  pointer-events: none;
-}
-.cap {
-  padding: 4px 12px 5px;
-  border-radius: 14px;
-  background: rgba(6, 16, 24, 0.66);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+.title p {
+  margin: 4px 0 0;
   font-size: 14px;
-}
-.cap small {
-  font-size: 15px;
-  color: #d5e2de;
-}
-.stars i {
-  font-style: normal;
-  font-size: 17px;
-  color: rgba(255, 255, 255, 0.2);
-}
-.stars i.on {
-  color: var(--iman-gold);
+  color: var(--iman-text-soft);
 }
 .next {
-  margin: 6px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 78px;
+  padding: 14px;
+  border: 1px solid var(--iman-gold);
+  border-radius: 18px;
+  background: var(--iman-card);
+}
+.next.locked {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+.next > div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13px;
+  color: var(--iman-text-soft);
+}
+.next .kicker {
+  color: var(--iman-gold);
+}
+.next strong {
+  font-size: 18px;
+  color: #fff;
+}
+.next .ar {
+  align-self: flex-start;
+  font-size: 20px;
+  color: #fff;
+  white-space: pre;
+}
+.next > ion-icon {
+  font-size: 24px;
+  color: var(--iman-text-soft);
+}
+.cta {
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 14px;
+  background: var(--iman-gold);
+  color: #06100e;
   font-size: 16px;
+  font-weight: 700;
+}
+.daily {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 0 14px;
+  border-radius: 18px;
+  background: var(--iman-card);
+  color: inherit;
+  font-size: 14px;
+  text-align: left;
+}
+.daily strong {
+  flex: 1;
+  font-size: 16px;
+}
+.daily span {
+  color: var(--iman-text-soft);
+}
+.daily ion-icon {
+  font-size: 20px;
+  color: var(--iman-gold);
+}
+.sub {
+  margin: 8px 0 0;
+  font-size: 18px;
+  font-weight: 500;
 }
 .worlds {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .worlds li {
-  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
   border-radius: 16px;
   background: var(--iman-card);
-  overflow: hidden;
 }
 .worlds svg {
-  display: block;
-  width: 100%;
-  height: 140px;
-  filter: saturate(0.75) brightness(0.85);
+  flex: none;
+  width: 44px;
+  height: 44px;
 }
-.wtext {
+.worlds polygon {
+  fill: none;
+  stroke: var(--iman-gold);
+  stroke-opacity: 0.7;
+  stroke-width: 1.5;
+}
+.worlds span {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  padding: 10px 14px 12px;
-  font-size: 14px;
+  gap: 2px;
+  font-size: 15px;
 }
+.worlds small,
 .worlds em {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: rgba(6, 16, 24, 0.7);
-  color: #fff;
-  font-size: 12px;
+  font-size: 13px;
   font-style: normal;
-}
-.worlds small {
-  font-size: 12px;
   color: var(--iman-text-soft);
 }
 .note {
   margin: 0;
-  font-size: 12px;
+  font-size: 13px;
   text-align: center;
-}
-@keyframes pulse {
-  50% {
-    outline-offset: 10px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .node.current {
-    animation: none;
-  }
+  color: var(--iman-text-soft);
 }
 </style>

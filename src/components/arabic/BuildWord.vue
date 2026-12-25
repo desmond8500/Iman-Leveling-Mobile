@@ -43,18 +43,18 @@ function place(i: number) {
   position: relative;
   width: 100%;
   min-height: 118px;
-  border: 3px dashed rgba(255, 255, 255, 0.28);
-  border-radius: 24px;
+  border: 2px dashed rgba(242, 201, 76, 0.45);
+  border-radius: 22px;
   background: var(--iman-card);
-  color: inherit;
+  color: var(--iman-gold);
   font-size: 58px;
   line-height: 1.5;
 }
 .slot.good {
-  border: 3px solid #3ddc84;
+  border: 2px solid var(--iman-emerald);
 }
 .slot.bad {
-  border: 3px solid #ff8a7a;
+  border: 2px solid #ff8a7a;
 }
 .ghost {
   opacity: 0.3;
@@ -78,16 +78,14 @@ function place(i: number) {
   border: 2px solid rgba(255, 255, 255, 0.14);
   border-radius: 16px;
   background: var(--iman-card-done);
-  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.4);
   color: inherit;
   font-size: 32px;
   line-height: 1.2;
 }
 .tiles button:disabled {
   opacity: 0.25;
-  box-shadow: none;
 }
 .tiles button:active:not(:disabled) {
-  transform: translateY(4px);
+  transform: scale(0.95);
 }
 </style>
