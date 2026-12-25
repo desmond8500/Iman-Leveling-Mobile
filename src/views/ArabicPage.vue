@@ -35,7 +35,7 @@
               <strong>{{ piece.title }}</strong>
               <span v-if="piece.boss">70 % de réussite valident toute la mosaïque</span>
               <span v-else-if="piece.world === 1" class="ar" lang="ar" dir="rtl">{{ glyphs }}</span>
-              <span v-else-if="piece.world === 2">{{ names }}</span>
+              <span v-else-if="piece.world === 2 || piece.world === 5">{{ names }}</span>
               <span v-else>{{ piece.items.length }} {{ world.unit }} à découvrir</span>
             </div>
             <button v-if="unlocked" type="button" class="cta" @click="go(piece.id)">{{ stars || done ? 'Rejouer' : piece.boss ? 'Tenter' : 'Jouer' }}</button>

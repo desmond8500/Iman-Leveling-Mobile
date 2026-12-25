@@ -1,4 +1,5 @@
 import { itemsOf, LESSONS, LETTERS, letterById, letterForms } from '@/data/arabic';
+import { GRAMMAR } from '@/data/arabicGrammar';
 import { PHRASES } from '@/data/arabicPhrases';
 import { VOCAB } from '@/data/arabicWords';
 import { bare, RULES, SPELLING_WORDS } from '@/data/arabicSpelling';
@@ -105,6 +106,28 @@ describe('phrases', () => {
           }
           for (const t of q.tiles ?? []) expect(inFormula.has(t), t).toBe(false);
         }
+  });
+});
+
+describe('grammaire', () => {
+  it('chaque règle est enseignée une fois et ses formes sont distinctes', () => {
+    expect(itemsOf(5).slice().sort()).toEqual(GRAMMAR.map((r) => r.id).sort());
+    for (const r of GRAMMAR) {
+      expect(r.cells.length + (r.gaps?.length ?? 0) + (r.readings?.length ?? 0), r.id).toBeGreaterThan(2);
+      for (const { row, col } of r.cells) {
+        expect(row[col], r.id).toBeTruthy();
+        for (const key of ['ar', 'tr', 'fr'] as const) expect(new Set(row.map((x) => x[key])).size, `${r.id} ${key}`).toBe(4);
+      }
+      for (const g of r.gaps ?? []) expect(g.prompt.split('……')).toHaveLength(2);
+    }
+  });
+  it('toutes les questions sont valides, et une leçon ne se répète pas', () => {
+    for (const r of GRAMMAR) for (let v = 0; v < 4; v++) for (let s = 0; s < 25; s++) sound(makeQuestion(r.id, v, [], seeded(`${r.id}${v}${s}`)));
+    for (const l of LESSONS.filter((x) => x.world === 5))
+      for (let s = 0; s < 40; s++) {
+        const keys = questions(buildLesson(l, seeded(`${l.id}${s}`))).map((q) => `${q.kind}/${q.prompt}/${q.answer}`);
+        expect(new Set(keys).size, l.id).toBe(keys.length);
+      }
   });
 });
 

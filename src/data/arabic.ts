@@ -109,6 +109,13 @@ export const LESSONS: readonly ArabicLesson[] = [
   { id: 'p5', world: 4, title: 'Décrire et compter', items: themePhrases('compter'), glyph: 'خمسة' },
   { id: 'p6', world: 4, title: 'À la mosquée', items: themePhrases('mosquee'), glyph: 'مسجد' },
   { id: 'boss4', world: 4, title: 'Le défi du voyageur', items: [], boss: true },
+  { id: 'g1', world: 5, title: 'Masculin et féminin', items: ['g-feminin', 'g-accord', 'g-ceci'], glyph: 'ـة' },
+  { id: 'g2', world: 5, title: 'Le et un', items: ['g-le', 'g-un', 'g-solaire'], glyph: 'الـ' },
+  { id: 'g3', world: 5, title: 'Mon, ton, son', items: ['g-mon', 'g-ton', 'g-son-lui', 'g-son-elle'], glyph: 'ـي' },
+  { id: 'g4', world: 5, title: 'Moi, toi, lui', items: ['g-moi', 'g-toi', 'g-lui'], glyph: 'أنا' },
+  { id: 'g5', world: 5, title: 'Le verbe au présent', items: ['g-je', 'g-tu', 'g-il', 'g-nous'], glyph: 'أكتب' },
+  { id: 'g6', world: 5, title: 'Un, deux, plusieurs', items: ['g-deux', 'g-pluriel-m', 'g-pluriel-f', 'g-pluriel-brise'], glyph: 'كتب' },
+  { id: 'boss5', world: 5, title: 'Le défi du savant', items: [], boss: true },
 ];
 
 export const lessonById = (id: string) => LESSONS.find((l) => l.id === id);
@@ -121,5 +128,5 @@ export const WORLDS = [
   { n: 2, short: 'Écriture', title: 'La mosaïque de l’écriture', text: 'Voyelles, attaches, hamza, chadda', unit: 'règles', open: true },
   { n: 3, short: 'Mots', title: 'La mosaïque des mots', text: 'Politesse, famille, maison, nourriture, nombres, couleurs, prière', unit: 'mots', open: true },
   { n: 4, short: 'Phrases', title: 'La mosaïque des phrases', text: 'Saluer, présenter sa famille, demander, compter, prier', unit: 'phrases', open: true },
-  { n: 5, short: 'Grammaire', title: 'La mosaïque de la grammaire', text: 'Genre, pluriel, verbes', unit: 'règles', open: false },
+  { n: 5, short: 'Grammaire', title: 'La mosaïque de la grammaire', text: 'Féminin, articles, possessifs, pronoms, présent, pluriels', unit: 'règles', open: true },
 ] as const;

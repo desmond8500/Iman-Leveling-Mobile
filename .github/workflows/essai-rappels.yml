@@ -15,7 +15,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [30, 34, 36]
+        # En dessous, le moteur web des émulateurs est trop ancien pour Ionic 8.
+        api: [33, 34, 36]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

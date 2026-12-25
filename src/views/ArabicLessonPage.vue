@@ -40,7 +40,7 @@
                 {{ card.glyph }}
                 <ion-icon v-if="voice" :icon="volumeHigh" aria-label="Écouter" />
               </button>
-              <button v-else type="button" class="big" :class="{ small: card.glyph.length > 2 && !card.forms, tiny: bareLength(card.glyph) > 5 }" lang="ar" dir="rtl" :aria-label="voice ? `Écouter : ${card.name}` : card.name" @click="say(card.say)">
+              <button v-else type="button" class="big" :class="{ small: bareLength(card.glyph) > 2, tiny: bareLength(card.glyph) > 5 }" lang="ar" dir="rtl" :aria-label="voice ? `Écouter : ${card.name}` : card.name" @click="say(card.say)">
                 <svg viewBox="0 0 200 200" aria-hidden="true"><polygon :points="starPoints(100, 100, 97, tips)" /></svg>
                 <span>{{ card.glyph }}</span>
                 <ion-icon v-if="voice" :icon="volumeHigh" aria-hidden="true" />
@@ -85,7 +85,7 @@
               </p>
               <MatchPairs v-if="question.pairs" :pairs="question.pairs" :order="question.order ?? []" @answer="pick" @say="say" />
               <BuildWord v-else-if="question.tiles" :tiles="question.tiles" :answer="question.answer" :done="!!picked" :words="question.sentence" @answer="pick" />
-              <div v-else class="choices" :class="{ tiles: asStars, rows: question.sentence && question.kind !== 'gap' }">
+              <div v-else class="choices" :class="{ tiles: asStars, rows: question.sentence && !['gap', 'complete'].includes(question.kind) }">
                 <button
                   v-for="c in question.choices"
                   :key="c.id"
@@ -453,7 +453,8 @@ h1 {
   flex-direction: column;
   align-items: center;
   min-width: 82px;
-  padding: 6px 0 8px;
+  box-sizing: border-box;
+  padding: 6px 10px 8px;
   border-radius: 14px;
   background: var(--iman-card);
 }

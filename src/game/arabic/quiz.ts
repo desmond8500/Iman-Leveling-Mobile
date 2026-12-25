@@ -1,4 +1,5 @@
 import { itemsOf, LESSONS, LETTERS, letterById, letterForms, type ArabicLesson, type ArabicLetter } from '@/data/arabic';
+import { grammarById, type Drill, type Form, type GrammarRule } from '@/data/arabicGrammar';
 import { PHRASES, phraseById, type Phrase, type PhrasePart } from '@/data/arabicPhrases';
 import { VOCAB, wordById, type Picture, type VocabWord } from '@/data/arabicWords';
 import { bare, CONSONANTS, ruleById, SPELLING_WORDS, type RuleKind, type SpellingRule, type Word } from '@/data/arabicSpelling';
@@ -33,6 +34,9 @@ export type WordKind = 'meaning' | 'translate' | 'picture' | 'listen' | 'pairs';
 /** Une phrase : son sens, sa traduction, ses mots à remettre en ordre, un mot à retrouver, son écoute. */
 export type PhraseKind = 'meaning' | 'translate' | 'order' | 'gap' | 'listen';
 
+/** Une règle de grammaire : du français vers l'arabe, l'inverse, une phrase à trou, une lecture. */
+export type GrammarKind = 'toFrench' | 'toArabic' | 'complete' | 'reading';
+
 export interface Pair {
   id: string;
   ar: string;
@@ -47,7 +51,7 @@ export interface Choice {
 }
 
 export interface Question {
-  kind: LetterKind | RuleKind | WordKind | PhraseKind;
+  kind: LetterKind | RuleKind | WordKind | PhraseKind | GrammarKind;
   /** Lettre ou règle travaillée. */
   item: string;
   /** Rang du type de question, pour en refaire une semblable après une erreur. */
@@ -102,6 +106,8 @@ export function cardOf(id: string): Card | undefined {
   if (w) return { kicker: 'Nouveau mot', glyph: w.ar, name: w.fr, text: w.tr, say: w.ar, picture: w.picture };
   const p = phraseById(id);
   if (p) return { kicker: 'Nouvelle phrase', glyph: p.ar, name: p.fr, text: p.tr, tip: p.tip, say: p.ar, parts: p.parts };
+  const g = grammarById(id);
+  if (g) return { kicker: 'Nouvelle règle', glyph: g.glyph, name: g.name, text: g.text, tip: g.tip, say: g.examples[g.examples.length - 1].ar, forms: g.examples.map((x) => ({ label: x.fr, text: x.ar })) };
   const r = ruleById(id);
   return r && { kicker: 'Nouvelle règle', glyph: r.glyph, name: r.name, text: r.text, tip: r.tip, say: r.words[0].ar, word: r.words[0] };
 }
@@ -252,6 +258,29 @@ function phraseQuestion(p: Phrase, variant: number, rng: () => number, voice: bo
   }
 }
 
+function grammarQuestion(g: GrammarRule, variant: number, rng: () => number): Question {
+  const base = { variant, item: g.id, sentence: true };
+  const fix = (x: Form) => ({ say: x.ar, correction: { ar: x.ar, text: `${x.tr} · ${x.fr}` } });
+  // Toutes les questions possibles sur la règle ; `variant` alterne les genres, le hasard choisit le mot.
+  const drills: Array<() => Question>[] = [
+    g.cells.map(({ row, col }) => (): Question => ({
+      ...base, ...fix(row[col]), kind: 'toFrench', title: 'Que veut dire ce mot ?', prompt: row[col].ar, promptArabic: true, hint: row[col].tr,
+      choices: shuffle(row, rng).map((x) => ({ ...asChoice(x.fr) })), choicesArabic: false, answer: row[col].fr, spoiler: false,
+    })),
+    g.cells.map(({ row, col }) => (): Question => ({
+      ...base, ...fix(row[col]), kind: 'toArabic', title: 'Comment dit-on ?', prompt: row[col].fr, promptArabic: false,
+      choices: shuffle(row, rng).map((x) => ({ ...asChoice(x.ar), label: x.tr })), choicesArabic: true, answer: row[col].ar, spoiler: true,
+    })),
+    ...([['complete', g.gaps], ['reading', g.readings]] as const).map(([kind, list]) =>
+      (list ?? []).map((d: Drill) => (): Question => ({
+        ...base, ...fix(d.full), kind, title: kind === 'complete' ? 'Complète la phrase' : 'Comment ça se lit ?', prompt: d.prompt, promptArabic: true, hint: d.hint,
+        choices: shuffle([d.good, ...d.bad], rng).map(asChoice), choicesArabic: kind === 'complete', answer: d.good, spoiler: true,
+      })),
+    ),
+  ].filter((list) => list.length);
+  return pickOne(drills[variant % drills.length], rng)();
+}
+
 /** Variante réservée aux paires à relier. */
 export const PAIRS = 100;
 
@@ -261,6 +290,8 @@ export function makeQuestion(id: string, variant: number, known: readonly string
   if (word) return wordQuestion(word, variant, known, rng, voice);
   const phrase = phraseById(id);
   if (phrase) return phraseQuestion(phrase, variant, rng, voice);
+  const grammar = grammarById(id);
+  if (grammar) return grammarQuestion(grammar, variant, rng);
   const letter = letterById(id);
   if (letter) return letterQuestion(letter, variant, known, rng);
   const rule = ruleById(id);
