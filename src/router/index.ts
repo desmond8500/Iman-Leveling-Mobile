@@ -4,6 +4,8 @@ import AdhkarPage from '@/views/AdhkarPage.vue';
 import HomePage from '@/views/HomePage.vue';
 import MorePage from '@/views/MorePage.vue';
 import NameDetailPage from '@/views/NameDetailPage.vue';
+import NamesLearnPage from '@/views/NamesLearnPage.vue';
+import NamesSessionPage from '@/views/NamesSessionPage.vue';
 import NamesPage from '@/views/NamesPage.vue';
 import PrayerPage from '@/views/PrayerPage.vue';
 import RpgCharacterPage from '@/views/RpgCharacterPage.vue';
@@ -47,6 +49,7 @@ const routes: Array<RouteRecordRaw> = [
       { path: 'home', name: 'home', component: HomePage },
       { path: 'adhkar', name: 'adhkar', component: AdhkarPage },
       { path: 'names', name: 'names', component: NamesPage },
+      { path: 'names/apprendre', name: 'names-learn', component: NamesLearnPage },
       { path: 'names/:n(\\d+)', name: 'name-detail', component: NameDetailPage, props: true },
       { path: 'more', name: 'more', component: MorePage },
       { path: 'prayer', name: 'prayer', component: PrayerPage },
@@ -84,6 +87,7 @@ const routes: Array<RouteRecordRaw> = [
   },
   // Hors des onglets : ces pages occupent tout l'écran.
   { path: '/invocations/:period(morning|evening)', name: 'recite', component: RecitePage, props: true },
+  { path: '/noms/:id(1[01]|[1-9]|reviser)', name: 'names-session', component: NamesSessionPage, props: true },
   { path: '/arabe/:id', name: 'arabic-lesson', component: ArabicLessonPage, props: true },
   { path: '/:pathMatch(.*)*', redirect: '/tabs/home' },
 ];

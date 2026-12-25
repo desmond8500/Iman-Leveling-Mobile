@@ -22,10 +22,19 @@
           <p class="verse-ref">{{ NAMES_VERSE.reference }}</p>
         </section>
 
+        <router-link v-if="!query.trim()" class="learn" to="/tabs/names/apprendre">
+          <NamesMosaic class="mini" :mosaic="store.current ?? MOSAICS" />
+          <span class="learn-text">
+            <strong>Apprendre les noms</strong>
+            <span>{{ store.count }} sur {{ NAMES.length }} · {{ store.current ? `mosaïque ${store.current} sur ${MOSAICS}` : 'toutes les mosaïques complètes' }}</span>
+            <b>{{ !store.current ? 'Réviser' : store.count ? 'Continuer' : 'Commencer' }}</b>
+          </span>
+        </router-link>
+
         <ul class="list">
           <li v-for="name in results" :key="name.n">
             <router-link class="row" :to="`/tabs/names/${name.n}`">
-              <span class="num">{{ name.n }}</span>
+              <span class="num" :class="{ known: isPlaced(store.data, name.n) }" :aria-label="isPlaced(store.data, name.n) ? `${name.n}, appris` : undefined">{{ name.n }}</span>
               <span class="text">
                 <span class="translit">{{ name.translit }}</span>
                 <span class="french">{{ name.french }}</span>
@@ -50,9 +59,15 @@
 
 <script setup lang="ts">
 import ScrollTopButton from '@/components/ScrollTopButton.vue';
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { IonContent, IonHeader, IonPage, IonSearchbar, IonTitle, IonToolbar } from '@ionic/vue';
-import { NAMES_VERSE, searchNames } from '@/data/names';
+import NamesMosaic from '@/components/NamesMosaic.vue';
+import { NAMES, NAMES_VERSE, searchNames } from '@/data/names';
+import { useNamesStore } from '@/stores/names';
+import { MOSAICS, isPlaced } from '@/utils/namesQuiz';
+
+const store = useNamesStore();
+onMounted(() => store.load());
 
 const query = ref('');
 const results = computed(() => searchNames(query.value));
@@ -86,6 +101,44 @@ const results = computed(() => searchNames(query.value));
   font-size: 12px;
   color: var(--iman-gold);
 }
+.learn {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--iman-gold);
+  border-radius: 20px;
+  background: var(--iman-card);
+  color: inherit;
+  text-decoration: none;
+}
+.mini {
+  flex: none;
+  width: 124px;
+  margin: 0;
+}
+.learn-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--iman-text-soft);
+}
+.learn-text strong {
+  font-size: 18px;
+  color: var(--ion-text-color, #fff);
+}
+.learn-text b {
+  margin-top: 4px;
+  padding: 9px 18px;
+  border-radius: 12px;
+  background: var(--iman-gold);
+  color: #06100e;
+}
 .list {
   display: flex;
   flex-direction: column;
@@ -117,6 +170,10 @@ const results = computed(() => searchNames(query.value));
   color: var(--iman-gold);
   font-size: 13px;
   font-weight: 700;
+}
+.num.known {
+  background: var(--iman-emerald);
+  color: #06100e;
 }
 .text {
   flex: 1;
