@@ -32,8 +32,15 @@ const LA_ILAHA: TasbihPhrase = { arabic: 'لَا إِلَٰهَ إِلَّا ا�
 const ISTIGHFAR: TasbihPhrase = { arabic: 'أَسْتَغْفِرُ اللَّهَ', translit: 'Astaghfiru Llah', french: "Je demande pardon à Allah" };
 const SALAWAT: TasbihPhrase = { arabic: 'اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ', translit: 'Allahumma salli ʿala Muhammad', french: 'Ô Allah, prie sur Muhammad' };
 
+const TAHLIL: TasbihPhrase = {
+  arabic: 'لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ',
+  translit: "La ilaha illa Llahu wahdahu la sharika lah, lahul-mulku wa lahul-hamd, wa huwa ʿala kulli shay'in qadir",
+  french: "Il n'y a de divinité qu'Allah, Seul, sans associé. À Lui la royauté, à Lui la louange, et Il est capable de toute chose.",
+};
+
 const TASBIH_REWARDS: Record<string, { text: string; source: string }> = {
-  "after-prayer": { text: "Qui glorifie Allah 33 fois, Le loue 33 fois et proclame Sa grandeur 33 fois après chaque prière, puis dit « La ilaha illa Llahu wahdahu la sharika lah… » pour compléter la centaine, ses péchés sont pardonnés, fussent-ils comme l'écume de la mer.", source: "Muslim 597" },
+  "after-prayer": { text: "Celui qui dit ces paroles après chaque prière obligatoire ne sera pas déçu.", source: "Muslim 596" },
+  "after-prayer-tahlil": { text: "Qui glorifie Allah 33 fois, Le loue 33 fois et proclame Sa grandeur 33 fois après chaque prière, puis dit « La ilaha illa Llahu wahdahu la sharika lah… » pour compléter la centaine, ses péchés sont pardonnés, fussent-ils comme l'écume de la mer.", source: "Muslim 597" },
   "subhanallah": { text: "Parmi les quatre paroles les plus aimées d'Allah ; avec al-hamdu li-Llah, elle remplit ce qui est entre le ciel et la terre.", source: "Muslim 2137, Muslim 223" },
   "alhamdulillah": { text: "Al-hamdu li-Llah remplit la balance.", source: "Muslim 223" },
   "allahu-akbar": { text: "L'une des quatre paroles les plus aimées d'Allah.", source: "Muslim 2137" },
@@ -59,6 +66,18 @@ export const TASBIH_PRESETS: TasbihPreset[] = [
       { ...SUBHANALLAH, target: 33 },
       { ...ALHAMDULILLAH, target: 33 },
       { ...ALLAHU_AKBAR, target: 34 },
+    ],
+  },
+  {
+    id: 'after-prayer-tahlil',
+    title: 'Après la prière, avec tahlil',
+    source: 'Muslim 597 : 33 tasbih, 33 tahmid, 33 takbir, puis une fois « La ilaha illa Llahu wahdahu… »',
+    reward: TASBIH_REWARDS['after-prayer-tahlil'],
+    steps: [
+      { ...SUBHANALLAH, target: 33 },
+      { ...ALHAMDULILLAH, target: 33 },
+      { ...ALLAHU_AKBAR, target: 33 },
+      { ...TAHLIL, target: 1 },
     ],
   },
   free('subhanallah', 'Subhana Llah', SUBHANALLAH, 33),
@@ -148,4 +167,27 @@ export function sanitizeState(value: unknown): TasbihState {
   const target = preset.steps[step].target;
   const count = int(v.count, target === null ? MAX_COUNT : target - 1);
   return { preset: preset.id, step, count, rounds: int(v.rounds, MAX_COUNT) };
+}
+
+/** Anneau de perles : nombre de perles et combien sont allumées. Sans objectif, il recommence tous les 33. */
+export const FREE_BEADS = 33;
+export function beads(count: number, target: number | null): { total: number; lit: number } {
+  if (target !== null) return { total: target, lit: Math.min(count, target) };
+  return { total: FREE_BEADS, lit: count === 0 ? 0 : ((count - 1) % FREE_BEADS) + 1 };
+}
+
+/** Récitations par jour (clé AAAA-MM-JJ), sur les sept derniers jours seulement. */
+export type TasbihDays = Record<string, number>;
+export const KEPT_DAYS = 7;
+
+export function addToDay(days: TasbihDays, today: string, delta: number, oldest: string): TasbihDays {
+  const kept = Object.fromEntries(Object.entries(days).filter(([d]) => d >= oldest && d <= today));
+  return { ...kept, [today]: Math.max(0, (kept[today] ?? 0) + delta) };
+}
+
+export function sanitizeDays(value: unknown): TasbihDays {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return {};
+  return Object.fromEntries(
+    Object.entries(value).filter(([d, n]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && typeof n === 'number' && Number.isInteger(n) && n >= 0),
+  ) as TasbihDays;
 }

@@ -95,6 +95,8 @@
     </queries>
 
     <!-- Permissions -->
+    <!-- Vibration : compter au chapelet sans regarder l'écran -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Position : pays et heures de prière (sans elle, Android n'affiche jamais la demande d'autorisation) -->

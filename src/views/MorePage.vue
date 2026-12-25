@@ -41,7 +41,7 @@ const items = [
   { href: '/tabs/heritage', title: 'Héritage', subtitle: 'Héritiers, biens et répartition des parts', icon: peopleOutline },
   { href: '/tabs/months', title: 'Mois de l’islam', subtitle: 'Les 12 mois : sens, dates à retenir, jeûnes recommandés', icon: todayOutline },
   { href: '/tabs/events', title: 'Événements', subtitle: 'Aïd, mariage, naissance, décès : rituel et invocations', icon: calendarOutline },
-  { href: '/tabs/tasbih', title: 'Chapelet', subtitle: 'Compter tes dhikr, 33-33-34 après la prière', icon: radioButtonOnOutline },
+  { href: '/tabs/tasbih', title: 'Chapelet', subtitle: 'Compter tes dhikr sans regarder l’écran', icon: radioButtonOnOutline },
   { href: '/tabs/reminders', title: 'Rappels', subtitle: 'Hadiths du jour, par thème, favoris', icon: chatbubbleEllipsesOutline },
   { href: '/tabs/videos', title: 'Vidéos', subtitle: 'Tes vidéos hors ligne, tes liens YouTube et Shorts', icon: videocamOutline },
   { href: '/tabs/ramadan', title: 'Ramadan', subtitle: 'Calendrier des 30 jours', icon: moonOutline },

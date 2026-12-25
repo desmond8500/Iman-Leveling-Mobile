@@ -1,6 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia';
 import {
-  TASBIH_PRESETS, choosePreset, doneInRound, initialState, reset, roundTotal, sanitizeState, tap, undo, presetById, type TasbihState,
+  TASBIH_PRESETS, addToDay, beads, choosePreset, sanitizeDays, doneInRound, initialState, reset, roundTotal, sanitizeState, tap, undo, presetById, type TasbihState,
 } from '../../src/utils/tasbih';
 import { useTasbihStore } from '../../src/stores/tasbih';
 
@@ -120,5 +120,47 @@ describe('mérites des modèles', () => {
       expect(p.reward!.source.length).toBeGreaterThan(3);
     }
     expect(presetById('libre')!.reward).toBeUndefined();
+  });
+});
+
+describe('formules après la prière', () => {
+  it('chacune a sa propre référence, la même pour le compte et le mérite', () => {
+    const a = presetById('after-prayer')!;
+    const b = presetById('after-prayer-tahlil')!;
+    expect([a.source!.slice(0, 10), a.reward!.source]).toEqual(['Muslim 596', 'Muslim 596']);
+    expect([b.source!.slice(0, 10), b.reward!.source]).toEqual(['Muslim 597', 'Muslim 597']);
+    expect(b.steps.map((s) => s.target)).toEqual([33, 33, 33, 1]);
+    const r = tap(times(initialState(b.id), 99));
+    expect(r.event).toBe('round');
+  });
+});
+
+describe('perles et total par jour', () => {
+  it('une perle par récitation ; compteur libre : l\'anneau recommence tous les 33', () => {
+    expect(beads(5, 34)).toEqual({ total: 34, lit: 5 });
+    expect([0, 1, 33, 34].map((n) => beads(n, null).lit)).toEqual([0, 1, 33, 1]);
+  });
+  it('garde sept jours, sans passer sous zéro', () => {
+    expect(addToDay({ '2026-12-01': 9, '2026-12-24': 4 }, '2026-12-25', 1, '2026-12-19')).toEqual({ '2026-12-24': 4, '2026-12-25': 1 });
+    expect(addToDay({}, '2026-12-25', -1, '2026-12-19')).toEqual({ '2026-12-25': 0 });
+    expect(sanitizeDays({ '2026-12-25': 3, hier: 2, '2026-12-24': -1 })).toEqual({ '2026-12-25': 3 });
+    expect(sanitizeDays('x')).toEqual({});
+  });
+  it('store : compter, annuler, changer de modèle sans perdre le total', async () => {
+    localStorage.clear();
+    setActivePinia(createPinia());
+    const store = useTasbihStore();
+    await store.load();
+    store.undo();
+    expect(store.todayCount).toBe(0);
+    for (let i = 0; i < 5; i++) store.tap();
+    store.undo();
+    store.selectPreset('libre');
+    expect([store.todayCount, store.weekCount]).toEqual([4, 4]);
+    await new Promise((r) => setTimeout(r, 10));
+    setActivePinia(createPinia());
+    const again = useTasbihStore();
+    await again.load();
+    expect(again.todayCount).toBe(4);
   });
 });
