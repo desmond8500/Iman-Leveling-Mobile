@@ -1,4 +1,5 @@
 import type { AccountInfo, ProgressData } from '../types';
+import { sanitizeExtras, type Extras } from '../utils/extras';
 import { sanitizeProgress } from '../utils/merge';
 
 export class ApiError extends Error {
@@ -125,6 +126,18 @@ export class ApiClient {
       if (e instanceof ApiError && e.status === 404) return null;
       throw e;
     }
+  }
+
+  /** Reste de la progression ; `null` si le compte n'en a pas encore. Un serveur trop ancien répond 404. */
+  async getExtras(): Promise<Extras | null> {
+    const res = await this.request<{ data?: unknown }>('GET', '/extras');
+    if (res?.data === null) return null;
+    if (typeof res?.data !== 'object') throw new ApiError('Réponse illisible du serveur.', 0);
+    return sanitizeExtras(res.data);
+  }
+
+  putExtras(data: Extras) {
+    return this.request<{ updated_at?: string }>('PUT', '/extras', { data });
   }
 
   putProgress(data: ProgressData) {

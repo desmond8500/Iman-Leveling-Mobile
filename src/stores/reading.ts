@@ -16,8 +16,8 @@ import {
 const KEY = 'iman.quran.reading.v1';
 
 /**
- * Lecture du Coran : marque-page automatique et suivi du mois. Gardé sur l'appareil seulement
- * (non synchronisé avec le serveur pour l'instant).
+ * Lecture du Coran : marque-page automatique et suivi du mois. Gardé sur l'appareil, et synchronisé
+ * avec le compte s'il y en a un (voir utils/extras.ts).
  */
 export const useReadingStore = defineStore('reading', () => {
   const data = ref<ReadingData>(emptyReading());
@@ -51,5 +51,11 @@ export const useReadingStore = defineStore('reading', () => {
 
   const readInSurah = (surah: number) => versesReadInSurah(data.value, monthKeyOf(today.value), surah);
 
-  return { data, loaded, bookmark, goal, load, record, readInSurah };
+  /** Après une fusion avec le serveur. */
+  async function importData(value: ReadingData) {
+    data.value = value;
+    await persist();
+  }
+
+  return { data, loaded, bookmark, goal, load, record, readInSurah, importData };
 });

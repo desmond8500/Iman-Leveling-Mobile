@@ -33,5 +33,11 @@ export const useArabicStore = defineStore('arabic', () => {
     return outcome;
   }
 
-  return { data, loaded, today, level, streak, known, current, dailyDone, load, complete };
+  /** Après une fusion avec le serveur. */
+  async function importData(value: ArabicProgress) {
+    data.value = value;
+    await saveJson(KEY, value);
+  }
+
+  return { data, loaded, today, level, streak, known, current, dailyDone, load, complete, importData };
 });

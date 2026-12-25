@@ -12,6 +12,9 @@ import { IonApp, IonRouterOutlet } from '@ionic/vue';
 import SplashScreen from '@/components/SplashScreen.vue';
 import { useProgressStore } from '@/stores/progress';
 import { useReadingStore } from '@/stores/reading';
+import { useArabicStore } from '@/stores/arabic';
+import { useNamesStore } from '@/stores/names';
+import { useTasbihStore } from '@/stores/tasbih';
 import { useSettingsStore } from '@/stores/settings';
 import { editCutoff } from '@/utils/editWindow';
 import { rescheduleNotifications } from '@/services/notifications';
@@ -95,6 +98,16 @@ const SYNC_DELAY = 1500;
 const SYNC_EVERY = 60_000;
 watch(
   () => store.days,
+  () => {
+    if (settings.loaded) settings.requestSync(SYNC_DELAY);
+  },
+);
+// Coran, noms, arabe et chapelet : même règle, une fois leurs données chargées.
+const names = useNamesStore();
+const arabic = useArabicStore();
+const tasbih = useTasbihStore();
+watch(
+  () => [reading.data, names.data, arabic.data, tasbih.days],
   () => {
     if (settings.loaded) settings.requestSync(SYNC_DELAY);
   },

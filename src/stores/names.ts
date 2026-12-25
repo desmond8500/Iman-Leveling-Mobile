@@ -26,5 +26,11 @@ export const useNamesStore = defineStore('names', () => {
     void saveJson(KEY, data.value).catch(() => undefined);
   }
 
-  return { data, loaded, count, current, load, answer };
+  /** Après une fusion avec le serveur. */
+  async function importData(value: NamesProgress) {
+    data.value = value;
+    await saveJson(KEY, value);
+  }
+
+  return { data, loaded, count, current, load, answer, importData };
 });

@@ -4,8 +4,14 @@ import { isCountryCode } from '@/data/countries';
 import { ApiClient, ApiError, DEFAULT_SERVER_URL, normalizeServerUrl, type AuthResponse } from '@/services/api';
 import { detectPlace } from '@/services/geolocation';
 import { loadJson, saveJson } from '@/services/storage';
+import { useArabicStore } from '@/stores/arabic';
+import { useNamesStore } from '@/stores/names';
 import { useProgressStore } from '@/stores/progress';
+import { useReadingStore } from '@/stores/reading';
+import { useTasbihStore } from '@/stores/tasbih';
 import type { Gender, ProgressData, SettingsData } from '@/types';
+import { toDateKey } from '@/utils/date';
+import { mergeExtras, sameExtras, sanitizeExtras, type Extras } from '@/utils/extras';
 import { mergeProgress, sameProgress, sanitizeProgress } from '@/utils/merge';
 import { normalizeNotificationSettings, defaultNotificationSettings, type NotificationSettings } from '@/utils/notifications';
 import { isThemeSetting, type ThemeSetting } from '@/utils/theme';
@@ -15,6 +21,10 @@ import { defaultMethodForCountry, isMethodId, type MethodId } from '@/utils/pray
 const STORAGE_KEY = 'iman.settings.v1';
 /** Dernière progression commune à l'appareil et au serveur, avec le compte concerné. */
 const SYNC_BASE_KEY = 'iman.sync.base.v1';
+const EXTRAS_BASE_KEY = 'iman.sync.extras.v1';
+
+/** Synchronisation du Coran, des noms, de l'arabe et du chapelet : `old` = serveur à mettre à jour. */
+export type ExtrasState = 'ok' | 'old' | 'error' | null;
 
 export const defaultSettings = (): SettingsData => ({
   version: 1,
@@ -73,6 +83,7 @@ export const useSettingsStore = defineStore('settings', () => {
   const loaded = ref(false);
   const syncing = ref(false);
   const syncError = ref<string | null>(null);
+  const extrasState = ref<ExtrasState>(null);
 
   const gender = computed(() => data.value.gender);
   const countryCode = computed(() => data.value.countryCode);
@@ -237,6 +248,44 @@ export const useSettingsStore = defineStore('settings', () => {
     }, delay);
   }
 
+  /**
+   * Coran, noms d'Allah, arabe et chapelet. À part des jours : un serveur pas encore à jour ne doit pas
+   * empêcher la synchronisation des prières.
+   */
+  async function syncExtras(api: ApiClient, account: string): Promise<void> {
+    const stores = { reading: useReadingStore(), names: useNamesStore(), arabic: useArabicStore(), tasbih: useTasbihStore() };
+    try {
+      if (!stores.reading.loaded) await stores.reading.load();
+      await Promise.all([stores.names.load(), stores.arabic.load(), stores.tasbih.load()]);
+      const saved = await loadJson<{ account?: string; data?: unknown } | null>(EXTRAS_BASE_KEY, null);
+      const base = saved?.account === account ? sanitizeExtras(saved.data) : null;
+      const remote = await api.getExtras();
+      if (!isLinked.value || accountId() !== account) return;
+      // Copie : la base ne doit pas suivre les changements faits pendant l'envoi.
+      const local = JSON.parse(
+        JSON.stringify({ reading: stores.reading.data, names: stores.names.data, arabic: stores.arabic.data, tasbih: { days: stores.tasbih.days } }),
+      ) as Extras;
+      const merged = remote ? mergeExtras(local, remote, base, toDateKey(new Date())) : local;
+      if (remote && !sameExtras(merged, local)) {
+        await Promise.all([
+          stores.reading.importData(merged.reading),
+          stores.names.importData(merged.names),
+          stores.arabic.importData(merged.arabic),
+          stores.tasbih.importDays(merged.tasbih.days),
+        ]);
+        // L'apport du serveur est maintenant compté ici : si l'envoi échoue, il ne le sera pas deux fois.
+        await saveJson(EXTRAS_BASE_KEY, { account, data: remote });
+      }
+      if (!remote || !sameExtras(merged, remote)) await api.putExtras(merged);
+      await saveJson(EXTRAS_BASE_KEY, { account, data: merged });
+      extrasState.value = 'ok';
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) throw e;
+      // 404 : route inconnue ; 500 : table pas encore créée.
+      extrasState.value = e instanceof ApiError && (e.status === 404 || e.status === 500) ? 'old' : 'error';
+    }
+  }
+
   /** Récupère, fusionne puis envoie la progression. Renvoie `true` si tout s'est bien passé. */
   async function syncNow(): Promise<boolean> {
     if (!isLinked.value || syncing.value) return false;
@@ -264,6 +313,7 @@ export const useSettingsStore = defineStore('settings', () => {
         },
       };
       await persist();
+      await syncExtras(api, account);
       return true;
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
@@ -288,6 +338,7 @@ export const useSettingsStore = defineStore('settings', () => {
     loaded,
     syncing,
     syncError,
+    extrasState,
     gender,
     countryCode,
     location,

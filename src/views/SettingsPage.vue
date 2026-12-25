@@ -182,6 +182,14 @@
               Dernière synchronisation : {{ lastSyncLabel }}
             </p>
             <p v-if="settings.syncError" class="error" role="alert">{{ settings.syncError }}</p>
+            <p v-else-if="settings.extrasState === 'old'" class="hint">
+              Le serveur n'est pas encore à jour : la lecture du Coran, les noms d'Allah, l'arabe et le chapelet restent sur
+              cet appareil pour l'instant.
+            </p>
+            <p v-else-if="settings.extrasState === 'error'" class="hint">
+              La lecture du Coran, les noms d'Allah, l'arabe et le chapelet n'ont pas pu être synchronisés. Nouvel essai
+              automatique.
+            </p>
             <div class="row">
               <ion-button size="small" :disabled="settings.syncing" @click="onSync">
                 <ion-spinner v-if="settings.syncing" name="dots" slot="start" />
@@ -192,7 +200,8 @@
               </ion-button>
             </div>
             <p class="hint">
-              La synchronisation est automatique : prières, sunnas, invocations et jeûne. Se déconnecter n'efface pas ta progression sur cet appareil.
+              La synchronisation est automatique : prières, sunnas, invocations, jeûne, lecture du Coran, noms
+              d'Allah, arabe et chapelet. Se déconnecter n'efface pas ta progression sur cet appareil.
             </p>
           </template>
 

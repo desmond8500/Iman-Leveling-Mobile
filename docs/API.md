@@ -60,6 +60,18 @@ Clés de jour au format `AAAA-MM-JJ` (date locale de l'utilisateur). `mosque` (p
 `fasting` (jeûne du jour) et `counts` (compteurs de récitations : entiers positifs) sont optionnels. Le serveur doit stocker ce JSON tel quel (colonne JSON), un enregistrement par
 utilisateur.
 
+### `GET /api/extras`
+
+Le reste de la progression, par sections : `reading` (lecture du Coran), `names` (noms d'Allah), `arabic`
+et `tasbih`. Réponse `200` : `{ "data": { ... } | null, "updated_at": string | null }`. `null` veut dire
+que rien n'est encore enregistré ; un `404` signale un serveur antérieur à cette route.
+
+### `PUT /api/extras`
+
+Corps : `{ "data": { "reading": {…}, "names": {…}, "arabic": {…}, "tasbih": {…} } }`. Remplace les
+sections envoyées et garde les autres. Le serveur ne contrôle que la forme générale et la taille (1 Mo) ;
+l'application vérifie et fusionne le contenu (`src/utils/extras.ts`).
+
 ## Erreurs
 
 Réponse non 2xx avec `{ "message": string }` : le message est affiché tel quel à l'utilisateur

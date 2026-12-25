@@ -84,5 +84,11 @@ export const useTasbihStore = defineStore('tasbih', () => {
     void persist();
   }
 
-  return { state, days, todayCount, weekCount, loaded, preset, step, progress, total, load, tap, undo, reset, selectPreset };
+  /** Totaux par jour, après une fusion avec le serveur. Le chapelet en cours reste propre à l'appareil. */
+  async function importDays(value: TasbihDays) {
+    days.value = value;
+    await saveJson(DAYS_KEY, value);
+  }
+
+  return { importDays, state, days, todayCount, weekCount, loaded, preset, step, progress, total, load, tap, undo, reset, selectPreset };
 });
