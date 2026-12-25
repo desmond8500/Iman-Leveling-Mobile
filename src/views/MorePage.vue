@@ -28,7 +28,7 @@
 <script setup lang="ts">
 import { IonContent, IonHeader, IonIcon, IonPage, IonTitle, IonToolbar } from '@ionic/vue';
 import { TOPICS } from '@/data/topics';
-import { bookmarkOutline, mapOutline, peopleOutline, calendarOutline, radioButtonOnOutline, bookOutline, chatbubbleEllipsesOutline, cashOutline, libraryOutline, chevronForward, moonOutline, refreshOutline } from 'ionicons/icons';
+import { bookmarkOutline, mapOutline, peopleOutline, calendarOutline, radioButtonOnOutline, bookOutline, chatbubbleEllipsesOutline, cashOutline, libraryOutline, chevronForward, moonOutline, refreshOutline, videocamOutline } from 'ionicons/icons';
 
 const items = [
   ...TOPICS.map((t) => ({ href: `/tabs/topics/${t.id}`, title: t.title, subtitle: t.subtitle, icon: bookOutline })),
@@ -41,6 +41,7 @@ const items = [
   { href: '/tabs/events', title: 'Événements', subtitle: 'Aïd, mariage, naissance, décès : rituel et invocations', icon: calendarOutline },
   { href: '/tabs/tasbih', title: 'Chapelet', subtitle: 'Compter tes dhikr, 33-33-34 après la prière', icon: radioButtonOnOutline },
   { href: '/tabs/reminders', title: 'Rappels', subtitle: 'Hadiths du jour, par thème, favoris', icon: chatbubbleEllipsesOutline },
+  { href: '/tabs/videos', title: 'Vidéos', subtitle: 'Tes vidéos hors ligne, tes liens YouTube et Shorts', icon: videocamOutline },
   { href: '/tabs/ramadan', title: 'Ramadan', subtitle: 'Calendrier des 30 jours', icon: moonOutline },
 ];
 </script>

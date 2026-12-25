@@ -29,6 +29,7 @@ import RamadanPage from '@/views/RamadanPage.vue';
 import SahwPage from '@/views/SahwPage.vue';
 import SettingsPage from '@/views/SettingsPage.vue';
 import ZakatPage from '@/views/ZakatPage.vue';
+import VideosPage from '@/views/VideosPage.vue';
 import TabsPage from '@/views/TabsPage.vue';
 
 const routes: Array<RouteRecordRaw> = [
@@ -68,6 +69,7 @@ const routes: Array<RouteRecordRaw> = [
       { path: 'events/:id', name: 'event', component: EventPage, props: true },
       { path: 'tasbih', name: 'tasbih', component: TasbihPage },
       { path: 'topics/:id', name: 'topic', component: TopicPage, props: true },
+      { path: 'videos', name: 'videos', component: VideosPage },
       { path: 'zakat', name: 'zakat', component: ZakatPage },
       { path: 'settings', name: 'settings', component: SettingsPage },
     ],
