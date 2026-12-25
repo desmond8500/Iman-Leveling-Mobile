@@ -49,6 +49,15 @@
           <span class="count">{{ done }} / {{ items.length }}</span>
         </div>
 
+        <router-link :to="`/invocations/${period}`" class="focus">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><polygon :points="starPoints(24, 24, 22)" /></svg>
+          <span>
+            <strong>Réciter une par une</strong>
+            <small>{{ done === items.length ? 'Tout est fait : tu peux les relire' : `En plein écran, encore ${items.length - done}` }}</small>
+          </span>
+          <b>{{ done && done < items.length ? 'Reprendre' : done ? 'Relire' : 'Commencer' }}</b>
+        </router-link>
+
         <div class="list">
           <DhikrCard
             v-for="dhikr in items"
@@ -95,6 +104,7 @@ import {
   IonToast,
   IonToolbar,
 } from '@ionic/vue';
+import { starPoints } from '@/components/arabic/star';
 import DhikrCard from '@/components/DhikrCard.vue';
 import InvocationItem from '@/components/InvocationItem.vue';
 import { CITADELLE_COUNT, searchCitadelle } from '@/data/citadelle';
@@ -163,6 +173,44 @@ async function onToggle(id: string) {
 .count {
   color: var(--iman-gold);
   font-weight: 700;
+}
+.focus {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--iman-gold);
+  border-radius: 18px;
+  background: var(--iman-card);
+  color: inherit;
+  text-decoration: none;
+}
+.focus svg {
+  flex: none;
+  width: 40px;
+}
+.focus polygon {
+  fill: none;
+  stroke: var(--iman-gold);
+  stroke-width: 2;
+}
+.focus span {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.focus small {
+  font-size: 13px;
+  color: var(--iman-text-soft);
+}
+.focus b {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--iman-gold);
+  color: #06100e;
+  font-size: 14px;
 }
 .list {
   display: flex;

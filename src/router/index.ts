@@ -34,6 +34,7 @@ import MonthPage from '@/views/MonthPage.vue';
 import MonthsPage from '@/views/MonthsPage.vue';
 import ArabicLessonPage from '@/views/ArabicLessonPage.vue';
 import ArabicPage from '@/views/ArabicPage.vue';
+import RecitePage from '@/views/RecitePage.vue';
 import TabsPage from '@/views/TabsPage.vue';
 
 const routes: Array<RouteRecordRaw> = [
@@ -81,7 +82,8 @@ const routes: Array<RouteRecordRaw> = [
       { path: 'settings', name: 'settings', component: SettingsPage },
     ],
   },
-  // Hors des onglets : la partie occupe tout l'écran.
+  // Hors des onglets : ces pages occupent tout l'écran.
+  { path: '/invocations/:period(morning|evening)', name: 'recite', component: RecitePage, props: true },
   { path: '/arabe/:id', name: 'arabic-lesson', component: ArabicLessonPage, props: true },
   { path: '/:pathMatch(.*)*', redirect: '/tabs/home' },
 ];

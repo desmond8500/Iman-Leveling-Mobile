@@ -8,18 +8,21 @@
 
     <ion-content class="iman-content" :fullscreen="true">
       <div class="wrap">
-        <ul class="menu">
-          <li v-for="item in items" :key="item.href">
-            <router-link :to="item.href" class="item">
-              <ion-icon :icon="item.icon" />
-              <span class="text">
+        <section v-for="g in MENU" :key="g.title">
+          <h2>{{ g.title }}</h2>
+          <ul class="menu">
+            <li v-for="item in g.items" :key="item.href">
+              <router-link :to="item.href" class="item">
+                <span class="badge">
+                  <svg viewBox="0 0 48 48" aria-hidden="true"><polygon :points="star" /></svg>
+                  <ion-icon :icon="item.icon" aria-hidden="true" />
+                </span>
                 <strong>{{ item.title }}</strong>
                 <small>{{ item.subtitle }}</small>
-              </span>
-              <ion-icon :icon="chevronForward" class="chev" />
-            </router-link>
-          </li>
-        </ul>
+              </router-link>
+            </li>
+          </ul>
+        </section>
       </div>
     </ion-content>
   </ion-page>
@@ -27,57 +30,72 @@
 
 <script setup lang="ts">
 import { IonContent, IonHeader, IonIcon, IonPage, IonTitle, IonToolbar } from '@ionic/vue';
-import { TOPICS } from '@/data/topics';
-import { bookmarkOutline, mapOutline, peopleOutline, calendarOutline, radioButtonOnOutline, bookOutline, chatbubbleEllipsesOutline, cashOutline, libraryOutline, chevronForward, moonOutline, refreshOutline, videocamOutline, todayOutline, languageOutline } from 'ionicons/icons';
+import { starPoints } from '@/components/arabic/star';
+import { MENU } from '@/data/menu';
 
-const items = [
-  { href: '/tabs/arabe', title: 'Apprendre l’arabe', subtitle: 'Leçons, quiz du jour, étoiles et niveaux', icon: languageOutline },
-  ...TOPICS.map((t) => ({ href: `/tabs/topics/${t.id}`, title: t.title, subtitle: t.subtitle, icon: bookOutline })),
-  { href: '/tabs/zakat', title: 'Zakat', subtitle: 'Comprendre, calculer al-Maal et al-Fitr', icon: cashOutline },
-  { href: '/tabs/quran', title: 'Coran', subtitle: 'Les 114 sourates, arabe, phonétique et français', icon: libraryOutline },
-  { href: '/tabs/prayer', title: 'Prière', subtitle: 'Les 5 prières, ablutions, déroulement', icon: bookmarkOutline },
-  { href: '/tabs/sahw', title: "Oubli dans la prière", subtitle: "Prosternations de l'oubli, doutes, corrections", icon: refreshOutline },
-  { href: '/tabs/rpg/start', title: 'Parcours', subtitle: 'Maison, école, travail : réponds juste pour avancer', icon: mapOutline },
-  { href: '/tabs/heritage', title: 'Héritage', subtitle: 'Héritiers, biens et répartition des parts', icon: peopleOutline },
-  { href: '/tabs/months', title: 'Mois de l’islam', subtitle: 'Les 12 mois : sens, dates à retenir, jeûnes recommandés', icon: todayOutline },
-  { href: '/tabs/events', title: 'Événements', subtitle: 'Aïd, mariage, naissance, décès : rituel et invocations', icon: calendarOutline },
-  { href: '/tabs/tasbih', title: 'Chapelet', subtitle: 'Compter tes dhikr sans regarder l’écran', icon: radioButtonOnOutline },
-  { href: '/tabs/reminders', title: 'Rappels', subtitle: 'Hadiths du jour, par thème, favoris', icon: chatbubbleEllipsesOutline },
-  { href: '/tabs/videos', title: 'Vidéos', subtitle: 'Tes vidéos hors ligne, tes liens YouTube et Shorts', icon: videocamOutline },
-  { href: '/tabs/ramadan', title: 'Ramadan', subtitle: 'Calendrier des 30 jours', icon: moonOutline },
-];
+const star = starPoints(24, 24, 22.5);
 </script>
 
 <style scoped>
+section + section {
+  margin-top: 22px;
+}
+h2 {
+  margin: 0 4px 10px;
+  font-size: 18px;
+  font-weight: 500;
+}
 .menu {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 10px;
 }
 .item {
+  box-sizing: border-box;
+  height: 100%;
   display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
-  border-radius: 16px;
+  flex-direction: column;
+  padding: 14px;
+  border-radius: 18px;
   background: var(--iman-card);
   color: inherit;
   text-decoration: none;
 }
-.item > ion-icon:first-child {
-  font-size: 24px;
+.item:active {
+  background: var(--iman-card-done);
+}
+.badge {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 10px;
+  display: grid;
+  place-items: center;
+}
+.badge svg {
+  position: absolute;
+  inset: 0;
+}
+.badge polygon {
+  fill: var(--iman-bg-top);
+  stroke: var(--iman-gold);
+  stroke-width: 1.5;
+}
+.badge ion-icon {
+  position: relative;
+  font-size: 21px;
   color: var(--iman-gold);
 }
-.text {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
+strong {
+  font-size: 16px;
 }
-.text small,
-.chev {
+small {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.35;
   color: var(--iman-text-soft);
 }
 </style>
