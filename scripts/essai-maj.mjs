@@ -72,6 +72,6 @@ shot('4-retour');
 check('retour à la version qui marche', (await label(js)) === updated, `${await label(js)} ${await list(js)}`);
 sh(`am force-stop ${APP}`);
 await wait(1500);
-js = await settings(await start());
+js = await settings(await start(14000));
 check('la version cassée n’est pas réessayée', (await label(js)) === updated, `${await label(js)} ${await list(js)}`);
 finish(/Capacitor\/Console|FATAL|AndroidRuntime|[Cc]apgo|CapacitorUpdater|DownloadService|DownloadWorker|WM-|HttpEngine/);

@@ -146,6 +146,58 @@ const SOURCES: DhikrSource[] = [
       "Ô Allah, Tu es mon Seigneur, il n'y a de divinité que Toi. Tu m'as créé et je suis Ton serviteur, et je m'en tiens à Ton engagement et à Ta promesse autant que je le peux. Je cherche refuge auprès de Toi contre le mal que j'ai commis. Je reconnais Ton bienfait envers moi et je reconnais mon péché : pardonne-moi, car nul ne pardonne les péchés en dehors de Toi.",
   },
   {
+    id: 'ushhiduka',
+    title: 'Témoignage d’unicité',
+    periods: ['morning', 'evening'],
+    count: 4,
+    source: 'Abu Dawud 5069 ; chaîne jugée bonne par Ibn Baz',
+    reward: { text: "Celui qui le dit quatre fois le matin ou le soir, Allah l'affranchit du Feu.", source: 'Abu Dawud 5069' },
+    arabic: {
+      morning:
+        'اللَّهُمَّ إِنِّي أَصْبَحْتُ أُشْهِدُكَ، وَأُشْهِدُ حَمَلَةَ عَرْشِكَ، وَمَلَائِكَتَكَ، وَجَمِيعَ خَلْقِكَ، أَنَّكَ أَنْتَ اللَّهُ لَا إِلَٰهَ إِلَّا أَنْتَ، وَحْدَكَ لَا شَرِيكَ لَكَ، وَأَنَّ مُحَمَّدًا عَبْدُكَ وَرَسُولُكَ',
+      evening:
+        'اللَّهُمَّ إِنِّي أَمْسَيْتُ أُشْهِدُكَ، وَأُشْهِدُ حَمَلَةَ عَرْشِكَ، وَمَلَائِكَتَكَ، وَجَمِيعَ خَلْقِكَ، أَنَّكَ أَنْتَ اللَّهُ لَا إِلَٰهَ إِلَّا أَنْتَ، وَحْدَكَ لَا شَرِيكَ لَكَ، وَأَنَّ مُحَمَّدًا عَبْدُكَ وَرَسُولُكَ',
+    },
+    phonetic: {
+      morning:
+        "Allahumma inni asbahtu ush-hiduk, wa ush-hidu hamalata 'arshik, wa mala'ikatak, wa jami'a khalqik, annaka antallahu la ilaha illa ant, wahdaka la sharika lak, wa anna Muhammadan 'abduka wa rasuluk.",
+      evening:
+        "Allahumma inni amsaytu ush-hiduk, wa ush-hidu hamalata 'arshik, wa mala'ikatak, wa jami'a khalqik, annaka antallahu la ilaha illa ant, wahdaka la sharika lak, wa anna Muhammadan 'abduka wa rasuluk.",
+    },
+    french: {
+      morning:
+        "Ô Allah, me voici au matin : je Te prends à témoin, et je prends à témoin les porteurs de Ton Trône, Tes anges et toutes Tes créatures, que Tu es Allah, qu'il n'y a de divinité que Toi, Seul, sans associé, et que Muhammad est Ton serviteur et Ton messager.",
+      evening:
+        "Ô Allah, me voici au soir : je Te prends à témoin, et je prends à témoin les porteurs de Ton Trône, Tes anges et toutes Tes créatures, que Tu es Allah, qu'il n'y a de divinité que Toi, Seul, sans associé, et que Muhammad est Ton serviteur et Ton messager.",
+    },
+  },
+  {
+    id: 'nimah',
+    title: 'Gratitude pour les bienfaits',
+    periods: ['morning', 'evening'],
+    count: 1,
+    source: 'Abu Dawud 5073 ; chaîne jugée bonne par Ibn Baz',
+    reward: { text: "Celui qui le dit le matin s'est acquitté de la gratitude de sa journée ; celui qui le dit le soir, de celle de sa nuit.", source: 'Abu Dawud 5073' },
+    arabic: {
+      morning:
+        'اللَّهُمَّ مَا أَصْبَحَ بِي مِنْ نِعْمَةٍ أَوْ بِأَحَدٍ مِنْ خَلْقِكَ فَمِنْكَ وَحْدَكَ لَا شَرِيكَ لَكَ، فَلَكَ الْحَمْدُ وَلَكَ الشُّكْرُ',
+      evening:
+        'اللَّهُمَّ مَا أَمْسَىٰ بِي مِنْ نِعْمَةٍ أَوْ بِأَحَدٍ مِنْ خَلْقِكَ فَمِنْكَ وَحْدَكَ لَا شَرِيكَ لَكَ، فَلَكَ الْحَمْدُ وَلَكَ الشُّكْرُ',
+    },
+    phonetic: {
+      morning:
+        "Allahumma ma asbaha bi min ni'matin aw bi-ahadin min khalqik, fa-minka wahdaka la sharika lak, fa-lakal-hamdu wa lakash-shukr.",
+      evening:
+        "Allahumma ma amsa bi min ni'matin aw bi-ahadin min khalqik, fa-minka wahdaka la sharika lak, fa-lakal-hamdu wa lakash-shukr.",
+    },
+    french: {
+      morning:
+        "Ô Allah, tout bienfait qui m'est parvenu ce matin, à moi ou à l'une de Tes créatures, vient de Toi seul, sans associé. À Toi la louange et à Toi la gratitude.",
+      evening:
+        "Ô Allah, tout bienfait qui m'est parvenu ce soir, à moi ou à l'une de Tes créatures, vient de Toi seul, sans associé. À Toi la louange et à Toi la gratitude.",
+    },
+  },
+  {
     id: 'afini',
     title: 'Demande de santé',
     periods: ['morning', 'evening'],
@@ -157,6 +209,42 @@ const SOURCES: DhikrSource[] = [
       "Allahumma 'afini fi badani, Allahumma 'afini fi sam'i, Allahumma 'afini fi basari, la ilaha illa ant.",
     french:
       "Ô Allah, accorde-moi la santé dans mon corps. Ô Allah, accorde-moi la santé dans mon ouïe. Ô Allah, accorde-moi la santé dans ma vue. Il n'y a de divinité que Toi.",
+  },
+  {
+    id: 'kufr',
+    title: 'Refuge contre la mécréance et la pauvreté',
+    periods: ['morning', 'evening'],
+    count: 3,
+    source: 'An-Nasa’i 5465 ; Abu Dawud 5090',
+    arabic: 'اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْكُفْرِ وَالْفَقْرِ وَعَذَابِ الْقَبْرِ',
+    phonetic: "Allahumma inni a'udhu bika minal-kufri wal-faqri wa 'adhabil-qabr.",
+    french:
+      'Ô Allah, je cherche refuge auprès de Toi contre la mécréance, la pauvreté et le châtiment de la tombe.',
+  },
+  {
+    id: 'hasbiya',
+    title: 'Allah me suffit',
+    periods: ['morning', 'evening'],
+    count: 7,
+    source: 'Coran 9:129 ; Abu Dawud 5081 ; Ibn as-Sunni 71',
+    reward: { text: "Celui qui le dit sept fois le matin et le soir, Allah lui suffit contre ce qui le préoccupe.", source: 'Parole d’Abu ad-Darda, Abu Dawud 5081 ; Ibn as-Sunni 71' },
+    arabic: 'حَسْبِيَ اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ ۖ عَلَيْهِ تَوَكَّلْتُ ۖ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ',
+    phonetic: "Hasbiyallahu la ilaha illa huwa, 'alayhi tawakkaltu, wa huwa Rabbul-'Arshil-'Adhim.",
+    french:
+      "Allah me suffit ; il n'y a de divinité que Lui. En Lui je place ma confiance, et Il est le Seigneur du Trône immense.",
+  },
+  {
+    id: 'afwa',
+    title: 'Demande de pardon et de protection',
+    periods: ['morning', 'evening'],
+    count: 1,
+    source: 'Abu Dawud 5074 ; Ibn Majah 3871 ; authentique selon al-Albani',
+    arabic:
+      'اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي الدُّنْيَا وَالْآخِرَةِ، اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي دِينِي وَدُنْيَايَ وَأَهْلِي وَمَالِي، اللَّهُمَّ اسْتُرْ عَوْرَاتِي وَآمِنْ رَوْعَاتِي، اللَّهُمَّ احْفَظْنِي مِنْ بَيْنِ يَدَيَّ وَمِنْ خَلْفِي، وَعَنْ يَمِينِي وَعَنْ شِمَالِي، وَمِنْ فَوْقِي، وَأَعُوذُ بِعَظَمَتِكَ أَنْ أُغْتَالَ مِنْ تَحْتِي',
+    phonetic:
+      "Allahumma inni as'alukal-'afwa wal-'afiyata fid-dunya wal-akhirah. Allahumma inni as'alukal-'afwa wal-'afiyata fi dini wa dunyaya wa ahli wa mali. Allahummas-tur 'awrati wa amin raw'ati. Allahummah-fadhni min bayni yadayya wa min khalfi, wa 'an yamini wa 'an shimali, wa min fawqi, wa a'udhu bi-'adhamatika an ughtala min tahti.",
+    french:
+      "Ô Allah, je Te demande le pardon et la préservation dans ce monde et dans l'au-delà. Ô Allah, je Te demande le pardon et la préservation dans ma religion, ma vie d'ici-bas, ma famille et mes biens. Ô Allah, couvre mes défauts et apaise mes craintes. Ô Allah, protège-moi par devant et par derrière, à ma droite et à ma gauche, et au-dessus de moi. Et je cherche refuge auprès de Ta grandeur contre le fait d'être englouti par en dessous.",
   },
   {
     id: 'bismillah',

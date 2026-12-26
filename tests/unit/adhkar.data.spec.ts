@@ -42,6 +42,18 @@ describe('invocations', () => {
     expect(evening.french).toContain('soir');
   });
 
+  it('suit l’ordre demandé après le maître des demandes de pardon', () => {
+    for (const period of PERIODS) {
+      const list = adhkarFor(period);
+      const from = list.findIndex((d) => d.id === 'sayyid');
+      expect(list.slice(from, from + 9).map((d) => [d.id, d.count])).toEqual([
+        ['sayyid', 1], ['ushhiduka', 4], ['nimah', 1], ['afini', 3], ['kufr', 3], ['hasbiya', 7], ['afwa', 1], ['bismillah', 3], ['radiytu', 3],
+      ]);
+    }
+    expect(adhkarFor('evening').find((d) => d.id === 'ushhiduka')!.arabic).toContain('أَمْسَيْتُ');
+    expect(adhkarFor('evening').find((d) => d.id === 'nimah')!.arabic).toContain('أَمْسَىٰ');
+  });
+
   it('réserve certaines invocations à une seule période', () => {
     expect(adhkarFor('evening').some((d) => d.id === 'kalimat')).toBe(true);
     expect(adhkarFor('morning').some((d) => d.id === 'kalimat')).toBe(false);
