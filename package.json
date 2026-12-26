@@ -1,7 +1,7 @@
 {
   "name": "iman-leveling-mobile",
   "private": true,
-  "version": "0.51.0",
+  "version": "0.52.0",
   "type": "module",
   "description": "Iman Leveling : suivi des pratiques religieuses sous forme de jeu mobile",
   "engines": {
@@ -25,6 +25,7 @@
     "@capacitor/local-notifications": "^8.3.1",
     "@capacitor/preferences": "^8.0.1",
     "@capacitor/splash-screen": "^8.0.2",
+    "@capgo/capacitor-updater": "^8.54.10",
     "@ionic/vue": "^9.0.11",
     "@ionic/vue-router": "^9.0.11",
     "fflate": "^0.8.4",

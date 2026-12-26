@@ -6,13 +6,17 @@ import vue from '@vitejs/plugin-vue';
 import { VitePWA } from 'vite-plugin-pwa';
 import { manifest } from './pwa.manifest';
 import pkg from './package.json';
+import { nativeId } from './scripts/native-id.mjs';
 
 export default defineConfig({
   // Version injectée à la compilation (pas pendant les tests, où elle vaut « dev »).
   // En compilation automatique, APP_BUILD ajoute le numéro de build : « 0.3.0-b12 », comme l'APK.
   define: env.VITEST
     ? {}
-    : { __APP_VERSION__: JSON.stringify(env.APP_BUILD ? `${pkg.version}-b${env.APP_BUILD}` : pkg.version) },
+    : {
+        __APP_VERSION__: JSON.stringify(env.APP_BUILD ? `${pkg.version}-b${env.APP_BUILD}` : pkg.version),
+        __NATIVE_ID__: JSON.stringify(nativeId()),
+      },
   plugins: [
     vue(),
     VitePWA({

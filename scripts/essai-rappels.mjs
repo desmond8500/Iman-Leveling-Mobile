@@ -1,70 +1,7 @@
 // Essai des rappels sur un Android émulé : active les notifications comme le ferait l'utilisateur,
 // envoie le rappel d'essai écran éteint, puis avance l'horloge jusqu'à la prochaine prière.
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
-
-const APP = 'com.iman.leveling';
-mkdirSync('essai', { recursive: true });
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const adb = (...args) => execFileSync('adb', args, { maxBuffer: 1e9 });
-const sh = (cmd) => {
-  try {
-    return adb('shell', cmd).toString();
-  } catch (e) {
-    return `ERREUR ${e.message}`;
-  }
-};
-const shot = (name) => writeFileSync(`essai/${name}.png`, adb('exec-out', 'screencap', '-p'));
-const failures = [];
-const check = (label, ok, detail = '') => {
-  console.log(`${ok ? 'OK    ' : 'ECHEC '} ${label} ${detail}`);
-  if (!ok) failures.push(label);
-};
-
-/** Exécute du JavaScript dans la page de l'app. */
-async function page() {
-  let id = 0;
-  let ws;
-  for (let i = 0; i < 40 && !ws; i++) {
-    const pid = sh(`pidof ${APP}`).trim();
-    try {
-      adb('forward', 'tcp:9222', `localabstract:webview_devtools_remote_${pid}`);
-      const targets = await (await fetch('http://127.0.0.1:9222/json')).json();
-      const target = targets.find((t) => t.type === 'page');
-      if (target) ws = new WebSocket(target.webSocketDebuggerUrl);
-    } catch {
-      await wait(1000);
-    }
-  }
-  if (!ws) throw new Error('page introuvable');
-  await new Promise((resolve, reject) => ((ws.onopen = resolve), (ws.onerror = () => reject(new Error('connexion refusée')))));
-  const waiting = new Map();
-  ws.onmessage = (m) => {
-    const data = JSON.parse(m.data);
-    waiting.get(data.id)?.(data);
-    waiting.delete(data.id);
-  };
-  return (expression) =>
-    new Promise((resolve) => {
-      waiting.set(++id, (d) => resolve(d.result?.exceptionDetails ? `EXCEPTION ${JSON.stringify(d.result.exceptionDetails.exception?.description)}` : d.result?.result?.value));
-      ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true, userGesture: true } }));
-      setTimeout(() => waiting.delete(id) && resolve('SANS REPONSE'), 15000);
-    });
-}
-
-/** Touche un bouton du système (fenêtre d'autorisation). */
-function tapSystem(...labels) {
-  sh('uiautomator dump /sdcard/ui.xml');
-  const xml = sh('cat /sdcard/ui.xml');
-  for (const label of labels) {
-    const m = xml.match(new RegExp(`text="${label}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`, 'i'));
-    if (m) {
-      sh(`input tap ${(+m[1] + +m[3]) / 2} ${(+m[2] + +m[4]) / 2}`);
-      return label;
-    }
-  }
-  return null;
-}
+import { writeFileSync } from 'node:fs';
+import { APP, adb, check, finish, page, sh, shot, tapSystem, wait } from './essai-android.mjs';
 
 const alarms = () => (sh('dumpsys alarm').match(new RegExp(`tag=\\*walarm\\*:${APP}/[^\\n]*TimedNotificationPublisher`, 'g')) ?? []).length;
 const shown = () => {
@@ -144,7 +81,5 @@ if (at[0]) {
 }
 writeFileSync('essai/alarmes.txt', sh('dumpsys alarm'));
 writeFileSync('essai/notifications.txt', sh('dumpsys notification --noredact'));
-writeFileSync('essai/journal.txt', sh('logcat -d'));
 console.log(sh('logcat -d').split('\n').filter((l) => /LocalNotif|Capacitor\/(Console|LN)|FATAL|AndroidRuntime|Unable to|NotificationService.*iman/i.test(l)).slice(-40).join('\n'));
-console.log(failures.length ? `ECHECS : ${failures.join(', ')}` : 'TOUT EST BON');
-process.exit(failures.length ? 1 : 0);
+finish();

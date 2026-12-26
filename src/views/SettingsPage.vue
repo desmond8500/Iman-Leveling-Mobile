@@ -272,6 +272,20 @@
           </template>
         </section>
 
+        <!-- Mises à jour (app Android) -->
+        <section v-if="updatesSupported()" class="card">
+          <h2>Mises à jour</h2>
+          <ion-toggle :checked="updates.auto" @ionChange="(e: CustomEvent) => setAutoUpdate(!!e.detail.checked)">Mises à jour automatiques</ion-toggle>
+          <p class="hint">Téléchargées en Wi-Fi, puis appliquées au lancement suivant de l'application.</p>
+          <p class="value" role="status">{{ updateText }}</p>
+          <div class="row">
+            <ion-button v-if="updates.status === 'apk'" size="small" :href="APK_URL" target="_blank" rel="noopener">Voir les APK</ion-button>
+            <ion-button v-else-if="updates.status !== 'ready'" size="small" fill="outline" :disabled="updateBusy" @click="checkForUpdate(true)">
+              {{ updates.status === 'wifi' ? `Télécharger maintenant (${formatSize(updates.size)})` : 'Vérifier maintenant' }}
+            </ion-button>
+          </div>
+        </section>
+
         <p class="app-version">Iman Leveling {{ versionLabel() }}</p>
       </div>
 
@@ -319,7 +333,9 @@ import { LocationError } from '@/services/geolocation';
 import { useSettingsStore } from '@/stores/settings';
 import { DEFAULT_SERVER_URL } from '@/services/api';
 import { TEST_DELAY, askExact, exactAllowed, notificationsSupported, requestNotificationPermission, sendTestNotification } from '@/services/notifications';
+import { checkForUpdate, setAutoUpdate, updates, updatesSupported } from '@/services/updates';
 import { VIBRATE, vibrate } from '@/services/vibrate';
+import { APK_URL, formatSize } from '@/utils/updates';
 import { ABLUTION_CHOICES, END_CHOICES, WHITE_DAY_REMINDER_HOUR, buildSchedule } from '@/utils/notifications';
 import { isThemeSetting } from '@/utils/theme';
 import { versionLabel } from '@/utils/version';
@@ -340,6 +356,21 @@ function onGender(event: CustomEvent) {
 }
 
 // --- Rappels ---
+const updateBusy = computed(() => updates.status === 'checking' || updates.status === 'downloading');
+const updateText = computed(() => {
+  switch (updates.status) {
+    case 'checking': return 'Recherche d’une nouvelle version…';
+    case 'downloading': return `Téléchargement de la version ${updates.version} (${formatSize(updates.size)})…`;
+    case 'wifi': return `La version ${updates.version} attend le Wi-Fi.`;
+    case 'ready': return `La version ${updates.version} est prête : ferme complètement l’application, puis rouvre-la.`;
+    case 'apk': return `La version ${updates.version} modifie la partie Android : il faut installer une nouvelle APK.`;
+    case 'failed': return `La version ${updates.version} n’a pas démarré sur ce téléphone : l’application est revenue à la précédente.`;
+    case 'error': return 'Recherche impossible pour le moment.';
+    case 'current': return 'L’application est à jour.';
+    default: return updates.checkedAt ? `Dernière recherche : ${new Date(updates.checkedAt).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}` : 'Aucune recherche pour l’instant.';
+  }
+});
+
 const canNotify = notificationsSupported();
 /** Heure exacte autorisée ? Relu au retour des réglages du téléphone. */
 const exact = ref(true);

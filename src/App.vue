@@ -18,6 +18,7 @@ import { useTasbihStore } from '@/stores/tasbih';
 import { useSettingsStore } from '@/stores/settings';
 import { editCutoff } from '@/utils/editWindow';
 import { rescheduleNotifications } from '@/services/notifications';
+import { checkForUpdate, confirmUpdate, loadUpdateSettings } from '@/services/updates';
 import { applyTheme, resolveTheme } from '@/utils/theme';
 import { pushWidgetSnapshot, takeWidgetActions, widgetsSupported } from '@/services/widgetBridge';
 import { buildWidgetSnapshot } from '@/utils/widgetSnapshot';
@@ -124,6 +125,7 @@ function onVisible() {
     void refreshNotifications();
     void syncWidgets();
     settings.requestSync();
+    void checkForUpdate();
   }
 }
 
@@ -141,6 +143,10 @@ onMounted(async () => {
   void syncWidgets();
   // Compte lié : on resynchronise au lancement (sans bloquer l'affichage, erreurs gérées par le store).
   settings.requestSync();
+  // L'app est affichée et ses données sont lues : la version en service fonctionne.
+  await confirmUpdate();
+  await loadUpdateSettings();
+  void checkForUpdate();
 });
 
 onUnmounted(() => {

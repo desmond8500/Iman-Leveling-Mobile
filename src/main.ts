@@ -6,6 +6,7 @@ import { registerSW } from 'virtual:pwa-register';
 import App from './App.vue';
 import router from './router';
 import { installArtOverrides } from './services/artOverrides';
+import { applyPendingUpdate } from './services/updates';
 
 /* Core CSS Ionic */
 import '@ionic/vue/css/core.css';
@@ -26,7 +27,10 @@ import './theme/gba.css';
 const app = createApp(App).use(IonicVue).use(createPinia()).use(router);
 
 // Les images du jeu remplacées sur l'appareil (page « Images du jeu ») sont branchées avant l'affichage.
-Promise.all([router.isReady(), installArtOverrides()]).then(() => {
+// Une mise à jour déjà téléchargée s'applique ici, avant l'affichage : la page se recharge aussitôt.
+void applyPendingUpdate().then(async (reloading) => {
+  if (reloading) return;
+  await Promise.all([router.isReady(), installArtOverrides()]);
   app.mount('#app');
 });
 

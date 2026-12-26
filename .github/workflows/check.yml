@@ -1,5 +1,6 @@
 # Vérification rapide à chaque modification poussée sur main : tests et compilation de l'app web.
-# Aucune APK n'est fabriquée ici (voir apk.yml, lancé à la demande).
+# Aucune APK n'est fabriquée ici (voir apk.yml, lancé à la demande). Sur main, une nouvelle version est
+# ensuite publiée pour les mises à jour automatiques de l'app Android.
 name: Vérification
 
 on:
@@ -27,3 +28,29 @@ jobs:
 
       - name: Compilation de l'app web
         run: npm run build
+
+  maj:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: maj
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Dépendances
+        run: npm ci --no-audit --no-fund
+
+      - name: Publier la mise à jour
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/publier-maj.mjs
