@@ -1,6 +1,7 @@
 // Essai des mises à jour automatiques sur un Android émulé. L'APK installée se dit « 0.0.1 » : elle doit
 // trouver la version publiée, la télécharger, l'appliquer au lancement suivant sans perdre les données,
 // puis revenir en arrière si une version ne démarre pas.
+import { createHash } from 'node:crypto';
 import { APP, adb, check, finish, page, sh, shot, wait } from './essai-android.mjs';
 
 const start = async (ms = 9000) => {
@@ -54,8 +55,10 @@ await wait(1500);
 js = await settings(await start());
 check('toujours en place ensuite', (await label(js)) === updated, await label(js));
 
+const broken = `https://github.com/desmond8500/Iman-Leveling-Mobile/archive/${process.env.GITHUB_SHA}.zip`;
+const sum = createHash('sha256').update(Buffer.from(await (await fetch(broken)).arrayBuffer())).digest('hex');
 // Le code source du dépôt n'est pas une app compilée : il ne peut pas démarrer.
-console.log('version cassée :', await js(`Capacitor.nativePromise('CapacitorUpdater','download',{url:'https://github.com/desmond8500/Iman-Leveling-Mobile/archive/refs/heads/main.zip',version:'9.9.9'}).then(b=>b.status,e=>'refus '+e.message)`));
+console.log('version cassée :', await js(`Capacitor.nativePromise('CapacitorUpdater','download',{url:'${broken}',version:'9.9.9',checksum:'${sum}'}).then(b=>b.status,e=>'refus '+e.message)`));
 await wait(20000);
 console.log('versions :', await list(js));
 sh(`am force-stop ${APP}`);
@@ -71,4 +74,4 @@ sh(`am force-stop ${APP}`);
 await wait(1500);
 js = await settings(await start());
 check('la version cassée n’est pas réessayée', (await label(js)) === updated, `${await label(js)} ${await list(js)}`);
-finish();
+finish(/Capacitor\/Console|FATAL|AndroidRuntime|[Cc]apgo|CapacitorUpdater|DownloadService|DownloadWorker|WM-|HttpEngine/);

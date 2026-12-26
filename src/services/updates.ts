@@ -107,7 +107,8 @@ export async function checkForUpdate(manual = false): Promise<void> {
     // L'empreinte est vérifiée par le composant : un fichier abîmé ou modifié est refusé.
     await CapacitorUpdater.download({ url: downloadUrl(manifest), version: manifest.version, checksum: manifest.sha256 });
     updates.status = 'ready';
-  } catch {
+  } catch (e) {
+    console.warn('Mise à jour :', e instanceof Error ? e.message : e);
     updates.status = 'error';
   }
 }

@@ -66,8 +66,10 @@ export function tapSystem(...labels) {
 }
 
 /** Termine l'essai : code d'erreur s'il y a eu un échec. */
-export function finish() {
-  writeFileSync('essai/journal.txt', sh('logcat -d'));
+export function finish(lines = /Capacitor\/Console|FATAL|AndroidRuntime/) {
+  const log = sh('logcat -d');
+  writeFileSync('essai/journal.txt', log);
+  console.log(log.split('\n').filter((l) => lines.test(l)).slice(-120).map((l) => `| ${l.slice(0, 260)}`).join('\n'));
   console.log(failures.length ? `ECHECS : ${failures.join(', ')}` : 'TOUT EST BON');
   process.exit(failures.length ? 1 : 0);
 }
