@@ -34,5 +34,10 @@ export const useAvatarStore = defineStore('avatar', () => {
     name.value = sanitizePlayerName(next);
     void saveJson(NAME_KEY, name.value).catch(() => undefined);
   }
-  return { id, name, chosen, loaded, emoji, label, displayName, load, choose, rename };
+  /** Après une fusion avec le serveur. Un personnage vide n'efface pas le choix fait ici. */
+  function importData(next: { avatar: string; name: string }) {
+    if (next.avatar && (!chosen.value || next.avatar !== id.value)) choose(next.avatar);
+    if (next.name !== name.value) rename(next.name);
+  }
+  return { importData, id, name, chosen, loaded, emoji, label, displayName, load, choose, rename };
 });

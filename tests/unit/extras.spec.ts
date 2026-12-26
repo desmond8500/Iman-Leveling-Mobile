@@ -1,6 +1,10 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { setProgressRepository, useProgressStore } from '@/stores/progress';
+import { RPG_PLACES } from '@/data/rpg';
 import { useArabicStore } from '@/stores/arabic';
+import { useAvatarStore } from '@/stores/avatar';
+import { useFavoritesStore } from '@/stores/favorites';
+import { useRpgStore } from '@/stores/rpg';
 import { useNamesStore } from '@/stores/names';
 import { useReadingStore } from '@/stores/reading';
 import { useSettingsStore } from '@/stores/settings';
@@ -61,6 +65,34 @@ describe('fusion du reste de la progression', () => {
     expect(m.tasbih.days).toEqual({ [DAY]: 3 });
   });
 
+  it('Parcours : les rencontres se réunissent, et recommencer se propage', () => {
+    const [x, y, z] = RPG_PLACES.flatMap((p) => p.encounters.map((e) => e.id));
+    const at = (cleared: string[], mistakes = {}, avatar = '', name = '') => make((e) => (e.rpg = { cleared, mistakes, avatar, name }));
+    expect(mergeExtras(at([x]), at([y]), null, DAY).rpg.cleared).toEqual([x, y]);
+    expect(mergeExtras(at([x, y]), at([x, z]), at([x]), DAY).rpg.cleared).toEqual([x, y, z]);
+    // Recommencé ici ; rien de neuf ailleurs.
+    const reset = mergeExtras(at([]), at([x, y], { [x]: 2 }), at([x, y], { [x]: 2 }), DAY).rpg;
+    expect([reset.cleared, reset.mistakes]).toEqual([[], {}]);
+    // Erreurs faites de chaque côté, personnage et nom changés d'un seul côté.
+    const m = mergeExtras(at([], { [x]: 3 }, 'ahmed', 'Ali'), at([], { [x]: 2 }, 'fatima', 'Ali'), at([], { [x]: 1 }, 'ahmed', 'Awa'), DAY).rpg;
+    expect(m).toEqual({ cleared: [], mistakes: { [x]: 4 }, avatar: 'fatima', name: 'Ali' });
+  });
+
+  it('Parcours : une rencontre d’une version plus récente n’est pas perdue', () => {
+    const at = (cleared: string[]) => make((e) => (e.rpg.cleared = cleared));
+    expect(mergeExtras(at([]), at(['lieu-futur']), at(['lieu-futur']), DAY).rpg.cleared).toEqual(['lieu-futur']);
+    expect(sanitizeExtras({ rpg: { cleared: ['lieu-futur', '../x', 4], avatar: 'inconnu' } }).rpg).toMatchObject({ cleared: ['lieu-futur'], avatar: '' });
+  });
+
+  it('favoris : ajouts réunis, retraits propagés', () => {
+    const at = (...ids: string[]) => make((e) => (e.hadith.favorites = ids.map((id) => ({ id, title: `H${id}` }))));
+    const ids = (e: Extras) => e.hadith.favorites.map((h) => h.id);
+    expect(ids(mergeExtras(at('1'), at('2'), null, DAY))).toEqual(['1', '2']);
+    expect(ids(mergeExtras(at('1', '3'), at('1', '2'), at('1', '2'), DAY))).toEqual(['1', '3']);
+    // Base enregistrée avant la 0.54.0 : elle ne connaît pas les favoris, rien ne doit disparaître.
+    expect(ids(mergeExtras(at('1'), at('2'), sanitizeExtras({ names: {} }), DAY))).toEqual(['1', '2']);
+  });
+
   it('écarte ce qui est abîmé et compare sans tenir compte de l’ordre', () => {
     expect(sanitizeExtras({ names: { placed: 'x' }, tasbih: [], reading: 3 })).toEqual(emptyExtras());
     expect(sameExtras(make((e) => (e.names.placed = [2, 1])), make((e) => (e.names.placed = [1, 2])))).toBe(true);
@@ -69,12 +101,16 @@ describe('fusion du reste de la progression', () => {
 
 describe('deux appareils et un serveur', () => {
   const original = globalThis.fetch;
-  const server = { extras: null as any, mode: 'ok' as 'ok' | 'old' | 'cut', puts: 0 };
+  const server = { extras: null as any, mode: 'ok' as 'ok' | 'old' | 'cut', puts: 0, hadith: true };
   const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
   beforeEach(() => {
-    Object.assign(server, { extras: null, mode: 'ok', puts: 0 });
+    Object.assign(server, { extras: null, mode: 'ok', puts: 0, hadith: true });
     globalThis.fetch = (async (url: string, init: RequestInit) => {
       if (url.endsWith('/auth/login')) return json({ token: 't', user: { name: 'A', email: 'a@b.c' } });
+      if (url.includes('hadeethenc.com')) {
+        if (!server.hadith) throw new TypeError('Failed to fetch');
+        return json({ id: '900', title: 'Titre', hadeeth: 'Texte complet' });
+      }
       if (url.endsWith('/progress')) return init.method === 'PUT' ? json({ updated_at: 'D' }) : json({}, 404);
       if (server.mode === 'old') return json({ message: 'The route api/extras could not be found.' }, 404);
       if (init.method !== 'PUT') return json({ data: server.extras, updated_at: null });
@@ -90,8 +126,8 @@ describe('deux appareils et un serveur', () => {
     localStorage.clear();
     setProgressRepository({ load: async () => ({ version: 1, days: {} }), save: async () => undefined });
     setActivePinia(createPinia());
-    const d = { progress: useProgressStore(), settings: useSettingsStore(), names: useNamesStore(), arabic: useArabicStore(), tasbih: useTasbihStore(), reading: useReadingStore() };
-    await Promise.all([d.progress.load(), d.settings.load(), d.names.load(), d.arabic.load(), d.tasbih.load(), d.reading.load()]);
+    const d = { progress: useProgressStore(), settings: useSettingsStore(), names: useNamesStore(), arabic: useArabicStore(), tasbih: useTasbihStore(), reading: useReadingStore(), rpg: useRpgStore(), avatar: useAvatarStore(), favorites: useFavoritesStore() };
+    await Promise.all([d.progress.load(), d.settings.load(), d.names.load(), d.arabic.load(), d.tasbih.load(), d.reading.load(), d.rpg.load(), d.avatar.load(), d.favorites.load()]);
     await d.settings.authenticate('login', { email: 'a@b.c', password: 'x' });
     return { ...d, disk: { ...localStorage } as Record<string, string> };
   };
@@ -127,6 +163,41 @@ describe('deux appareils et un serveur', () => {
       expect(d.arabic.data.xp).toBe(80);
       expect(d.tasbih.todayCount).toBe(15);
     }
+    const puts = server.puts;
+    await on(web);
+    await on(phone);
+    expect(server.puts).toBe(puts);
+  });
+
+  it('Parcours et favoris : ajout, texte chargé sur l’autre appareil, puis retrait', async () => {
+    const phone = await device();
+    const web = await device();
+    const encounter = RPG_PLACES[0].encounters[0];
+    const hadeeth = { id: '900', title: 'Titre', text: 'Texte complet', explanation: 'x'.repeat(5000), hints: [], attribution: '', grade: '' };
+    await on(phone, async () => {
+      phone.rpg.answer(encounter.id, encounter.correct);
+      phone.avatar.choose('fatima');
+      phone.avatar.rename('Awa');
+      await phone.favorites.toggle(hadeeth);
+    });
+    // Le texte ne passe pas par le compte.
+    expect(server.extras.hadith.favorites).toEqual([{ id: '900', title: 'Titre' }]);
+    server.hadith = false;
+    await on(web);
+    expect(web.rpg.cleared(encounter.id)).toBe(true);
+    expect([web.avatar.id, web.avatar.name, web.avatar.chosen]).toEqual(['fatima', 'Awa', true]);
+    expect(web.favorites.list).toMatchObject([{ id: '900', title: 'Titre', text: '' }]);
+    server.hadith = true;
+    await on(web, () => web.favorites.hydrate());
+    expect(web.favorites.list[0].text).toBe('Texte complet');
+    // Retiré et recommencé sur le web : le téléphone suit.
+    await on(web, async () => {
+      await web.favorites.toggle(web.favorites.list[0]);
+      web.rpg.reset();
+    });
+    await on(phone);
+    expect(phone.favorites.list).toEqual([]);
+    expect(phone.rpg.cleared(encounter.id)).toBe(false);
     const puts = server.puts;
     await on(web);
     await on(phone);

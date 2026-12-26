@@ -5,9 +5,12 @@ import { ApiClient, ApiError, DEFAULT_SERVER_URL, normalizeServerUrl, type AuthR
 import { detectPlace } from '@/services/geolocation';
 import { loadJson, saveJson } from '@/services/storage';
 import { useArabicStore } from '@/stores/arabic';
+import { useAvatarStore } from '@/stores/avatar';
+import { useFavoritesStore } from '@/stores/favorites';
 import { useNamesStore } from '@/stores/names';
 import { useProgressStore } from '@/stores/progress';
 import { useReadingStore } from '@/stores/reading';
+import { useRpgStore } from '@/stores/rpg';
 import { useTasbihStore } from '@/stores/tasbih';
 import type { Gender, ProgressData, SettingsData } from '@/types';
 import { toDateKey } from '@/utils/date';
@@ -23,7 +26,7 @@ const STORAGE_KEY = 'iman.settings.v1';
 const SYNC_BASE_KEY = 'iman.sync.base.v1';
 const EXTRAS_BASE_KEY = 'iman.sync.extras.v1';
 
-/** Synchronisation du Coran, des noms, de l'arabe et du chapelet : `old` = serveur à mettre à jour. */
+/** Synchronisation du Coran, des noms, de l'arabe, du chapelet, du Parcours et des favoris : `old` = serveur à mettre à jour. */
 export type ExtrasState = 'ok' | 'old' | 'error' | null;
 
 export const defaultSettings = (): SettingsData => ({
@@ -249,21 +252,31 @@ export const useSettingsStore = defineStore('settings', () => {
   }
 
   /**
-   * Coran, noms d'Allah, arabe et chapelet. À part des jours : un serveur pas encore à jour ne doit pas
+   * Coran, noms d'Allah, arabe, chapelet, Parcours et favoris. À part des jours : un serveur pas encore à jour ne doit pas
    * empêcher la synchronisation des prières.
    */
   async function syncExtras(api: ApiClient, account: string): Promise<void> {
     const stores = { reading: useReadingStore(), names: useNamesStore(), arabic: useArabicStore(), tasbih: useTasbihStore() };
+    const rpg = useRpgStore();
+    const avatar = useAvatarStore();
+    const favorites = useFavoritesStore();
     try {
       if (!stores.reading.loaded) await stores.reading.load();
-      await Promise.all([stores.names.load(), stores.arabic.load(), stores.tasbih.load()]);
+      await Promise.all([stores.names.load(), stores.arabic.load(), stores.tasbih.load(), favorites.load(), rpg.loaded || rpg.load(), avatar.loaded || avatar.load()]);
       const saved = await loadJson<{ account?: string; data?: unknown } | null>(EXTRAS_BASE_KEY, null);
       const base = saved?.account === account ? sanitizeExtras(saved.data) : null;
       const remote = await api.getExtras();
       if (!isLinked.value || accountId() !== account) return;
       // Copie : la base ne doit pas suivre les changements faits pendant l'envoi.
       const local = JSON.parse(
-        JSON.stringify({ reading: stores.reading.data, names: stores.names.data, arabic: stores.arabic.data, tasbih: { days: stores.tasbih.days } }),
+        JSON.stringify({
+          reading: stores.reading.data,
+          names: stores.names.data,
+          arabic: stores.arabic.data,
+          tasbih: { days: stores.tasbih.days },
+          rpg: { ...rpg.progress, avatar: avatar.chosen ? avatar.id : '', name: avatar.name },
+          hadith: { favorites: favorites.list.map(({ id, title }) => ({ id, title })) },
+        }),
       ) as Extras;
       const merged = remote ? mergeExtras(local, remote, base, toDateKey(new Date())) : local;
       if (remote && !sameExtras(merged, local)) {
@@ -272,7 +285,10 @@ export const useSettingsStore = defineStore('settings', () => {
           stores.names.importData(merged.names),
           stores.arabic.importData(merged.arabic),
           stores.tasbih.importDays(merged.tasbih.days),
+          rpg.importData({ cleared: merged.rpg.cleared, mistakes: merged.rpg.mistakes }),
+          favorites.importData(merged.hadith.favorites),
         ]);
+        avatar.importData(merged.rpg);
         // L'apport du serveur est maintenant compté ici : si l'envoi échoue, il ne le sera pas deux fois.
         await saveJson(EXTRAS_BASE_KEY, { account, data: remote });
       }

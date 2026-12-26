@@ -183,12 +183,12 @@
             </p>
             <p v-if="settings.syncError" class="error" role="alert">{{ settings.syncError }}</p>
             <p v-else-if="settings.extrasState === 'old'" class="hint">
-              Le serveur n'est pas encore à jour : la lecture du Coran, les noms d'Allah, l'arabe et le chapelet restent sur
+              Le serveur n'est pas encore à jour : tout ce qui n'est pas prières, sunnas, invocations ou jeûne reste sur
               cet appareil pour l'instant.
             </p>
             <p v-else-if="settings.extrasState === 'error'" class="hint">
-              La lecture du Coran, les noms d'Allah, l'arabe et le chapelet n'ont pas pu être synchronisés. Nouvel essai
-              automatique.
+              Les prières sont synchronisées, mais pas le reste (Coran, noms d'Allah, arabe, chapelet, Parcours,
+              favoris). Nouvel essai automatique.
             </p>
             <div class="row">
               <ion-button size="small" :disabled="settings.syncing" @click="onSync">
@@ -201,7 +201,7 @@
             </div>
             <p class="hint">
               La synchronisation est automatique : prières, sunnas, invocations, jeûne, lecture du Coran, noms
-              d'Allah, arabe et chapelet. Se déconnecter n'efface pas ta progression sur cet appareil.
+              d'Allah, arabe, chapelet, Parcours et hadiths favoris. Se déconnecter n'efface pas ta progression sur cet appareil.
             </p>
           </template>
 

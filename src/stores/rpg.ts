@@ -46,5 +46,11 @@ export const useRpgStore = defineStore('rpg', () => {
     void persist();
   }
 
-  return { progress, loaded, places, totals, current, finished, load, statusOf, cleared, playable, mistakesOf, answer, reset };
+  /** Après une fusion avec le serveur. */
+  async function importData(value: RpgProgress) {
+    progress.value = value;
+    await saveJson(KEY, value);
+  }
+
+  return { importData, progress, loaded, places, totals, current, finished, load, statusOf, cleared, playable, mistakesOf, answer, reset };
 });

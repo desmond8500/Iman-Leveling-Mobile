@@ -19,7 +19,7 @@
 
         <section v-if="tab === 'daily'" class="stack">
           <p v-if="loading" class="hint">Chargement…</p>
-          <HadeethCard v-if="current" :hadeeth="current" :favorite="isFavorite(current.id)" @toggle-favorite="onFavorite" />
+          <HadeethCard v-if="current" :hadeeth="current" :favorite="favorites.has(current.id)" @toggle-favorite="onFavorite" />
           <button type="button" class="btn" :disabled="loading" @click="another">Un autre hadith</button>
         </section>
 
@@ -47,7 +47,7 @@
                 <HadeethCard
                   v-if="opened[item.id]"
                   :hadeeth="opened[item.id]"
-                  :favorite="isFavorite(item.id)"
+                  :favorite="favorites.has(item.id)"
                   @toggle-favorite="onFavorite"
                 />
               </li>
@@ -57,8 +57,15 @@
         </section>
 
         <section v-else class="stack">
-          <p v-if="!favorites.length" class="hint">Aucun favori pour l'instant.</p>
-          <HadeethCard v-for="h in favorites" :key="h.id" :hadeeth="h" :favorite="true" @toggle-favorite="onFavorite" />
+          <p v-if="!favorites.list.length" class="hint">Aucun favori pour l'instant.</p>
+          <template v-for="h in favorites.list" :key="h.id">
+            <HadeethCard v-if="h.text" :hadeeth="h" :favorite="true" @toggle-favorite="onFavorite" />
+            <!-- Favori ajouté sur un autre appareil, dont le texte n'est pas encore ici. -->
+            <div v-else class="row">
+              <span class="label">{{ h.title }}</span>
+              <span class="count">Texte à charger, connexion nécessaire</span>
+            </div>
+          </template>
         </section>
 
         <p class="note">
@@ -75,9 +82,10 @@ import { onMounted, reactive, ref } from 'vue';
 import { IonContent, IonHeader, IonLabel, IonPage, IonSegment, IonSegmentButton, IonTitle, IonToolbar } from '@ionic/vue';
 import HadeethCard from '@/components/HadeethCard.vue';
 import {
-  HadeethError, dailyHadeeth, loadCategories, loadFavorites, loadHadeeth, loadHadeethPage, pickHadeeth, toggleFavorite,
+  HadeethError, dailyHadeeth, loadCategories, loadHadeeth, loadHadeethPage, pickHadeeth,
   type Hadeeth, type HadeethCategory, type HadeethSummary,
 } from '@/services/hadeeth';
+import { useFavoritesStore } from '@/stores/favorites';
 import { toDateKey } from '@/utils/date';
 
 type Tab = 'daily' | 'browse' | 'favorites';
@@ -92,9 +100,7 @@ const items = ref<HadeethSummary[]>([]);
 const page = ref(1);
 const lastPage = ref(1);
 const opened = reactive<Record<string, Hadeeth>>({});
-const favorites = ref<Hadeeth[]>([]);
-
-const isFavorite = (id: string) => favorites.value.some((h) => h.id === id);
+const favorites = useFavoritesStore();
 
 async function run(task: () => Promise<void>) {
   loading.value = true;
@@ -115,7 +121,7 @@ async function onTab(event: CustomEvent) {
   error.value = '';
   if (value === 'daily' && !current.value) await run(async () => void (current.value = await dailyHadeeth(toDateKey(new Date()))));
   if (value === 'browse' && !categories.value.length) await run(async () => void (categories.value = await loadCategories()));
-  if (value === 'favorites') favorites.value = await loadFavorites();
+  if (value === 'favorites') void favorites.hydrate();
 }
 
 const another = () => run(async () => void (current.value = await pickHadeeth(String(Math.random()))));
@@ -155,12 +161,10 @@ const openHadeeth = (id: string) =>
     opened[id] = await loadHadeeth(id);
   });
 
-async function onFavorite(h: Hadeeth) {
-  favorites.value = await toggleFavorite(h);
-}
+const onFavorite = (h: Hadeeth) => favorites.toggle(h);
 
 onMounted(async () => {
-  favorites.value = await loadFavorites();
+  await favorites.load();
   await run(async () => void (current.value = await dailyHadeeth(toDateKey(new Date()))));
 });
 </script>

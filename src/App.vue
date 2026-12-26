@@ -13,6 +13,9 @@ import SplashScreen from '@/components/SplashScreen.vue';
 import { useProgressStore } from '@/stores/progress';
 import { useReadingStore } from '@/stores/reading';
 import { useArabicStore } from '@/stores/arabic';
+import { useAvatarStore } from '@/stores/avatar';
+import { useFavoritesStore } from '@/stores/favorites';
+import { useRpgStore } from '@/stores/rpg';
 import { useNamesStore } from '@/stores/names';
 import { useTasbihStore } from '@/stores/tasbih';
 import { useSettingsStore } from '@/stores/settings';
@@ -103,12 +106,15 @@ watch(
     if (settings.loaded) settings.requestSync(SYNC_DELAY);
   },
 );
-// Coran, noms, arabe et chapelet : même règle, une fois leurs données chargées.
+// Coran, noms, arabe, chapelet, Parcours et favoris : même règle, une fois leurs données chargées.
 const names = useNamesStore();
 const arabic = useArabicStore();
 const tasbih = useTasbihStore();
+const rpg = useRpgStore();
+const avatar = useAvatarStore();
+const favorites = useFavoritesStore();
 watch(
-  () => [reading.data, names.data, arabic.data, tasbih.days],
+  () => [reading.data, names.data, arabic.data, tasbih.days, rpg.progress, avatar.id, avatar.name, avatar.chosen, favorites.list],
   () => {
     if (settings.loaded) settings.requestSync(SYNC_DELAY);
   },

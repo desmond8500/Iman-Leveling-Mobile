@@ -210,10 +210,12 @@ export const loadFavorites = async (): Promise<Hadeeth[]> => {
   return Array.isArray(list) ? (list as Hadeeth[]).filter((h) => h && typeof h.id === 'string' && typeof h.text === 'string') : [];
 };
 
+export const saveFavorites = (list: Hadeeth[]) => saveJson(FAVORITES_KEY, list);
+
 /** Ajoute ou retire un hadith des favoris. Renvoie la nouvelle liste. */
 export async function toggleFavorite(hadeeth: Hadeeth): Promise<Hadeeth[]> {
   const list = await loadFavorites();
   const next = list.some((h) => h.id === hadeeth.id) ? list.filter((h) => h.id !== hadeeth.id) : [hadeeth, ...list];
-  await saveJson(FAVORITES_KEY, next);
+  await saveFavorites(next);
   return next;
 }
