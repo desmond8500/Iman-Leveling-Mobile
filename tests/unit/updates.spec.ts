@@ -3,7 +3,6 @@ import { nativeId } from '../../scripts/native-id.mjs';
 import { decide, downloadUrl, formatSize, isNewer, obsolete, parseManifest, pickPending, type UpdateManifest } from '@/utils/updates';
 
 const M: UpdateManifest = { version: '0.53.0', native: 'a'.repeat(16), file: 'iman-0.53.0.zip', sha256: createHash('sha256').update('x').digest('hex'), size: 15_300_000 };
-const release = (m: object) => ({ body: `Texte.\n\n\`\`\`json\n${JSON.stringify(m)}\n\`\`\`\n` });
 const b = (version: string, status = 'pending', id = version) => ({ id, version, status });
 
 describe('mises à jour automatiques', () => {
@@ -16,12 +15,13 @@ describe('mises à jour automatiques', () => {
   });
 
   it('lit la publication et refuse toute forme inattendue', () => {
-    expect(parseManifest(release(M))).toEqual(M);
+    expect(parseManifest(M)).toEqual(M);
+    expect(parseManifest(JSON.stringify({ ...M, autre: 1 }))).toEqual(M);
     expect(downloadUrl(M)).toBe('https://github.com/desmond8500/Iman-Leveling-Mobile/releases/download/maj/iman-0.53.0.zip');
     for (const bad of [{ file: '../x.zip' }, { file: 'https://a.b/x.zip' }, { sha256: '' }, { version: '1' }, { native: '' }, { size: 0 }]) {
-      expect(parseManifest(release({ ...M, ...bad })), JSON.stringify(bad)).toBeNull();
+      expect(parseManifest({ ...M, ...bad }), JSON.stringify(bad)).toBeNull();
     }
-    for (const bad of [null, {}, { body: 'rien' }, { body: '```json\n{\n```' }]) expect(parseManifest(bad)).toBeNull();
+    for (const bad of [null, undefined, {}, '', '<html>', '{']) expect(parseManifest(bad)).toBeNull();
   });
 
   it('décide quoi faire', () => {

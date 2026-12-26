@@ -43,8 +43,10 @@ if (published === null) {
     console.log('La publication existe déjà.');
   }
 }
+writeFileSync('maj.json', JSON.stringify(manifest));
 // Le fichier d'abord, sa description ensuite : une app ne voit jamais une version sans son fichier.
 gh('release', 'upload', TAG, file, '--clobber');
+gh('release', 'upload', TAG, 'maj.json', '--clobber');
 gh('release', 'edit', TAG, '--notes-file', 'maj.md');
 console.log('Publié :', manifest);
 

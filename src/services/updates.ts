@@ -1,4 +1,4 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, CapacitorHttp } from '@capacitor/core';
 // Import direct, jamais renvoyé par une fonction `async` (voir services/notifications.ts).
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import { reactive } from 'vue';
@@ -67,14 +67,23 @@ export async function setAutoUpdate(on: boolean) {
 const onCellular = () => (navigator as { connection?: { type?: string } }).connection?.type === 'cellular';
 
 async function fetchManifest(): Promise<UpdateManifest | null> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 15_000);
-  try {
-    const res = await fetch(MANIFEST_URL, { signal: controller.signal, cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } });
-    return res.ok ? parseManifest(await res.json()) : null;
-  } finally {
-    clearTimeout(timer);
-  }
+  // Requête native : GitHub n'autorise pas une page web à lire ses fichiers de publication.
+  const res = await CapacitorHttp.get({ url: MANIFEST_URL, connectTimeout: 15_000, readTimeout: 15_000, headers: { 'Cache-Control': 'no-cache' } });
+  if (res.status !== 200) throw new Error(`réponse ${res.status}`);
+  return parseManifest(res.data);
+}
+
+/** Recherche menée au bout : la suivante attendra. Après un échec, on réessaie dès le retour dans l'app. */
+async function checked(status: UpdateStatus) {
+  updates.status = status;
+  updates.checkedAt = Date.now();
+  await save();
+}
+
+/** Un téléchargement interrompu ne doit pas passer pour une version qui ne démarre pas. */
+async function forget(version: string) {
+  const { bundles } = await CapacitorUpdater.list();
+  for (const b of bundles.filter((x) => x.version === version)) await CapacitorUpdater.delete({ id: b.id }).catch(() => undefined);
 }
 
 /**
@@ -84,19 +93,17 @@ async function fetchManifest(): Promise<UpdateManifest | null> {
 export async function checkForUpdate(manual = false): Promise<void> {
   if (!updatesSupported() || updates.status === 'checking' || updates.status === 'downloading') return;
   const age = Date.now() - updates.checkedAt;
-  if (!manual && (!updates.auto || (age >= 0 && age < EVERY && updates.status !== 'wifi'))) return;
+  if (!manual && (!updates.auto || (age >= 0 && age < EVERY))) return;
   updates.status = 'checking';
   try {
     const manifest = await fetchManifest();
     if (!manifest) throw new Error('publication illisible');
     updates.version = manifest.version;
     updates.size = manifest.size;
-    updates.checkedAt = Date.now();
-    await save();
     const { bundles } = await CapacitorUpdater.list();
     const decision = decide(APP_VERSION, await loadJson<string>(NATIVE_KEY, ''), manifest, bundles);
     if (decision !== 'download') {
-      updates.status = decision;
+      await checked(decision);
       return;
     }
     if (!manual && onCellular()) {
@@ -105,8 +112,13 @@ export async function checkForUpdate(manual = false): Promise<void> {
     }
     updates.status = 'downloading';
     // L'empreinte est vérifiée par le composant : un fichier abîmé ou modifié est refusé.
-    await CapacitorUpdater.download({ url: downloadUrl(manifest), version: manifest.version, checksum: manifest.sha256 });
-    updates.status = 'ready';
+    try {
+      await CapacitorUpdater.download({ url: downloadUrl(manifest), version: manifest.version, checksum: manifest.sha256 });
+    } catch (e) {
+      await forget(manifest.version);
+      throw e;
+    }
+    await checked('ready');
   } catch (e) {
     console.warn('Mise à jour :', e instanceof Error ? e.message : e);
     updates.status = 'error';

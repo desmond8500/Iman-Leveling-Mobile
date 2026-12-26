@@ -1,10 +1,13 @@
 /** Règles des mises à jour automatiques, sans rien de natif pour pouvoir les tester. */
 
 export const UPDATE_REPO = 'desmond8500/Iman-Leveling-Mobile';
-/** Publication unique, réécrite à chaque version (voir .github/workflows/check.yml). */
-export const MANIFEST_URL = `https://api.github.com/repos/${UPDATE_REPO}/releases/tags/maj`;
 export const APK_URL = `https://github.com/${UPDATE_REPO}/releases/latest`;
 const FILE_URL = `https://github.com/${UPDATE_REPO}/releases/download/maj/`;
+/**
+ * Description de la dernière version, réécrite par scripts/publier-maj.mjs. Un simple fichier, et non
+ * l'API de GitHub : celle-ci est limitée par adresse Internet, que des abonnés mobiles se partagent.
+ */
+export const MANIFEST_URL = `${FILE_URL}maj.json`;
 
 export interface UpdateManifest {
   version: string;
@@ -34,13 +37,10 @@ export function isNewer(a: string, b: string): boolean {
   return false;
 }
 
-/** Lit la description de la publication. `null` si elle n'a pas exactement la forme attendue. */
-export function parseManifest(release: unknown): UpdateManifest | null {
-  const body = (release as { body?: unknown } | null)?.body;
-  const json = typeof body === 'string' ? /```json\s*([\s\S]*?)```/.exec(body)?.[1] : undefined;
-  if (!json) return null;
+/** Lit la description d'une version (texte ou objet JSON). `null` si elle n'a pas exactement la forme attendue. */
+export function parseManifest(input: unknown): UpdateManifest | null {
   try {
-    const m = JSON.parse(json) as UpdateManifest;
+    const m = (typeof input === 'string' ? JSON.parse(input) : input) as UpdateManifest;
     const ok =
       /^\d+\.\d+\.\d+$/.test(m.version) && /^[0-9a-f]{16}$/.test(m.native) && /^[\w.-]+\.zip$/.test(m.file) && /^[0-9a-f]{64}$/.test(m.sha256) && Number.isInteger(m.size) && m.size > 0;
     return ok ? { version: m.version, native: m.native, file: m.file, sha256: m.sha256, size: m.size } : null;

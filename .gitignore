@@ -34,4 +34,5 @@ npm-debug.log*
 # Publication des mises à jour (scripts/publier-maj.mjs) et essais Android
 /iman-*.zip
 /maj.md
+/maj.json
 /essai
